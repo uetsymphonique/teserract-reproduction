@@ -1204,3 +1204,113 @@ bằng pyflakes, `--help`, và cho dữ liệu thật đi qua đúng đường m
 1. `experiments/` của `hypercube-ml` vẫn thiếu bundle dữ liệu — `reproduce_results.md`
    còn để placeholder `[url]` chưa điền; phần VTT và App Market chưa được công bố.
 2. Đặc trưng MalScan đầy đủ (xem bảng trên).
+
+---
+
+## Refactor giai đoạn 5 — module hoá thật, không phải dọn chỗ (23/12/2026)
+
+Bốn giai đoạn trước khử **trùng lặp**. Người dùng hỏi về **module hoá**, và
+đó là việc khác. Giai đoạn này làm việc còn lại, trong một kho git mới khởi
+tạo nên mỗi bước đảo ngược được.
+
+### Chẩn đoán: cấu hình là biến toàn cục bị đóng băng
+
+`p2.config` bị 11/19 module import, và **12 chỗ** gán `default=config.X` ngay
+tại `def` / `dataclass`. Python định trị tham số mặc định **một lần, lúc định
+nghĩa hàm**. Hệ quả:
+
+1. Gán `config.TOP_K_FEATURES = 5000` sau khi import **không có tác dụng gì**.
+   Cấu hình trông như sửa được nhưng không sửa được.
+2. Không chạy được hai cấu hình trong một tiến trình.
+3. Test muốn đổi một tham số phải vá module toàn cục, và vết vá rò sang test
+   khác theo thứ tự chạy.
+
+Và hệ quả đã thực sự xảy ra: **`--top-k` mang hai nghĩa**.
+
+| nơi | mặc định | nghĩa |
+|---|---|---|
+| `experiment.run` | `None` | không chọn đặc trưng |
+| `experiment.run_static` | `10000` | chọn top-10k |
+| `cli.standard_parser` | `10000` | chọn top-10k |
+
+Giai đoạn 4 tôi chỉ **ghi chú** cái bẫy này rồi cố ý không port `exp01`. Đó là
+né, không phải sửa. Gốc của nó là **hai bộ chạy song song** mỗi bộ tự chọn
+mặc định riêng rồi trôi lệch — chứ không phải CLI.
+
+### Đã sửa
+
+`p2/settings.py` — `Settings` là dataclass đông cứng, phân giải **lúc gọi**,
+truyền xuống được, `.evolve()` tạo nhánh cục bộ. Kèm `UNSET`: cần một giá trị
+"chưa nói gì" **khác** `None`, vì ở đây `None` có nghĩa thật (= toàn bộ đặc
+trưng). Chính việc `None` phải gánh hai vai là cách `--top-k` mọc ra hai nghĩa.
+
+`config.py` cũng **thôi gọi `mkdir()` lúc import**. Một thư viện không nên
+chạm hệ tệp khi chỉ được import — `--help` và một lượt thu thập test cũng
+không nên tạo thư mục.
+
+### Bốn tầng, và một test cưỡng chế chúng
+
+```
+0  paper/ (reference, grids) + settings     dữ liệu thuần
+1  core/  (config io cli theme plotting)    hạ tầng
+2  ml/    (models features sampling experiment tuning conformal datasets/)
+3  report/(reporting ledger/)
+```
+
+Điểm quan trọng không phải bốn thư mục — mà là `tests/test_layering.py`: nó
+đọc **AST** của từng file và đổ nếu có phụ thuộc đi ngược lên tầng trên. Bố
+cục thư mục chỉ là gợi ý; Python vui vẻ cho `core/io.py` import
+`report/ledger` và tạo vòng phụ thuộc mà không ai thấy. Dùng AST chứ không
+regex là có lý do: trong chính lần refactor này, regex của tôi bỏ sót đúng ba
+dạng — import thụt lề trong thân hàm, import nhiều dòng trong ngoặc, và
+`# noqa` bám đuôi. Phải sửa ba lượt mới sạch.
+
+Phân tầng xanh ngay lần chạy đầu (31 test), nghĩa là cách chia tầng khớp với
+cấu trúc phụ thuộc vốn có chứ không phải áp đặt.
+
+### Tên script theo hiện vật
+
+`exp01…exp11` mang **đúng không** thông tin: `exp05` dựng Hình 7 *và* Bảng 3,
+`exp07` dựng Hình 10 *và* 11, `exp10` không dựng hiện vật nào của P2. Muốn
+biết script nào vẽ Hình 10 thì phải `grep`.
+
+Tiền tố file kết quả (`exp01-`, `exp07-`, `exp11-`) **giữ nguyên có chủ ý**:
+nó là mã định danh lần chạy, nằm cả trong tên file lẫn trong `run.name` bên
+trong JSON. Buộc nó vào tên file nguồn nghĩa là mỗi lần đổi tên script phải
+viết lại 44 file kết quả và cả ruột của chúng.
+`tests/test_provenance.py` ghi lại quyết định này và canh nó.
+
+### Rào thứ hai: sổ cái phải trỏ tới mã còn tồn tại
+
+Cột `command` là lời hứa "chạy lệnh này sẽ ra lại con số kia", và lời hứa ấy
+**chưa từng được kiểm**. Lần refactor này đổi tên cả 11 script; sót một chỗ
+`sed` là 146/148 dòng trỏ vào hư không mà không ai báo.
+`test_provenance.py` đóng hẳn lỗ đó. Lỗ còn lại — Lỗi 3, `results/` chứa số
+của hai phiên bản mã — cần đóng dấu phiên bản vào từng file kết quả, nay
+**làm được** vì `codespace/` đã là kho git.
+
+### Nghiệm thu
+
+| phép kiểm | kết quả |
+|---|---|
+| pytest | **97/97** (62 → 93 → 97) |
+| pyflakes | sạch |
+| chạy lại ĐẦY ĐỦ `fig03_05_spatial_bias --model drebin` sau bước 1+2 | `fig3-drebin.csv`, `fig5-drebin.csv` **không đổi một byte** |
+| chạy lại fig01 + fig13 + make_ledger sau bước 3 | không file số liệu nào đổi |
+| sổ cái sau khi tách `ledger.py` | tập 148 dòng **khớp từng ô**; chỉ thứ tự đổi |
+| sổ cái sau khi đổi tên script | **mọi cột trừ `command` giống hệt**; 146 dòng đổi tên lệnh |
+
+### Số dòng lại tăng — lần thứ hai
+
+| | trước | sau |
+|---|---|---|
+| `src/p2` | 2.713 | **3.094** |
+| `experiments` | 1.969 | 1.984 |
+| `tests` | ~700 | **990** |
+
+Giai đoạn 4 tôi đã dự đoán sai theo hướng này một lần và báo lại; lần này tôi
+không dự đoán giảm. Phần tăng ở `src/p2` gần như toàn bộ là `settings.py` và
+các docstring giải thích *vì sao*; phần tăng ở `tests` là hai rào mới. Cái
+mua được không phải ít dòng hơn, mà là: cấu hình sửa được thật, phụ thuộc
+không đi ngược được nữa, và hai lớp lỗi cũ (ghi đè kết quả, sổ cái trỏ sai)
+nay có test chặn.
