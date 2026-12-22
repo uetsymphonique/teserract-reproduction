@@ -3,8 +3,8 @@
 LÝ DO TỒN TẠI. Ba lần trong dự án này, một script đã **xoá trắng kết quả của
 chính nó**:
 
-  1. `exp04_table1.py` chạy DeepDrebin đè mất 12 ô Drebin của Bảng 1.
-  2. `exp05_algorithm1.py` chạy mặc định (1 seed) đè mất lưới 3 seed —
+  1. `tab01_bias_settings.py` chạy DeepDrebin đè mất 12 ô Drebin của Bảng 1.
+  2. `fig07_algorithm1.py` chạy mặc định (1 seed) đè mất lưới 3 seed —
      60 dòng còn 20, và đó chính là dữ liệu của phát hiện "φ* bất ổn".
   3. (cùng cơ chế, phát hiện khi rà lại) mọi `df.to_csv(path)` khác trong
      `experiments/` đều có thể gây ra điều tương tự.

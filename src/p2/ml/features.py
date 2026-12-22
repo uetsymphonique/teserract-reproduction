@@ -14,7 +14,7 @@ import logging
 
 import numpy as np
 
-from p2 import models
+from p2.ml import models
 from p2.settings import UNSET, Settings, Unset, resolve
 
 log = logging.getLogger(__name__)

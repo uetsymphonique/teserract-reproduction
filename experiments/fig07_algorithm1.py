@@ -19,9 +19,9 @@ Ba kịch bản của Hình 7 (chú thích panel a–f trong P2):
 
 Chạy theo giai đoạn để tiện xếp hàng trên máy dùng chung:
 
-    python experiments/exp05_algorithm1.py --model drebin --part tune
-    python experiments/exp05_algorithm1.py --model drebin --part table3 fig7
-    python experiments/exp05_algorithm1.py --model drebin --part tune --seeds 0 1 2
+    python experiments/fig07_algorithm1.py --model drebin --part tune
+    python experiments/fig07_algorithm1.py --model drebin --part table3 fig7
+    python experiments/fig07_algorithm1.py --model drebin --part tune --seeds 0 1 2
 
 `--seeds` chạy lại toàn bộ lưới với nhiều hạt giống. Đây không phải trang trí:
 `downsample_to_rate` lấy mẫu ngẫu nhiên, nên mỗi AUT trên lưới mang nhiễu lấy
@@ -38,9 +38,10 @@ import numpy as np
 import pandas as pd
 
 import p2
-from p2 import (config, experiment, io, plotting, reference, sampling, theme,
-                tuning)
-from p2.datasets import android
+from p2.paper import reference
+from p2.core import config, io, plotting, theme
+from p2.ml import experiment, sampling, tuning
+from p2.ml.datasets import android
 
 # nhãn φ -> cách lấy giá trị; thứ tự này cũng là thứ tự dòng trong Bảng 3
 PHI_LABELS = [("sigma", "σ̂"), ("phi_f1", "φ*_F1"),

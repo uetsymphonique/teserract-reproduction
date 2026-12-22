@@ -12,14 +12,14 @@ from __future__ import annotations
 
 import numpy as np
 
-from p2 import reference
-from p2.ledger.row import TOL_AUT, Row, _aut, _load_csv, _load_json, _missing
+from p2.paper import reference
+from p2.report.ledger.row import TOL_AUT, Row, _aut, _load_csv, _load_json, _missing
 
 # ======================================================================
 #  Từng hiện vật một. Mỗi hàm trả về list[Row].
 # ======================================================================
 def _fig1() -> list[Row]:
-    cmd = "experiments/exp02_dataset_overview.py"
+    cmd = "experiments/fig01_dataset_overview.py"
     d = _load_csv("fig1-distribution.csv")
     if d is None:
         return [_missing("Hình 1", "—", "thành phần tập dữ liệu",
@@ -39,7 +39,7 @@ def _fig1() -> list[Row]:
 
 
 def _fig2() -> list[Row]:
-    cmd = "experiments/exp01_decay_and_tau.py --top-k {10000|none}"
+    cmd = "experiments/fig06_decay_and_tau.py --top-k {10000|none}"
     rows = []
     full = _load_json("exp01-drebin-full.json")
     topk = _load_json("exp01-drebin-top10000.json")
@@ -93,7 +93,7 @@ def _trend_rows(artifact, model, csv, cmd, checks) -> list[Row]:
 
 
 def _fig3(model) -> list[Row]:
-    cmd = f"experiments/exp03_spatial_bias.py --model {model}"
+    cmd = f"experiments/fig03_05_spatial_bias.py --model {model}"
 
     def checks(d):
         d = d.sort_values("mw_rate_test")
@@ -112,7 +112,7 @@ def _fig3(model) -> list[Row]:
 
 
 def _fig4() -> list[Row]:
-    cmd = "experiments/exp09_motivating.py"
+    cmd = "experiments/fig04_motivating.py"
 
     def checks(d):
         d = d.sort_values("mw_rate_train")
@@ -122,7 +122,7 @@ def _fig4() -> list[Row]:
 
 
 def _fig5(model) -> list[Row]:
-    cmd = f"experiments/exp03_spatial_bias.py --model {model}"
+    cmd = f"experiments/fig03_05_spatial_bias.py --model {model}"
 
     def checks(d):
         for ts, sub in d.groupby("mw_rate_test"):
@@ -135,7 +135,7 @@ def _fig5(model) -> list[Row]:
 
 
 def _table2(model) -> list[Row]:
-    cmd = f"experiments/exp01_decay_and_tau.py --model {model} --top-k 10000"
+    cmd = f"experiments/fig06_decay_and_tau.py --model {model} --top-k 10000"
     src = f"exp01-{model}-top10000.json"
     d = _load_json(src)
     if d is None:
@@ -156,7 +156,7 @@ def _table2(model) -> list[Row]:
 
 
 def _table1(model) -> list[Row]:
-    cmd = f"experiments/exp04_table1.py --model {model}"
+    cmd = f"experiments/tab01_bias_settings.py --model {model}"
     src = f"table1-{model}.csv"
     d = _load_csv(src)
     if d is None:
@@ -177,7 +177,7 @@ def _table1(model) -> list[Row]:
 
 
 def _table3_fig7(model) -> list[Row]:
-    cmd = f"experiments/exp05_algorithm1.py --model {model} --part tune table3 fig7"
+    cmd = f"experiments/fig07_algorithm1.py --model {model} --part tune table3 fig7"
     src = f"table3-{model}.csv"
     d = _load_csv(src)
     if d is None:
@@ -206,7 +206,7 @@ def _table3_fig7(model) -> list[Row]:
 
 
 def _fig10_11(model) -> list[Row]:
-    cmd = f"experiments/exp07_delay.py --model {model}"
+    cmd = f"experiments/fig10_11_delay.py --model {model}"
     rows = []
     inc = _load_json(f"exp07-{model}-incremental.json")
     if inc:
@@ -238,7 +238,7 @@ def _fig10_11(model) -> list[Row]:
 
 
 def _fig12() -> list[Row]:
-    cmd = "experiments/exp08_rejection.py --model drebin"
+    cmd = "experiments/fig12_rejection.py --model drebin"
     d = _load_csv("fig12-drebin-sweep.csv")
     if d is None:
         return [_missing("Hình 12", "drebin", "AUT khi từ chối",
@@ -256,7 +256,7 @@ def _fig12() -> list[Row]:
 
 
 def _fig13() -> list[Row]:
-    cmd = "experiments/exp06_cumulative.py"
+    cmd = "experiments/fig13_cumulative.py"
     d = _load_csv("fig13-cumulative.csv")
     if d is None:
         return [_missing("Hình 13", "—", "AUT_cml", "fig13-cumulative.csv", cmd)]
@@ -292,7 +292,7 @@ def _exp10() -> list[Row]:
     Mọi dòng ở đây là `khong_so` theo đúng nghĩa: bài báo không đo thứ này,
     nên không có con số để đối chiếu. Đó chính là nội dung của phát hiện.
     """
-    cmd = "experiments/exp10_timestamp_axis.py --part probe runs"
+    cmd = "experiments/probe_timestamp_axis.py --part probe runs"
     d = _load_csv("exp10-drebin-compare.csv")
     if d is None:
         return [_missing("Hình 14", "drebin", "AUT theo trục thời gian",
@@ -372,8 +372,8 @@ def _aut_tau(metrics: dict, tau: int) -> float | None:
 
 def _table4() -> list[Row]:
     rows: list[Row] = []
-    cmd_sig = "experiments/exp07_delay.py (φ=σ̂)"
-    cmd_phi = "experiments/exp11_table4.py --model {m} (φ=φ*_F1)"
+    cmd_sig = "experiments/fig10_11_delay.py (φ=σ̂)"
+    cmd_phi = "experiments/tab04_costs.py --model {m} (φ=φ*_F1)"
 
     for meth, spec in reference.PAPER_TABLE4.items():
         for phi, files, cmd in (("sigma", _T4_FILES, cmd_sig),
@@ -426,7 +426,7 @@ def _table4_rejection() -> list[Row]:
     bỏ qua, không ngoại suy.
     """
     rows: list[Row] = []
-    cmd = "experiments/exp11_table4.py --part rejection --model drebin"
+    cmd = "experiments/tab04_costs.py --part rejection --model drebin"
     for mode, key in (("sigma", "Rejection (sigma)"),
                       ("phistar", "Rejection (phistar)")):
         src = f"table4-rejection-drebin-{mode}.csv"

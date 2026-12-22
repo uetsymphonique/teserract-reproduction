@@ -7,7 +7,7 @@ Bố trí khung thời gian đọc từ các ô đen/xám của bảng gốc (xe
 
 Giá trị báo cáo là **F1 của lớp malware**.
 
-    python experiments/exp04_table1.py --model drebin
+    python experiments/tab01_bias_settings.py --model drebin
 """
 from __future__ import annotations
 
@@ -19,8 +19,10 @@ import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
 import p2
-from p2 import config, experiment, io, reference, sampling
-from p2.datasets import android
+from p2.paper import reference
+from p2.core import config, io
+from p2.ml import experiment, sampling
+from p2.ml.datasets import android
 
 RATES = (10, 90)
 

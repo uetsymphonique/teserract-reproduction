@@ -20,7 +20,7 @@ from typing import Any
 
 import numpy as np
 
-from p2 import config
+from p2.core import config
 from p2.settings import UNSET, Settings, Unset, resolve
 
 log = logging.getLogger(__name__)
@@ -100,7 +100,7 @@ class Results:
 
     # -- lưu trữ -----------------------------------------------------------
     def save(self, path: Path | None = None) -> Path:
-        from p2 import io
+        from p2.core import io
         path = io._ensure_parent(
             Path(path or config.RESULTS_DIR / f"{self.run.name}.json"))
         payload = {**asdict(self), "run": asdict(self.run)}
@@ -172,7 +172,7 @@ def run(dataset, cfg: RunConfig, *, save: bool = True,
     """Chạy một thực nghiệm nhận biết thời gian đầu-cuối."""
     from tesseract import evaluation, temporal
 
-    from p2 import features, models
+    from p2.ml import features, models
 
     t0 = time.time()
     log.info("=== %s | model=%s ===", cfg.name, cfg.model)
@@ -193,7 +193,7 @@ def run(dataset, cfg: RunConfig, *, save: bool = True,
     # Hạ mẫu train về φ TRƯỚC khi chọn đặc trưng: bộ chọn phải nhìn thấy đúng
     # tập sẽ được huấn luyện, nếu không top-k lại đến từ một phân phối khác.
     if cfg.train_mw_rate is not None:
-        from p2 import sampling
+        from p2.ml import sampling
         n0 = len(y_train)
         X_train, y_train, t_train = sampling.to_mw_rate(
             X_train, y_train, t_train, cfg.train_mw_rate, seed=cfg.seed,
@@ -252,7 +252,7 @@ def run_static(model_name: str, X_train, y_train, X_test, y_test, *,
     """
     from tesseract import metrics as tm
 
-    from p2 import features, models
+    from p2.ml import features, models
 
     # Cùng một quy tắc với `run()`: UNSET -> §2.4 (10.000); None -> toàn bộ.
     # Trước đây hàm này mặc định 10.000 còn `run()` mặc định None, nên cùng

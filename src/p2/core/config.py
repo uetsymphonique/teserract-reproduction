@@ -14,7 +14,7 @@ mục cha khi ghi.
 """
 from __future__ import annotations
 
-from p2 import grids as _grids
+from p2.paper import grids as _grids
 from p2.settings import defaults as _defaults
 
 _ST = _defaults()

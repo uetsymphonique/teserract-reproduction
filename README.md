@@ -8,14 +8,17 @@ and Time (Extended Version)*, arXiv:2402.01359v2.
 
 ```bash
 source activate.sh                                  # hoặc: conda activate ./.venv
-python experiments/exp01_decay_and_tau.py           # Drebin, toàn bộ đặc trưng
-python experiments/exp01_decay_and_tau.py --top-k 10000
-python experiments/exp01_decay_and_tau.py --model deepdrebin
+python experiments/fig06_decay_and_tau.py --top-k 10000   # Drebin, §2.4
+python experiments/fig06_decay_and_tau.py                 # toàn bộ đặc trưng
+python experiments/fig06_decay_and_tau.py --model deepdrebin
 ```
 
 Lần chạy đầu sẽ dựng cache từ 1,68 GB JSON (vài phút). Các lần sau nạp trong vài giây.
 
 ## Bố cục
+
+Thư viện chia **bốn tầng**, chỉ được phụ thuộc xuống dưới. Quy tắc này do
+`tests/test_layering.py` cưỡng chế bằng AST, không phải quy ước suông.
 
 ```
 codespace/
@@ -23,44 +26,55 @@ codespace/
 │   ├── android-259k/        259.230 app, đặc trưng Drebin
 │   └── ember/               EMBER 2017v2 + 2018 (§5.1)
 ├── src/
-│   ├── p2/                  ◄ mã của ta
-│   │   ├── config.py          đường dẫn, siêu tham số, lưới thực nghiệm
-│   │   ├── reference.py       MỌI con số bài báo công bố (P3 -> reference_p3.py)
-│   │   ├── theme.py           màu/mực dùng chung cho hình
-│   │   ├── cli.py             bốn cờ dòng lệnh lặp lại ở nhiều script
-│   │   ├── io.py              đọc/ghi kết quả — GỘP thay vì ghi đè
-│   │   ├── datasets/          nạp dữ liệu có cache (base.py = hợp đồng chung)
-│   │   ├── models.py          Drebin SVM, DeepDrebin
-│   │   ├── features.py        chọn top-10k đặc trưng (§2.4)
-│   │   ├── experiment.py      bộ chạy + lưu kết quả
-│   │   ├── plotting.py        khung hình + lưu
-│   │   ├── reporting.py       đối chiếu tự động với bài báo
-│   │   └── ledger.py          sổ cái: mọi hiện vật của P2 vs số của ta
+│   ├── p2/                  ◄ mã của ta, bốn tầng
+│   │   ├── settings.py        tầng 0 — Settings: cấu hình TRUYỀN ĐƯỢC
+│   │   ├── paper/             tầng 0 — những gì BÀI BÁO công bố (dữ liệu thuần)
+│   │   │   ├── reference.py     mọi con số P2 in ra
+│   │   │   └── grids.py         lưới quét của từng hình/bảng
+│   │   ├── core/              tầng 1 — hạ tầng
+│   │   │   ├── config.py        đường dẫn (lớp tương thích trên settings)
+│   │   │   ├── io.py            đọc/ghi kết quả — GỘP thay vì ghi đè
+│   │   │   ├── cli.py           cờ dòng lệnh lặp lại ở nhiều script
+│   │   │   ├── theme.py         màu/mực dùng chung cho hình
+│   │   │   └── plotting.py      khung hình + lưu
+│   │   ├── ml/                tầng 2 — nghiệp vụ
+│   │   │   ├── datasets/        nạp dữ liệu có cache (base.py = hợp đồng chung)
+│   │   │   ├── models.py        Drebin SVM, DeepDrebin
+│   │   │   ├── features.py      chọn top-10k đặc trưng (§2.4)
+│   │   │   ├── sampling.py      hạ mẫu theo tỉ lệ malware
+│   │   │   ├── experiment.py    bộ chạy + lưu kết quả
+│   │   │   ├── tuning.py        Thuật toán 1 (§4.3)
+│   │   │   └── conformal.py     ICE/CCE cho TRANSCENDENT
+│   │   └── report/            tầng 3 — đối chiếu
+│   │       ├── reporting.py     so kết quả với bài báo
+│   │       └── ledger/          sổ cái: row / collectors / inventory / engine
 │   ├── tesseract/           ◄ thư viện gốc S2Lab (nguyên trạng)
 │   ├── transcend/           ◄ nguyên trạng
 │   ├── ember/               ◄ nguyên trạng
 │   └── VENDOR.md              xuất xứ + sửa đổi duy nhất
-├── experiments/           script, mỗi file một hình/bảng của bài báo
+├── experiments/           tên script = hiện vật nó dựng, không phải thứ tự viết
+│   ├── fig01_dataset_overview.py    Hình 1
+│   ├── fig03_05_spatial_bias.py     Hình 3 + Hình 5
+│   ├── fig04_motivating.py          Hình 4
+│   ├── fig06_decay_and_tau.py       Hình 6 + Bảng 2
+│   ├── fig07_algorithm1.py          Hình 7 + Bảng 3
+│   ├── fig10_11_delay.py            Hình 10 + Hình 11
+│   ├── fig12_rejection.py           Hình 12
+│   ├── fig13_cumulative.py          Hình 13
+│   ├── tab01_bias_settings.py       Bảng 1
+│   ├── tab04_costs.py               Bảng 4
+│   ├── probe_timestamp_axis.py      phản biện C1 — KHÔNG phải hiện vật của P2
+│   └── make_ledger.py               dựng sổ cái
 ├── cache/                 sản phẩm trung gian (sinh lại được, xoá thoải mái)
-├── results/               kết quả .json của từng lần chạy
-└── tests/
+├── results/               kết quả của từng lần chạy — CÓ theo dõi trong git
+└── tests/                 test_pipeline · test_layering · test_provenance
 ```
 
-## Nguyên tắc tổ chức
-
-Bốn quy tắc, đặt ra để tránh đúng những vấn đề của các repo gốc:
-
-1. **Không hard-code đường dẫn trong script.** Tất cả nằm ở `p2/config.py`.
-2. **Không sửa mã của tác giả.** `src/tesseract`, `src/transcend`, `src/ember`
-   giữ nguyên trạng (một ngoại lệ 3 dòng, ghi rõ ở `src/VENDOR.md`). Muốn đổi
-   hành vi thì viết ở `p2/`. Nhờ vậy con số sinh ra còn so được với bài báo.
-3. **Mọi lần chạy đều tự đối chiếu.** `p2/reporting.py` so kết quả với
-   `reference.PAPER_TABLE2`. "Tái lập" không phải là chạy ra một con số bất kỳ.
-4. **Mọi lần chạy đều truy nguyên được.** `results/*.json` lưu cả cấu hình lẫn
-   phiên bản thư viện.
-5. **Không script nào được xoá kết quả của script khác.** Ghi bảng qua
-   `p2.io.write_csv(..., keys=[...])`; có khoá thì dòng cũ không trùng khoá
-   được giữ lại. Quy tắc này ra đời sau ba lần mất dữ liệu thật (xem NOTES.md).
+Tên **file kết quả** vẫn mang tiền tố `exp01-`, `exp07-`, `exp11-`. Đó là mã
+định danh lần chạy, **cố ý** không đi theo tên script: nó nằm cả trong tên file
+lẫn trong trường `run.name` bên trong JSON, nên buộc nó vào tên file nguồn sẽ
+khiến mỗi lần đổi tên script phải viết lại 44 file kết quả.
+`tests/test_provenance.py` ghi lại và canh giữ quyết định này.
 
 ## Giới hạn đã biết
 

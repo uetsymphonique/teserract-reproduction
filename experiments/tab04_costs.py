@@ -22,8 +22,8 @@ lại dưới τ = 24. Script này lo hai phần CÒN THIẾU:
                    so sánh được. Ở đây dùng hiệu chuẩn chéo (CCE) để bộ phân
                    lớp triển khai thấy trọn 12 tháng.
 
-    python experiments/exp11_table4.py --part phistar   --model drebin
-    python experiments/exp11_table4.py --part rejection --model drebin
+    python experiments/tab04_costs.py --part phistar   --model drebin
+    python experiments/tab04_costs.py --part rejection --model drebin
 """
 from __future__ import annotations
 
@@ -33,9 +33,11 @@ import numpy as np
 import pandas as pd
 
 import p2
-from p2 import (cli, config, conformal, experiment, features, models,
-                plotting, reference, reporting)
-from p2.datasets import android
+from p2.paper import reference
+from p2.core import cli, config, plotting
+from p2.ml import conformal, experiment, features, models
+from p2.report import reporting
+from p2.ml.datasets import android
 
 # φ*_F1 cho kịch bản huấn luyện 2014 — chính là cột Bảng 3 mà Bảng 4 trích.
 PHI_STAR_F1 = {m: reference.PAPER_PHI_STAR[m][2014] for m in ("drebin", "deepdrebin")}
@@ -171,7 +173,7 @@ def _cce_calibrate(X_tr, y_tr, t_tr, model: str):
 def part_rejection(ds, model: str, phi_mode: str, sweep, force: bool):
     from sklearn.metrics import f1_score
     from tesseract import temporal
-    from p2 import sampling
+    from p2.ml import sampling
 
     phi = PHI_STAR_F1[model] if phi_mode == "phistar" else None
     label = "φ*_F1" if phi_mode == "phistar" else "σ̂"

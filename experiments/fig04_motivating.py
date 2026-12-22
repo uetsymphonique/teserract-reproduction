@@ -17,7 +17,7 @@ Bài báo không công bố tham số sinh dữ liệu, nên các con số TUY�
 không so được với bài. Cái so được — và là toàn bộ nội dung của hình — là
 HƯỚNG dịch chuyển và dấu của hai xu hướng.
 
-    python experiments/exp09_motivating.py
+    python experiments/fig04_motivating.py
 """
 from __future__ import annotations
 
@@ -26,7 +26,8 @@ import numpy as np
 import pandas as pd
 
 import p2
-from p2 import cli, config, plotting, reporting
+from p2.core import cli, config, plotting
+from p2.report import reporting
 
 TRAIN_RATES = (0.10, 0.50, 0.90)       # ba kịch bản như chú thích hình
 TEST_MW_RATE = 0.10                    # test cố định: 90% gw, 10% mw

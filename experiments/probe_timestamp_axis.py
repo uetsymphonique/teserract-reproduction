@@ -40,9 +40,10 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import p2  # noqa: E402
-from p2 import (cli, config, experiment, io, plotting,  # noqa: E402
-                reporting, theme)
-from p2.datasets import android, base  # noqa: E402
+from p2.core import cli, config, io, plotting, theme  # noqa: E402
+from p2.ml import experiment  # noqa: E402
+from p2.report import reporting  # noqa: E402
+from p2.ml.datasets import android, base  # noqa: E402
 
 log = logging.getLogger("exp10")
 

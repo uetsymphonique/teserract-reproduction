@@ -10,8 +10,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from p2 import config, reference
-from p2.experiment import Results
+from p2.paper import reference
+from p2.core import config
+from p2.ml.experiment import Results
 
 # Ngưỡng coi là khớp. Bài báo làm tròn 2 chữ số, và ta dùng Keras thay PyTorch
 # cho DeepDrebin, nên đòi khớp chặt hơn là không thực tế.
@@ -132,7 +133,7 @@ def emit(df: pd.DataFrame, name: str, *, keys: list[str] | None = None,
     `keys` được chuyển thẳng cho `p2.io.write_csv` — xem docstring ở đó để
     biết vì sao việc gộp là bắt buộc chứ không phải tiện nghi.
     """
-    from p2 import io
+    from p2.core import io
 
     path = io.write_csv(df, config.RESULTS_DIR / f"{name}.csv", keys=keys)
     if show:

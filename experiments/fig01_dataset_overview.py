@@ -4,7 +4,7 @@
 Histogram chồng goodware/malware từ 01/2014 đến 12/2018, kèm đường đứt dọc đánh
 dấu ranh giới train (2014) / test (2015–2018).
 
-    python experiments/exp02_dataset_overview.py
+    python experiments/fig01_dataset_overview.py
 """
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ import collections
 import pandas as pd
 
 import p2
-from p2 import config, plotting, reference, theme
-from p2.datasets import android
+from p2.paper import reference
+from p2.core import config, plotting, theme
+from p2.ml.datasets import android
 
 
 def main() -> None:

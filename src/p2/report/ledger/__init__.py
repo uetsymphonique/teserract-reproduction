@@ -21,10 +21,10 @@ Bố cục gói (tách từ một file 682 dòng):
     inventory.py    13 hình + 4 bảng, đọc từ mục lục bài báo
     engine.py       gom, kiểm độ phủ, kết xuất Markdown
 """
-from p2.ledger.engine import (EXTRA_ARTIFACTS, INVENTORY, _artifact_key,
+from p2.report.ledger.engine import (EXTRA_ARTIFACTS, INVENTORY, _artifact_key,
                               check_coverage, collect, coverage_summary,
                               to_markdown)
-from p2.ledger.row import TOL_AUT, Row
+from p2.report.ledger.row import TOL_AUT, Row
 
 __all__ = ["Row", "TOL_AUT", "collect", "to_markdown", "check_coverage",
            "coverage_summary", "_artifact_key", "INVENTORY", "EXTRA_ARTIFACTS"]

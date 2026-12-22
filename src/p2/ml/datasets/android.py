@@ -31,7 +31,8 @@ from typing import Iterator
 import numpy as np
 import scipy.sparse as sp
 
-from p2 import config, reference
+from p2.paper import reference
+from p2.core import config
 
 log = logging.getLogger(__name__)
 

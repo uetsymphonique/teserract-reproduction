@@ -8,7 +8,7 @@ tiên, còn tích luỹ "can be misleading if reported on their own".
 Script này KHÔNG huấn luyện gì — nó đọc lại kết quả exp01 đã lưu, vì số đếm
 tích luỹ (`tp_cumu`, …) đã được `tesseract.metrics` ghi sẵn ở mỗi kỳ.
 
-    python experiments/exp06_cumulative.py
+    python experiments/fig13_cumulative.py
 """
 from __future__ import annotations
 
@@ -18,7 +18,9 @@ import numpy as np
 import pandas as pd
 
 import p2
-from p2 import config, experiment, plotting, reporting, theme
+from p2.core import config, plotting, theme
+from p2.ml import experiment
+from p2.report import reporting
 
 SOURCES = {"drebin": "exp01-drebin-top10000",
            "deepdrebin": "exp01-deepdrebin-top10000"}

@@ -97,7 +97,7 @@ def _evaluate(model: str, X_tr, y_tr, t_tr, X_vals, y_vals, t_vals,
     """Huấn luyện một lần, trả về (AUT, sai số) cho cả ba mục tiêu."""
     from tesseract import evaluation, metrics as tm
 
-    from p2 import models
+    from p2.ml import models
 
     clf = models.build(model, **(model_overrides or {}))
     res = evaluation.fit_predict_update(
@@ -129,7 +129,7 @@ def search_phi(X, y, t, *, model: str,
     """
     from tesseract import temporal
 
-    from p2 import features, sampling
+    from p2.ml import features, sampling
 
     st = resolve(settings)
     if granularity is None:

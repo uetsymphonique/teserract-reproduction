@@ -1,6 +1,6 @@
 # Sổ cái kết quả tái lập — P2 (TESSERACT Extended)
 
-Sinh lúc 2026-12-23T02:02:09 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Sinh lúc 2026-12-23T02:08:57 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và **lệnh sinh ra nó**. `khong_so` nghĩa là bài báo không công bố giá trị tương ứng — không phải ta thất bại.
 
@@ -166,23 +166,23 @@ Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và *
 
 ## Lệnh tái sinh
 
-- `experiments/exp01_decay_and_tau.py --model deepdrebin --top-k 10000`
-- `experiments/exp01_decay_and_tau.py --model drebin --top-k 10000`
-- `experiments/exp01_decay_and_tau.py --top-k {10000|none}`
-- `experiments/exp02_dataset_overview.py`
-- `experiments/exp03_spatial_bias.py --model deepdrebin`
-- `experiments/exp03_spatial_bias.py --model drebin`
-- `experiments/exp04_table1.py --model deepdrebin`
-- `experiments/exp04_table1.py --model drebin`
-- `experiments/exp05_algorithm1.py --model deepdrebin --part tune table3 fig7`
-- `experiments/exp05_algorithm1.py --model drebin --part tune table3 fig7`
-- `experiments/exp06_cumulative.py`
-- `experiments/exp07_delay.py (φ=σ̂)`
-- `experiments/exp07_delay.py --model deepdrebin`
-- `experiments/exp07_delay.py --model drebin`
-- `experiments/exp08_rejection.py --model drebin`
-- `experiments/exp09_motivating.py`
-- `experiments/exp10_timestamp_axis.py --part probe runs`
-- `experiments/exp11_table4.py --model deepdrebin (φ=φ*_F1)`
-- `experiments/exp11_table4.py --model drebin (φ=φ*_F1)`
-- `experiments/exp11_table4.py --part rejection --model drebin`
+- `experiments/fig01_dataset_overview.py`
+- `experiments/fig03_05_spatial_bias.py --model deepdrebin`
+- `experiments/fig03_05_spatial_bias.py --model drebin`
+- `experiments/fig04_motivating.py`
+- `experiments/fig06_decay_and_tau.py --model deepdrebin --top-k 10000`
+- `experiments/fig06_decay_and_tau.py --model drebin --top-k 10000`
+- `experiments/fig06_decay_and_tau.py --top-k {10000|none}`
+- `experiments/fig07_algorithm1.py --model deepdrebin --part tune table3 fig7`
+- `experiments/fig07_algorithm1.py --model drebin --part tune table3 fig7`
+- `experiments/fig10_11_delay.py (φ=σ̂)`
+- `experiments/fig10_11_delay.py --model deepdrebin`
+- `experiments/fig10_11_delay.py --model drebin`
+- `experiments/fig12_rejection.py --model drebin`
+- `experiments/fig13_cumulative.py`
+- `experiments/probe_timestamp_axis.py --part probe runs`
+- `experiments/tab01_bias_settings.py --model deepdrebin`
+- `experiments/tab01_bias_settings.py --model drebin`
+- `experiments/tab04_costs.py --model deepdrebin (φ=φ*_F1)`
+- `experiments/tab04_costs.py --model drebin (φ=φ*_F1)`
+- `experiments/tab04_costs.py --part rejection --model drebin`

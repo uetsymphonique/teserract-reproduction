@@ -25,7 +25,7 @@ HAI ĐIỂM KHÁC BÀI BÁO, CÓ CHỦ Ý
    12 tháng). So "có từ chối" với Hình 6 là so hai mô hình khác nhau. Ta in cả
    hai để thấy rõ khoảng cách đó.
 
-    python experiments/exp08_rejection.py --model drebin --sweep 0.05 0.1 0.2 0.3
+    python experiments/fig12_rejection.py --model drebin --sweep 0.05 0.1 0.2 0.3
 """
 from __future__ import annotations
 
@@ -34,9 +34,9 @@ import numpy as np
 import pandas as pd
 
 import p2
-from p2 import (cli, config, conformal, experiment, features, io, models,
-                plotting, theme)
-from p2.datasets import android
+from p2.core import cli, config, io, plotting, theme
+from p2.ml import conformal, experiment, features, models
+from p2.ml.datasets import android
 
 TRAIN_YEAR, PROPER_MONTHS = 2014, 8        # 8 tháng train + 4 tháng hiệu chuẩn
 

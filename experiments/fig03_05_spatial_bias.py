@@ -10,7 +10,7 @@ Hình 5: quét %mw của tập **train**, đo ở hai điều kiện test (10% v
 Cả hai đều train trên 2014 và test trên 2015–2018, dùng không gian đặc trưng
 top-10k (§2.4 nói mọi thực nghiệm sau đó đều dùng bản rút gọn này).
 
-    python experiments/exp03_spatial_bias.py --model drebin
+    python experiments/fig03_05_spatial_bias.py --model drebin
 """
 from __future__ import annotations
 
@@ -19,8 +19,9 @@ import json
 import pandas as pd
 
 import p2
-from p2 import cli, config, experiment, io, plotting, sampling, theme
-from p2.datasets import android
+from p2.core import cli, config, io, plotting, theme
+from p2.ml import experiment, sampling
+from p2.ml.datasets import android
 
 TRAIN_YEARS = [2014]
 TEST_YEARS = [2015, 2016, 2017, 2018]

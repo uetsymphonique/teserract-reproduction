@@ -15,7 +15,7 @@ Hai mốc kiểm tra nội tại, miễn phí, không cần so với bài báo:
   * Hình 10 phải là cận trên của mọi đường trong Hình 11.
 Nếu một trong hai sai thì lỗi nằm ở pipeline chứ không phải ở bài báo.
 
-    python experiments/exp07_delay.py --model drebin --part fig10 fig11
+    python experiments/fig10_11_delay.py --model drebin --part fig10 fig11
 """
 from __future__ import annotations
 
@@ -24,8 +24,10 @@ import numpy as np
 import pandas as pd
 
 import p2
-from p2 import cli, config, experiment, io, plotting, reference
-from p2.datasets import android
+from p2.paper import reference
+from p2.core import cli, config, io, plotting
+from p2.ml import experiment
+from p2.ml.datasets import android
 
 BASELINE = {"drebin": "exp01-drebin-top10000",
             "deepdrebin": "exp01-deepdrebin-top10000"}

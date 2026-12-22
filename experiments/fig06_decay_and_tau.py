@@ -8,17 +8,18 @@ Số đích của bài báo: AUT(F1,48m) = 0.50 (Drebin) và 0.49 (DeepDrebin).
 
 Ví dụ
 -----
-    python experiments/exp01_decay_and_tau.py                   # Drebin, đủ đặc trưng
-    python experiments/exp01_decay_and_tau.py --top-k 10000     # sau chọn đặc trưng (§2.4)
-    python experiments/exp01_decay_and_tau.py --model deepdrebin
+    python experiments/fig06_decay_and_tau.py                   # Drebin, đủ đặc trưng
+    python experiments/fig06_decay_and_tau.py --top-k 10000     # sau chọn đặc trưng (§2.4)
+    python experiments/fig06_decay_and_tau.py --model deepdrebin
 """
 from __future__ import annotations
 
 import argparse
 
 import p2
-from p2 import experiment, reporting
-from p2.datasets import android
+from p2.ml import experiment
+from p2.report import reporting
+from p2.ml.datasets import android
 
 
 def main() -> None:

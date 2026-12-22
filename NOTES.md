@@ -102,7 +102,7 @@ Kiểm thử: `cd codespace && ./.venv/bin/python -m pytest` — hiện 10/10 qu
 ## Thuật toán 1 — tinh chỉnh φ (2026-12-20, exp05)
 
 Hiện vật: Hình 7 (6 panel) + Bảng 3, cả hai mô hình.
-Mã: `src/p2/tuning.py`, `experiments/exp05_algorithm1.py`.
+Mã: `src/p2/tuning.py`, `experiments/fig07_algorithm1.py`.
 
 ### Mốc xác thực mạnh nhất của cả dự án
 
@@ -209,7 +209,7 @@ Nhiễu lấy mẫu lớn gấp ba lần rưỡi hiệu ứng được tuyên b�
 
 ## Ước lượng tích luỹ — Hình 13 (2026-12-20, exp06)
 
-Mã: `p2.reporting.cumulative()` / `aut_cml()`, `experiments/exp06_cumulative.py`.
+Mã: `p2.reporting.cumulative()` / `aut_cml()`, `experiments/fig13_cumulative.py`.
 **Không huấn luyện gì** — số đếm tích luỹ đã có sẵn trong kết quả exp01.
 
 ### PHÁT HIỆN 8 — hàm tính Hình 13 bị comment trong mã phát hành
@@ -870,7 +870,7 @@ AUT(F1,48m) = 0,4962 ở mọi đường — không đổi. Bộ test: 25/25 qua
 
 ## Kết quả tái lập đầu tiên (2026-12-19) — và một phát hiện
 
-`experiments/exp01_decay_and_tau.py`, Drebin, train 2014 → test 48 tháng 2015–2018.
+`experiments/fig06_decay_and_tau.py`, Drebin, train 2014 → test 48 tháng 2015–2018.
 Tập train lấy được **57.740 mẫu, malware 9,9%** — khớp đúng số app năm 2014 của
 tập dữ liệu và ràng buộc C3 (σ̂ ≈ 10%).
 
@@ -1075,12 +1075,12 @@ về là `Path` mà quên import — pyflakes báo trước khi kịp commit.
 
 ### Lỗi 2 — lần thứ ba một script xoá kết quả của chính nó
 
-Chạy `exp05_algorithm1.py` với tham số mặc định (1 hạt giống) **xoá mất 40
+Chạy `fig07_algorithm1.py` với tham số mặc định (1 hạt giống) **xoá mất 40
 dòng** của hai hạt giống kia: `alg1-grid-drebin-tr2014.csv` từ 60 dòng còn 20.
 Đó chính là dữ liệu chứng minh phát hiện "φ* bất ổn theo hạt giống". Khôi phục
 được nhờ ảnh chụp đầu phiên.
 
-Trước đó đã có hai ca cùng cơ chế: `exp04_table1.py` (mất 12 ô Bảng 1) và cùng
+Trước đó đã có hai ca cùng cơ chế: `tab01_bias_settings.py` (mất 12 ô Bảng 1) và cùng
 khuôn `df.to_csv(path)` nằm ở **16 chỗ** trong `experiments/`. Nguyên nhân
 chung: mỗi lần chạy sinh ra một **phần** của bảng, nhưng `to_csv` ghi như thể
 nó là **toàn bộ** bảng.

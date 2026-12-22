@@ -9,7 +9,8 @@ giây. Chạy lại bất cứ lúc nào để sổ cái bắt kịp các thực
 from __future__ import annotations
 
 import p2
-from p2 import config, ledger
+from p2.core import config
+from p2.report import ledger
 
 
 def main() -> None:
