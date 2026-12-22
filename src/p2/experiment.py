@@ -13,7 +13,7 @@ import json
 import logging
 import platform
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import InitVar, asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -21,6 +21,7 @@ from typing import Any
 import numpy as np
 
 from p2 import config
+from p2.settings import UNSET, Settings, Unset, resolve
 
 log = logging.getLogger(__name__)
 
@@ -28,21 +29,47 @@ log = logging.getLogger(__name__)
 # --------------------------------------------------------------------------
 @dataclass
 class RunConfig:
+    """Mô tả đầy đủ MỘT lần chạy, đủ để tái tạo lại nó.
+
+    Mọi trường để `None`/`UNSET` đều được `__post_init__` phân giải thành giá
+    trị cụ thể **ngay lúc tạo**, nên đối tượng này không bao giờ mang một ẩn
+    số. Điều đó quan trọng vì nó được ghi thẳng vào `results/<name>.json`:
+    một cấu hình ghi lại "mặc định" thì không truy nguyên được, vì mặc định
+    có thể đã đổi từ lúc chạy đến lúc đọc.
+    """
+
     name: str
     model: str
-    train_months: int = config.TRAIN_MONTHS
-    test_months: int = config.TEST_MONTHS
-    granularity: str = config.GRANULARITY
-    top_k_features: int | None = None
+    train_months: int | None = None
+    test_months: int | None = None
+    granularity: str | None = None
+    # UNSET -> lấy §2.4 (10.000). None -> KHÔNG chọn đặc trưng, do người gọi
+    # cố ý (nhánh "all features" của Hình 2). Xem `p2.settings.Unset`.
+    top_k_features: int | None | Unset = UNSET
     start_date: str | None = None
     model_overrides: dict[str, Any] = field(default_factory=dict)
     # Thuật toán 1 (§4.3): ép tỉ lệ mw của tập train về φ trước khi huấn luyện.
     # None = giữ tỉ lệ tự nhiên σ̂.
     train_mw_rate: float | None = None
-    seed: int = config.SEED
+    seed: int | None = None
     # Chiến lược trì hoãn suy giảm (§6.1). None = không huấn luyện lại (Hình 6);
     # "full_retrain" = Hình 10; "al:1%" … "al:25%" = Hình 11.
     strategy: str | None = None
+    # Không serialise: cấu hình nguồn dùng để phân giải các trường trên.
+    settings: InitVar[Settings | None] = None
+
+    def __post_init__(self, settings: Settings | None) -> None:
+        st = resolve(settings)
+        if self.train_months is None:
+            self.train_months = st.train_months
+        if self.test_months is None:
+            self.test_months = st.test_months
+        if self.granularity is None:
+            self.granularity = st.granularity
+        if self.seed is None:
+            self.seed = st.seed
+        if self.top_k_features is UNSET:
+            self.top_k_features = st.top_k_features
 
 
 @dataclass
@@ -73,7 +100,9 @@ class Results:
 
     # -- lưu trữ -----------------------------------------------------------
     def save(self, path: Path | None = None) -> Path:
-        path = path or config.RESULTS_DIR / f"{self.run.name}.json"
+        from p2 import io
+        path = io._ensure_parent(
+            Path(path or config.RESULTS_DIR / f"{self.run.name}.json"))
         payload = {**asdict(self), "run": asdict(self.run)}
         path.write_text(json.dumps(payload, indent=2, default=_jsonable),
                         encoding="utf-8")
@@ -138,7 +167,8 @@ def build_selectors(strategy: str | None) -> list:
     raise ValueError(f"chiến lược không rõ: {strategy!r}")
 
 
-def run(dataset, cfg: RunConfig, *, save: bool = True) -> Results:
+def run(dataset, cfg: RunConfig, *, save: bool = True,
+        settings: Settings | None = None) -> Results:
     """Chạy một thực nghiệm nhận biết thời gian đầu-cuối."""
     from tesseract import evaluation, temporal
 
@@ -166,12 +196,14 @@ def run(dataset, cfg: RunConfig, *, save: bool = True) -> Results:
         from p2 import sampling
         n0 = len(y_train)
         X_train, y_train, t_train = sampling.to_mw_rate(
-            X_train, y_train, t_train, cfg.train_mw_rate, seed=cfg.seed)
+            X_train, y_train, t_train, cfg.train_mw_rate, seed=cfg.seed,
+            settings=settings)
         log.info("ép φ=%.2f: train %d -> %d mẫu (mw %.1f%%)",
                  cfg.train_mw_rate, n0, len(y_train), 100 * y_train.mean())
 
     if cfg.top_k_features:
-        idx = features.fit_selector(X_train, y_train, cfg.top_k_features)
+        idx = features.fit_selector(X_train, y_train, cfg.top_k_features,
+                                    settings=settings)
         X_train = X_train[:, idx]
         X_tests = [x[:, idx] for x in X_tests]
 
@@ -207,8 +239,9 @@ def run(dataset, cfg: RunConfig, *, save: bool = True) -> Results:
 
 # --------------------------------------------------------------------------
 def run_static(model_name: str, X_train, y_train, X_test, y_test, *,
-               top_k: int | None = config.TOP_K_FEATURES,
-               model_overrides: dict | None = None) -> dict[str, float]:
+               top_k: int | None | Unset = UNSET,
+               model_overrides: dict | None = None,
+               settings: Settings | None = None) -> dict[str, float]:
     """Một lần huấn luyện/kiểm thử tĩnh (không cuốn chiếu theo thời gian).
 
     Dùng cho Bảng 1 và các hình thiên lệch không gian, nơi câu hỏi là "F1 bằng
@@ -221,8 +254,14 @@ def run_static(model_name: str, X_train, y_train, X_test, y_test, *,
 
     from p2 import features, models
 
+    # Cùng một quy tắc với `run()`: UNSET -> §2.4 (10.000); None -> toàn bộ.
+    # Trước đây hàm này mặc định 10.000 còn `run()` mặc định None, nên cùng
+    # một cờ `--top-k` mang hai nghĩa tuỳ script. Giờ chỉ còn một quy tắc.
+    if top_k is UNSET:
+        top_k = resolve(settings).top_k_features
     if top_k:
-        idx = features.fit_selector(X_train, y_train, top_k)
+        idx = features.fit_selector(X_train, y_train, top_k,
+                                    settings=settings)
         X_train, X_test = X_train[:, idx], X_test[:, idx]
 
     clf = models.build(model_name, **(model_overrides or {}))

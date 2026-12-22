@@ -17,7 +17,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt       # noqa: E402
 
-from p2 import config, theme          # noqa: E402
+from p2 import config, io, theme          # noqa: E402
 
 METRICS = (("f1", "F1"), ("recall", "Recall"), ("precision", "Precision"))
 
@@ -74,7 +74,7 @@ def finish(fig, name: str, *, title: str | None = None, legend_from=None,
 
 
 def save(fig, name: str, *, dpi: int = 160) -> Path:
-    out = config.RESULTS_DIR / f"{name}.png"
+    out = io._ensure_parent(config.RESULTS_DIR / f"{name}.png")
     fig.savefig(out, dpi=dpi, bbox_inches="tight", facecolor=theme.SURFACE)
     plt.close(fig)
     return out

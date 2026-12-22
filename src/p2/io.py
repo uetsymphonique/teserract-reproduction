@@ -50,6 +50,17 @@ def merge_rows(df: pd.DataFrame, path: Path,
     return df
 
 
+def _ensure_parent(path: Path) -> Path:
+    """Tạo thư mục chứa nếu chưa có, rồi trả lại chính `path`.
+
+    Cần từ khi `p2.config` thôi gọi `mkdir()` ở cấp module. Tạo thư mục lúc
+    **ghi** là đúng chỗ; làm việc đó lúc **import** thì không — khi ấy chỉ
+    `--help` hay một lượt thu thập test cũng chạm vào hệ tệp.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def write_csv(df: pd.DataFrame, path: Path, *, keys: list[str] | None = None,
               index: bool = False) -> Path:
     """Ghi `df` ra `path`, gộp theo `keys` nếu có.
@@ -60,7 +71,7 @@ def write_csv(df: pd.DataFrame, path: Path, *, keys: list[str] | None = None,
     path = Path(path)
     if keys:
         df = merge_rows(df, path, keys)
-    df.to_csv(path, index=index)
+    df.to_csv(_ensure_parent(path), index=index)
     return path
 
 
@@ -69,7 +80,7 @@ def read_json(path: Path):
 
 
 def write_json(obj, path: Path) -> Path:
-    path = Path(path)
+    path = _ensure_parent(Path(path))
     path.write_text(json.dumps(obj, indent=2, ensure_ascii=False))
     return path
 

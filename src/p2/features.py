@@ -14,7 +14,8 @@ import logging
 
 import numpy as np
 
-from p2 import config, models
+from p2 import models
+from p2.settings import UNSET, Settings, Unset, resolve
 
 log = logging.getLogger(__name__)
 
@@ -29,10 +30,18 @@ def top_k_indices(clf, k: int) -> np.ndarray:
     return np.argpartition(w, -k)[-k:]
 
 
-def fit_selector(X_train, y_train, k: int = config.TOP_K_FEATURES) -> np.ndarray:
-    """Huấn luyện SVM vòng một trên *chỉ tập train*, trả về chỉ số top-k."""
+def fit_selector(X_train, y_train, k: int | Unset = UNSET, *,
+                 settings: Settings | None = None) -> np.ndarray:
+    """Huấn luyện SVM vòng một trên *chỉ tập train*, trả về chỉ số top-k.
+
+    `k` để trống -> lấy từ `Settings` (10.000, §2.4). Phân giải ở đây là
+    **lúc gọi**; bản cũ ghi `k = config.TOP_K_FEATURES` ngay trên dòng `def`,
+    nghĩa là giá trị bị đóng băng lúc import và sửa `config` sau đó vô tác dụng.
+    """
+    if k is UNSET:
+        k = resolve(settings).top_k_features
     log.info("chọn đặc trưng: fit SVM vòng một trên %d mẫu …", X_train.shape[0])
-    probe = models.drebin_svm().fit(X_train, y_train)
+    probe = models.drebin_svm(settings=settings).fit(X_train, y_train)
     idx = np.sort(top_k_indices(probe, k))
     log.info("  giữ %d / %d đặc trưng", idx.size, X_train.shape[1])
     return idx

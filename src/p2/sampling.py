@@ -27,7 +27,7 @@ import random
 
 import numpy as np
 
-from p2 import config
+from p2.settings import Settings, resolve
 
 __all__ = ["years_mask", "class_year_mask", "to_mw_rate", "describe"]
 
@@ -51,12 +51,16 @@ def class_year_mask(y: np.ndarray, t: np.ndarray,
 
 
 def to_mw_rate(X, y: np.ndarray, t: np.ndarray, rate: float,
-               seed: int = config.SEED):
+               seed: int | None = None, *,
+               settings: Settings | None = None):
     """Hạ mẫu để tỉ lệ malware đúng bằng `rate`.
 
     Trả về (X, y, t) đã cắt. Nếu tỉ lệ hiện tại đã bằng `rate` thì giữ nguyên.
     """
     from tesseract import spatial
+
+    if seed is None:
+        seed = resolve(settings).seed
 
     # Phải gieo CẢ HAI: hàm dùng random.sample (chọn mẫu) và np.random.normal
     # (nhiễu). Gieo thiếu một cái là kết quả hết tất định.

@@ -60,7 +60,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from p2 import config
+from p2.settings import UNSET, Settings, Unset, resolve
 
 log = logging.getLogger(__name__)
 
@@ -109,12 +109,13 @@ def _evaluate(model: str, X_tr, y_tr, t_tr, X_vals, y_vals, t_vals,
 def search_phi(X, y, t, *, model: str,
                proper_train_size: int = 8,
                validation_size: int = 1,
-               granularity: str = config.GRANULARITY,
+               granularity: str | None = None,
                mu: float = 0.05,
                phi_max: float = 1.0,
-               top_k: int | None = config.TOP_K_FEATURES,
-               seed: int = config.SEED,
-               model_overrides: dict | None = None) -> list[GridPoint]:
+               top_k: int | None | Unset = UNSET,
+               seed: int | None = None,
+               model_overrides: dict | None = None,
+               settings: Settings | None = None) -> list[GridPoint]:
     """Pha khởi tạo + dò lưới của Thuật toán 1 (dòng 1–10).
 
     `X, y, t` là **toàn bộ tập huấn luyện** Tr (ví dụ 12 tháng của 2014). Hàm tự
@@ -130,6 +131,14 @@ def search_phi(X, y, t, *, model: str,
 
     from p2 import features, sampling
 
+    st = resolve(settings)
+    if granularity is None:
+        granularity = st.granularity
+    if seed is None:
+        seed = st.seed
+    if top_k is UNSET:
+        top_k = st.top_k_features
+
     # --- dòng 1–2: chia ProperTr / Val theo thời gian ---------------------
     Xp, X_vals, yp, y_vals, tp, t_vals = temporal.time_aware_train_test_split(
         X, y, t, train_size=proper_train_size, test_size=validation_size,
@@ -144,7 +153,7 @@ def search_phi(X, y, t, *, model: str,
     for i in range(len(y_vals)):
         before = len(y_vals[i])
         X_vals[i], y_vals[i], t_vals[i] = sampling.to_mw_rate(
-            X_vals[i], y_vals[i], t_vals[i], config.MALWARE_RATE, seed=seed)
+            X_vals[i], y_vals[i], t_vals[i], st.malware_rate, seed=seed)
         if len(y_vals[i]) != before:
             log.info("  Val[%d]: %d -> %d mẫu để đạt δ=σ̂", i, before,
                      len(y_vals[i]))

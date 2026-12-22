@@ -9,28 +9,35 @@ from __future__ import annotations
 
 import argparse
 
-from p2 import config
+from p2.settings import Settings, resolve
 
 MODELS = ["drebin", "deepdrebin"]
 
 
 def standard_parser(doc: str | None = None, *, model: bool | list[str] = False,
                     seed: bool = False, top_k: bool = False,
-                    force: bool = False) -> argparse.ArgumentParser:
+                    force: bool = False,
+                    settings: Settings | None = None
+                    ) -> argparse.ArgumentParser:
     """Dựng parser với các cờ chuẩn được bật theo yêu cầu.
 
     `model=True` cho cả hai mô hình; truyền danh sách để hạn chế
     (ví dụ `model=["drebin"]` khi thực nghiệm chỉ chạy được Drebin).
+
+    Mặc định của `--seed` và `--top-k` đọc từ `Settings` **lúc gọi hàm này**,
+    nên một script có thể dựng parser dưới một cấu hình khác mà không phải
+    sửa biến toàn cục.
     """
+    st = resolve(settings)
     ap = argparse.ArgumentParser(
         description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     if model:
         choices = MODELS if model is True else list(model)
         ap.add_argument("--model", default=choices[0], choices=choices)
     if seed:
-        ap.add_argument("--seed", type=int, default=config.SEED)
+        ap.add_argument("--seed", type=int, default=st.seed)
     if top_k:
-        ap.add_argument("--top-k", type=int, default=config.TOP_K_FEATURES,
+        ap.add_argument("--top-k", type=int, default=st.top_k_features,
                         help="giảm còn k đặc trưng theo |w| (P2 dùng 10000)")
     if force:
         ap.add_argument("--force", action="store_true",

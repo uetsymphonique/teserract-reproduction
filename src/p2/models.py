@@ -13,14 +13,15 @@ import scipy.sparse as sp
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.svm import LinearSVC
 
-from p2 import config
+from p2.settings import Settings, resolve
 
 __all__ = ["drebin_svm", "DeepDrebin", "build"]
 
 
-def drebin_svm(**overrides) -> LinearSVC:
+def drebin_svm(*, settings: Settings | None = None, **overrides) -> LinearSVC:
     """Drebin (Arp et al. 2014): SVM tuyến tính, C=1, max_iter=5000."""
-    params = {**config.DREBIN_PARAMS, "random_state": config.SEED}
+    st = resolve(settings)
+    params = {**st.drebin_params, "random_state": st.seed}
     params.update(overrides)
     return LinearSVC(**params)
 
@@ -59,8 +60,11 @@ class DeepDrebin(BaseEstimator, ClassifierMixin):
     """
 
     def __init__(self, hidden_units=(200, 200), dropout=0.5, epochs=10,
-                 batch_size=64, learning_rate=0.05, seed=config.SEED,
+                 batch_size=64, learning_rate=0.05, seed=None,
                  verbose=0):
+        # `seed=None` -> phân giải từ `Settings` lúc `fit`, không phải lúc
+        # định nghĩa lớp. sklearn đòi `__init__` lưu tham số **nguyên trạng**
+        # (get_params/clone), nên không được phân giải ở đây.
         self.hidden_units = hidden_units
         self.dropout = dropout
         self.epochs = epochs
@@ -69,11 +73,16 @@ class DeepDrebin(BaseEstimator, ClassifierMixin):
         self.seed = seed
         self.verbose = verbose
 
+    @property
+    def seed_(self) -> int:
+        """Seed đã phân giải. Dùng cái này, đừng dùng `self.seed` trực tiếp."""
+        return resolve(None).seed if self.seed is None else self.seed
+
     def _build(self, n_features: int):
         import tensorflow as tf
         from tensorflow import keras
 
-        tf.keras.utils.set_random_seed(self.seed)
+        tf.keras.utils.set_random_seed(self.seed_)
         layers = [keras.layers.Input(shape=(n_features,))]
         for units in self.hidden_units:
             layers += [keras.layers.Dense(units, activation="relu"),
@@ -91,7 +100,7 @@ class DeepDrebin(BaseEstimator, ClassifierMixin):
         self.classes_ = np.unique(y)
         self.n_features_in_ = X.shape[1]
         self.model_ = self._build(self.n_features_in_)
-        rng = np.random.default_rng(self.seed)
+        rng = np.random.default_rng(self.seed_)
         y = np.asarray(y, dtype=np.int32)
 
         def gen():
@@ -118,7 +127,7 @@ class DeepDrebin(BaseEstimator, ClassifierMixin):
         return int(min(4096, max(8, fit)))
 
     def _logits(self, X) -> np.ndarray:
-        rng = np.random.default_rng(self.seed)
+        rng = np.random.default_rng(self.seed_)
         bs = self._predict_batch_size(X.shape[1])
         out = [self.model_(xb, training=False).numpy()
                for xb, _ in _BatchSequence(X, np.zeros(X.shape[0], np.int32),
