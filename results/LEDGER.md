@@ -1,6 +1,6 @@
 # Sổ cái kết quả tái lập — P2 (TESSERACT Extended)
 
-Sinh lúc 2026-12-22T17:43:30 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Sinh lúc 2026-12-23T02:02:09 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và **lệnh sinh ra nó**. `khong_so` nghĩa là bài báo không công bố giá trị tương ứng — không phải ta thất bại.
 
@@ -30,17 +30,24 @@ Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và *
 | Hình 3 | drebin | F1(mw) phồng theo %mw test | đúng | đúng |  | khop | fig3-drebin.csv |  |
 | Hình 3 | drebin | Precision(gw) giảm theo %mw test | đúng | đúng |  | khop | fig3-drebin.csv |  |
 | Hình 3 | drebin | Recall(mw) bất biến khi giữ nguyên 20,690 mw (4 mốc) | đúng | đúng |  | khop | fig3-drebin.csv |  |
+| Hình 3 | deepdrebin | Precision(mw) tăng theo %mw test | đúng | đúng |  | khop | fig3-deepdrebin.csv |  |
+| Hình 3 | deepdrebin | F1(mw) phồng theo %mw test | đúng | đúng |  | khop | fig3-deepdrebin.csv |  |
+| Hình 3 | deepdrebin | Precision(gw) giảm theo %mw test | đúng | đúng |  | khop | fig3-deepdrebin.csv |  |
+| Hình 3 | deepdrebin | Recall(mw) bất biến khi giữ nguyên 20,690 mw (4 mốc) | đúng | đúng |  | khop | fig3-deepdrebin.csv |  |
+| Hình 4 | svm-2d | Recall(mw) tăng theo %mw train | đúng | đúng |  | khop | fig4-motivating.csv |  |
+| Hình 4 | svm-2d | Precision(mw) giảm theo %mw train | đúng | đúng |  | khop | fig4-motivating.csv |  |
 | Hình 5 | drebin | Recall(mw) tăng theo %mw train (test 10%) | đúng | đúng |  | khop | fig5-drebin.csv |  |
 | Hình 5 | drebin | Precision(mw) giảm theo %mw train (test 10%) | đúng | đúng |  | khop | fig5-drebin.csv |  |
 | Hình 5 | drebin | Recall(mw) tăng theo %mw train (test 90%) | đúng | đúng |  | khop | fig5-drebin.csv |  |
 | Hình 5 | drebin | Precision(mw) giảm theo %mw train (test 90%) | đúng | đúng |  | khop | fig5-drebin.csv |  |
+| Hình 5 | deepdrebin | Recall(mw) tăng theo %mw train (test 10%) | đúng | đúng |  | khop | fig5-deepdrebin.csv |  |
+| Hình 5 | deepdrebin | Precision(mw) giảm theo %mw train (test 10%) | đúng | đúng |  | khop | fig5-deepdrebin.csv |  |
+| Hình 5 | deepdrebin | Recall(mw) tăng theo %mw train (test 90%) | đúng | đúng |  | khop | fig5-deepdrebin.csv |  |
+| Hình 5 | deepdrebin | Precision(mw) giảm theo %mw train (test 90%) | đúng | đúng |  | khop | fig5-deepdrebin.csv |  |
 | Bảng 2 | drebin | số ô khớp (±0,02) | 31/31 | 31/31 |  | khop | exp01-drebin-top10000.json |  |
 | Hình 6 | drebin | AUT(F1,48m) | 0.4962 | 0.5 | -0.0038 | khop | exp01-drebin-top10000.json |  |
-| Bảng 1 | drebin | ô khớp — 10fold | 4/4 | 4/4 |  | khop | table1-drebin.csv |  |
-| Bảng 1 | drebin | ô khớp — inconsistent_gw_mw | 3/4 | 4/4 |  | lech | table1-drebin.csv |  |
-| Bảng 1 | drebin | ô khớp — temporally_consistent | 4/4 | 4/4 |  | khop | table1-drebin.csv |  |
-| Bảng 1 | drebin | ô khớp — temporally_inconsistent | 2/4 | 4/4 |  | lech | table1-drebin.csv |  |
-| Bảng 1 | drebin | ô khớp — TỔNG | 13/16 | 16/16 |  | lech | table1-drebin.csv | ô Ts90/Tr90 temporally_inconsistent: PHÁT HIỆN 3, nhiều khả năng lỗi in trong bài |
+| Bảng 2 | deepdrebin | số ô khớp (±0,02) | 15/31 | 31/31 |  | lech | exp01-deepdrebin-top10000.json |  |
+| Hình 6 | deepdrebin | AUT(F1,48m) | 0.4922 | 0.49 | 0.0022 | khop | exp01-deepdrebin-top10000.json |  |
 | Bảng 3 | drebin | AUT(F1,48m) @ σ̂ | 0.4962 | 0.5 | -0.0038 | khop | table3-drebin.csv |  |
 | Bảng 3 | drebin | AUT(F1,48m) @ φ*_F1 | 0.523 | 0.51 | 0.013 | khop | table3-drebin.csv |  |
 | Bảng 3 | drebin | AUT(F1,48m) @ φ*_Pr | 0.4819 | 0.39 | 0.0919 | lech | table3-drebin.csv |  |
@@ -49,27 +56,6 @@ Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và *
 | Hình 7a/d | drebin | ΔAUT(F1,48m) sau tinh chỉnh | 0.0268 |  |  | khong_so | exp05-drebin-tr2014-*.json | P2 nói cả 6 panel đều cải thiện |
 | Hình 7b/e | drebin | ΔAUT(F1,24m) sau tinh chỉnh | 0.0011 |  |  | khong_so | exp05-drebin-tr2015-*.json | P2 nói cả 6 panel đều cải thiện |
 | Hình 7c/f | drebin | ΔAUT(F1,24m) sau tinh chỉnh | -0.0847 |  |  | khong_so | exp05-drebin-tr2016-*.json | P2 nói cả 6 panel đều cải thiện |
-| Hình 10 | drebin | AUT(F1,48m) huấn luyện lại hằng tháng | 0.7939 | 0.79 | 0.0039 | khop | exp07-drebin-incremental.json |  |
-| Hình 11 | drebin | AUT(F1,48m) @ 0%/tháng | 0.4962 | 0.496 | 0.0002 | khop | fig11-drebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
-| Hình 11 | drebin | AUT(F1,48m) @ 1%/tháng | 0.6217 | 0.632 | -0.0103 | khop | fig11-drebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
-| Hình 11 | drebin | AUT(F1,48m) @ 5%/tháng | 0.6903 | 0.698 | -0.0077 | khop | fig11-drebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
-| Hình 11 | drebin | AUT(F1,48m) @ 10%/tháng | 0.7043 | 0.705 | -0.0007 | khop | fig11-drebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
-| Hình 11 | drebin | AUT(F1,48m) @ 25%/tháng | 0.7662 | 0.763 | 0.0032 | khop | fig11-drebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
-| Hình 3 | deepdrebin | Precision(mw) tăng theo %mw test | đúng | đúng |  | khop | fig3-deepdrebin.csv |  |
-| Hình 3 | deepdrebin | F1(mw) phồng theo %mw test | đúng | đúng |  | khop | fig3-deepdrebin.csv |  |
-| Hình 3 | deepdrebin | Precision(gw) giảm theo %mw test | đúng | đúng |  | khop | fig3-deepdrebin.csv |  |
-| Hình 3 | deepdrebin | Recall(mw) bất biến khi giữ nguyên 20,690 mw (4 mốc) | đúng | đúng |  | khop | fig3-deepdrebin.csv |  |
-| Hình 5 | deepdrebin | Recall(mw) tăng theo %mw train (test 10%) | đúng | đúng |  | khop | fig5-deepdrebin.csv |  |
-| Hình 5 | deepdrebin | Precision(mw) giảm theo %mw train (test 10%) | đúng | đúng |  | khop | fig5-deepdrebin.csv |  |
-| Hình 5 | deepdrebin | Recall(mw) tăng theo %mw train (test 90%) | đúng | đúng |  | khop | fig5-deepdrebin.csv |  |
-| Hình 5 | deepdrebin | Precision(mw) giảm theo %mw train (test 90%) | đúng | đúng |  | khop | fig5-deepdrebin.csv |  |
-| Bảng 2 | deepdrebin | số ô khớp (±0,02) | 15/31 | 31/31 |  | lech | exp01-deepdrebin-top10000.json |  |
-| Hình 6 | deepdrebin | AUT(F1,48m) | 0.4922 | 0.49 | 0.0022 | khop | exp01-deepdrebin-top10000.json |  |
-| Bảng 1 | deepdrebin | ô khớp — 10fold | 3/4 | 4/4 |  | lech | table1-deepdrebin.csv |  |
-| Bảng 1 | deepdrebin | ô khớp — inconsistent_gw_mw | 2/4 | 4/4 |  | lech | table1-deepdrebin.csv |  |
-| Bảng 1 | deepdrebin | ô khớp — temporally_consistent | 2/4 | 4/4 |  | lech | table1-deepdrebin.csv |  |
-| Bảng 1 | deepdrebin | ô khớp — temporally_inconsistent | 1/4 | 4/4 |  | lech | table1-deepdrebin.csv |  |
-| Bảng 1 | deepdrebin | ô khớp — TỔNG | 8/16 | 16/16 |  | lech | table1-deepdrebin.csv | ô Ts90/Tr90 temporally_inconsistent: PHÁT HIỆN 3, nhiều khả năng lỗi in trong bài |
 | Bảng 3 | deepdrebin | AUT(F1,48m) @ σ̂ | 0.4922 | 0.49 | 0.0022 | khop | table3-deepdrebin.csv |  |
 | Bảng 3 | deepdrebin | AUT(F1,48m) @ φ*_F1 | 0.4275 | 0.53 | -0.1025 | lech | table3-deepdrebin.csv |  |
 | Bảng 3 | deepdrebin | AUT(F1,48m) @ φ*_Pr | 0.4738 | 0.32 | 0.1538 | lech | table3-deepdrebin.csv |  |
@@ -78,14 +64,20 @@ Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và *
 | Hình 7a/d | deepdrebin | ΔAUT(F1,48m) sau tinh chỉnh | -0.0647 |  |  | khong_so | exp05-deepdrebin-tr2014-*.json | P2 nói cả 6 panel đều cải thiện |
 | Hình 7b/e | deepdrebin | ΔAUT(F1,24m) sau tinh chỉnh | -0.0408 |  |  | khong_so | exp05-deepdrebin-tr2015-*.json | P2 nói cả 6 panel đều cải thiện |
 | Hình 7c/f | deepdrebin | ΔAUT(F1,24m) sau tinh chỉnh | -0.0033 |  |  | khong_so | exp05-deepdrebin-tr2016-*.json | P2 nói cả 6 panel đều cải thiện |
+| Hình 8 | ember | AUT(F1) — suy giảm theo thời gian |  |  |  | thieu | — | P2 dùng 255.499 gw / 148.231 mw; lọc theo năm cho 725.652 / 800.000. Bài không nêu công thức lấy mẫu con |
+| Hình 9 | ember | AUT(F1) — ước lượng tích luỹ |  |  |  | thieu | — | P2 dùng 255.499 gw / 148.231 mw; lọc theo năm cho 725.652 / 800.000. Bài không nêu công thức lấy mẫu con |
+| Hình 10 | drebin | AUT(F1,48m) huấn luyện lại hằng tháng | 0.7939 | 0.79 | 0.0039 | khop | exp07-drebin-incremental.json |  |
+| Hình 11 | drebin | AUT(F1,48m) @ 0%/tháng | 0.4962 | 0.496 | 0.0002 | khop | fig11-drebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
+| Hình 11 | drebin | AUT(F1,48m) @ 1%/tháng | 0.6217 | 0.632 | -0.0103 | khop | fig11-drebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
+| Hình 11 | drebin | AUT(F1,48m) @ 5%/tháng | 0.6903 | 0.698 | -0.0077 | khop | fig11-drebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
+| Hình 11 | drebin | AUT(F1,48m) @ 10%/tháng | 0.7043 | 0.705 | -0.0007 | khop | fig11-drebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
+| Hình 11 | drebin | AUT(F1,48m) @ 25%/tháng | 0.7662 | 0.763 | 0.0032 | khop | fig11-drebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
 | Hình 10 | deepdrebin | AUT(F1,48m) huấn luyện lại hằng tháng | 0.8323 | 0.82 | 0.0123 | khop | exp07-deepdrebin-incremental.json |  |
 | Hình 11 | deepdrebin | AUT(F1,48m) @ 0%/tháng | 0.4922 | 0.489 | 0.0032 | khop | fig11-deepdrebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
 | Hình 11 | deepdrebin | AUT(F1,48m) @ 1%/tháng | 0.6646 | 0.651 | 0.0136 | khop | fig11-deepdrebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
 | Hình 11 | deepdrebin | AUT(F1,48m) @ 5%/tháng | 0.7412 | 0.713 | 0.0282 | khop | fig11-deepdrebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
 | Hình 11 | deepdrebin | AUT(F1,48m) @ 10%/tháng | 0.7472 | 0.753 | -0.0058 | khop | fig11-deepdrebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
 | Hình 11 | deepdrebin | AUT(F1,48m) @ 25%/tháng | 0.8296 | 0.793 | 0.0366 | khop | fig11-deepdrebin.csv | số bài báo lấy từ Bảng 4 (hình không in số) |
-| Hình 4 | svm-2d | Recall(mw) tăng theo %mw train | đúng | đúng |  | khop | fig4-motivating.csv |  |
-| Hình 4 | svm-2d | Precision(mw) giảm theo %mw train | đúng | đúng |  | khop | fig4-motivating.csv |  |
 | Hình 12 | drebin | AUT(F1) phần giữ lại @ từ chối 5% | 0.4987 |  |  | khong_so | fig12-drebin-sweep.csv | P2 không công bố ngưỡng; ta dùng phân vị |
 | Hình 12 | drebin | AUT(F1) phần giữ lại @ từ chối 10% | 0.5329 |  |  | khong_so | fig12-drebin-sweep.csv | P2 không công bố ngưỡng; ta dùng phân vị |
 | Hình 12 | drebin | AUT(F1) phần giữ lại @ từ chối 20% | 0.5502 |  |  | khong_so | fig12-drebin-sweep.csv | P2 không công bố ngưỡng; ta dùng phân vị |
@@ -93,14 +85,16 @@ Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và *
 | Hình 12 | deepdrebin | AUT(F1) phần giữ lại |  |  |  | thieu | — | cần NCM từ SoftMax; P2 không nêu công thức |
 | Hình 13 | drebin | AUT_cml(F1,48m) | 0.596 |  |  | khong_so | fig13-cumulative.csv | ước lượng điểm 0.4962; PHÁT HIỆN 8: hàm này bị comment trong mã gốc |
 | Hình 13 | deepdrebin | AUT_cml(F1,48m) | 0.5878 |  |  | khong_so | fig13-cumulative.csv | ước lượng điểm 0.4922; PHÁT HIỆN 8: hàm này bị comment trong mã gốc |
-| Hình 8 | ember | AUT(F1) — suy giảm theo thời gian |  |  |  | thieu | — | P2 dùng 255.499 gw / 148.231 mw; lọc theo năm cho 725.652 / 800.000. Bài không nêu công thức lấy mẫu con |
-| Hình 9 | ember | AUT(F1) — ước lượng tích luỹ |  |  |  | thieu | — | P2 dùng 255.499 gw / 148.231 mw; lọc theo năm cho 725.652 / 800.000. Bài không nêu công thức lấy mẫu con |
-| Hình 14 | drebin | AUT(F1,48m) — dex | 0.4962 |  |  | khong_so | exp10-drebin-compare.csv | trục dex_date (lựa chọn của P2); train 57,740 mẫu, mw 9.9% |
-| Hình 14 | drebin | AUT(F1,48m) — vts | 0.3429 |  |  | khong_so | exp10-drebin-compare.csv | trục vt_scan_date (thời điểm quan sát); train 38,979 mẫu, mw 9.8% |
-| Hình 14 | drebin | AUT(F1,48m) — dexctl | 0.405 |  |  | khong_so | exp10-drebin-compare.csv | trục dex_date, train hạ mẫu khớp vts; train 38,925 mẫu, mw 9.9% |
-| Hình 14 | drebin | ΔAUT tổng (dex -> vts) | -0.1533 |  |  | khong_so | exp10-drebin-compare.csv | cả hai trục đều THOẢ C1 |
-| Hình 14 | drebin | ΔAUT do cỡ tập train | -0.0912 |  |  | khong_so | exp10-drebin-compare.csv | 59.5% tổng lệch |
-| Hình 14 | drebin | ΔAUT do RIÊNG trục thời gian | -0.0621 |  |  | khong_so | exp10-drebin-compare.csv | 40.5% tổng lệch; đã khử cỡ train và tỉ lệ mw. PHÁT HIỆN 10: C1 không xác định duy nhất một phép chia |
+| Bảng 1 | drebin | ô khớp — 10fold | 4/4 | 4/4 |  | khop | table1-drebin.csv |  |
+| Bảng 1 | drebin | ô khớp — inconsistent_gw_mw | 3/4 | 4/4 |  | lech | table1-drebin.csv |  |
+| Bảng 1 | drebin | ô khớp — temporally_consistent | 4/4 | 4/4 |  | khop | table1-drebin.csv |  |
+| Bảng 1 | drebin | ô khớp — temporally_inconsistent | 2/4 | 4/4 |  | lech | table1-drebin.csv |  |
+| Bảng 1 | drebin | ô khớp — TỔNG | 13/16 | 16/16 |  | lech | table1-drebin.csv | ô Ts90/Tr90 temporally_inconsistent: PHÁT HIỆN 3, nhiều khả năng lỗi in trong bài |
+| Bảng 1 | deepdrebin | ô khớp — 10fold | 3/4 | 4/4 |  | lech | table1-deepdrebin.csv |  |
+| Bảng 1 | deepdrebin | ô khớp — inconsistent_gw_mw | 2/4 | 4/4 |  | lech | table1-deepdrebin.csv |  |
+| Bảng 1 | deepdrebin | ô khớp — temporally_consistent | 2/4 | 4/4 |  | lech | table1-deepdrebin.csv |  |
+| Bảng 1 | deepdrebin | ô khớp — temporally_inconsistent | 1/4 | 4/4 |  | lech | table1-deepdrebin.csv |  |
+| Bảng 1 | deepdrebin | ô khớp — TỔNG | 8/16 | 16/16 |  | lech | table1-deepdrebin.csv | ô Ts90/Tr90 temporally_inconsistent: PHÁT HIỆN 3, nhiều khả năng lỗi in trong bài |
 | Bảng 4 | drebin | No update — AUT(F1,48m) @ φ=σ̂ | 0.4962 | 0.496 | 0.0002 | khop | exp01-drebin-top10000.json |  |
 | Bảng 4 | drebin | No update — AUT(F1,24m) @ φ=σ̂ | 0.6087 | 0.609 | -0.0003 | khop | exp01-drebin-top10000.json |  |
 | Bảng 4 | deepdrebin | No update — AUT(F1,48m) @ φ=σ̂ | 0.4922 | 0.489 | 0.0032 | khop | exp01-deepdrebin-top10000.json |  |
@@ -163,6 +157,12 @@ Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và *
 | Bảng 4 | drebin | ΔAUT khi chuyển σ̂→φ* ở dòng Rejection (Qc −63%) | -0.0431 | 0.021 | -0.0641 | lech | table4-rejection-drebin-{sigma,phistar}.csv | PHÁT HIỆN 13: bài nói φ* cách ly ít hơn 2/3 mà VẪN tốt hơn (+0,021); ta đo được KÉM hơn |
 | Bảng 4 | deepdrebin | Rejection (sigma) — AUT/Qc |  | 35127 |  | thieu | — | cần NCM từ SoftMax; P2 không nêu công thức |
 | Bảng 4 | deepdrebin | Rejection (phistar) — AUT/Qc |  | 19695 |  | thieu | — | cần NCM từ SoftMax; P2 không nêu công thức |
+| Hình 14 | drebin | AUT(F1,48m) — dex | 0.4962 |  |  | khong_so | exp10-drebin-compare.csv | trục dex_date (lựa chọn của P2); train 57,740 mẫu, mw 9.9% |
+| Hình 14 | drebin | AUT(F1,48m) — vts | 0.3429 |  |  | khong_so | exp10-drebin-compare.csv | trục vt_scan_date (thời điểm quan sát); train 38,979 mẫu, mw 9.8% |
+| Hình 14 | drebin | AUT(F1,48m) — dexctl | 0.405 |  |  | khong_so | exp10-drebin-compare.csv | trục dex_date, train hạ mẫu khớp vts; train 38,925 mẫu, mw 9.9% |
+| Hình 14 | drebin | ΔAUT tổng (dex -> vts) | -0.1533 |  |  | khong_so | exp10-drebin-compare.csv | cả hai trục đều THOẢ C1 |
+| Hình 14 | drebin | ΔAUT do cỡ tập train | -0.0912 |  |  | khong_so | exp10-drebin-compare.csv | 59.5% tổng lệch |
+| Hình 14 | drebin | ΔAUT do RIÊNG trục thời gian | -0.0621 |  |  | khong_so | exp10-drebin-compare.csv | 40.5% tổng lệch; đã khử cỡ train và tỉ lệ mw. PHÁT HIỆN 10: C1 không xác định duy nhất một phép chia |
 
 ## Lệnh tái sinh
 

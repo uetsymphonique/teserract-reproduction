@@ -1,84 +1,19 @@
-"""Sổ cái kết quả — mỗi con số đi kèm nguồn gốc và cách tái sinh ra nó.
+"""Một hàm thu thập cho mỗi hiện vật của P2 — đây là *kiến thức về bài báo*.
 
-Với một đồ án quản lý dữ liệu thì đây không phải phụ lục: nó CHÍNH LÀ nội dung.
-Chín phát hiện về P2 đều có dạng "bài báo công bố X, ta đo được Y". Lời đó chỉ
-đáng tin nếu Y truy được về tận lệnh đã sinh ra nó — đúng thứ mà P2 thiếu và là
-lý do chúng tôi phải đoán mò suốt (top-10k không khai báo, φ* không gieo hạt,
-Bảng 3 giấu n_train, hàm vẽ Hình 13 bị comment).
+515 dòng này từng nằm chung file với bộ máy sổ cái. Chúng đổi vì lý do hoàn
+toàn khác: bộ máy đổi khi ta đổi cách chấm điểm, còn các hàm dưới đây đổi khi
+ta đọc thêm một hình hoặc phát hiện mình đọc sai một bảng.
 
-Mỗi dòng sổ cái gồm:
-    artifact · model · quantity · ours · paper · delta · status · source · command
-
-`status`:
-    khop        — trong dung sai
-    lech        — ngoài dung sai
-    khong_so    — bài báo không công bố con số tương ứng
-    thieu       — chưa chạy
+Mỗi hàm trả về `list[Row]` và **không** tự quyết định trạng thái — `Row.finish()`
+làm việc đó. Ở cuối file, `COLLECTORS` khai báo hiện vật nào do hàm nào lo;
+`engine.collect()` duyệt bảng khai báo ấy thay vì gọi tay từng hàm.
 """
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass, field
-from pathlib import Path
-
 import numpy as np
-import pandas as pd
 
-from p2 import config, reference
-
-__all__ = ["Row", "collect", "to_markdown"]
-
-TOL_AUT = 0.05          # cùng ngưỡng đã dùng cho Bảng 1
-
-
-@dataclass
-class Row:
-    artifact: str
-    model: str
-    quantity: str
-    ours: float | str | None
-    paper: float | str | None
-    source: str
-    command: str
-    delta: float | None = None
-    status: str = ""
-    note: str = ""
-
-    def finish(self) -> "Row":
-        if self.status:
-            return self
-        if self.paper is None:
-            self.status = "khong_so"
-        elif isinstance(self.ours, (int, float)) and isinstance(
-                self.paper, (int, float)):
-            self.delta = round(float(self.ours) - float(self.paper), 4)
-            self.status = "khop" if abs(self.delta) <= TOL_AUT else "lech"
-        return self
-
-
-def _res(name: str) -> Path:
-    return config.RESULTS_DIR / name
-
-
-def _load_json(name: str):
-    p = _res(name)
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
-
-
-def _load_csv(name: str):
-    p = _res(name)
-    return pd.read_csv(p) if p.exists() else None
-
-
-def _aut(metrics: dict, metric: str = "f1") -> float:
-    from tesseract import metrics as tm
-    return float(tm.aut(metrics, metric))
-
-
-def _missing(artifact, model, quantity, source, command) -> Row:
-    return Row(artifact, model, quantity, None, None, source, command,
-               status="thieu", note="chưa chạy")
-
+from p2 import reference
+from p2.ledger.row import TOL_AUT, Row, _aut, _load_csv, _load_json, _missing
 
 # ======================================================================
 #  Từng hiện vật một. Mỗi hàm trả về list[Row].
@@ -551,132 +486,37 @@ def _table4_rejection() -> list[Row]:
     return rows
 
 
+
+
 # ======================================================================
-#  Kiểm kê hiện vật — và vì sao nó phải tồn tại
+#  Bảng khai báo: hiện vật -> hàm thu thập
 #
-#  Bảng 4 của P2 bị bỏ sót suốt nhiều lượt báo cáo. Nguyên nhân không phải
-#  bất cẩn một lần: `collect()` trước đây gọi tay một danh sách hàm, nên một
-#  hiện vật KHÔNG có hàm thu thập thì đơn giản là không xuất hiện — không lỗi,
-#  không cảnh báo, không dòng nào trong sổ cái. Thiếu sót im lặng.
+#  Trước đây `collect()` gọi tay một chuỗi hàm. Hệ quả: một hiện vật không có
+#  hàm thu thập thì lặng lẽ biến mất khỏi sổ cái — đúng cách Bảng 4 bị bỏ sót
+#  suốt nhiều lượt. Khai báo ở đây đặt hai danh sách cạnh nhau để
+#  `engine.check_coverage` so được.
 #
-#  INVENTORY là mệnh đề độc lập: "P2 có đúng 17 hiện vật này". Nó được đọc từ
-#  mục lục bài báo, không từ mã. `collect()` đối chiếu hai bên và **ném lỗi**
-#  nếu lệch. Thêm một hiện vật vào kiểm kê mà quên viết collector thì sổ cái
-#  không sinh ra được — đúng hành vi mong muốn.
-#
-#  Đây là bản rút gọn có chủ ý của phương án "mỗi thực nghiệm tự khai báo dòng
-#  của nó". Phương án đầy đủ phải sửa cả 11 script và chỉ đổi *chỗ đặt* mã;
-#  nó không sửa được lỗi đã xảy ra. Lỗi đã xảy ra là **không ai so danh sách
-#  hiện vật của bài với danh sách collector**, và 40 dòng dưới đây sửa đúng nó.
+#  Giá trị là hàm không tham số; collector phụ thuộc mô hình được gói sẵn.
 # ======================================================================
+def _both(fn):
+    """Gói một collector nhận `model` thành hàm không tham số, chạy cả hai."""
+    return lambda: [r for m in ("drebin", "deepdrebin") for r in fn(m)]
 
-#: 13 hình + 4 bảng. Khoá là tiền tố `artifact` mà các Row dùng.
-INVENTORY: dict[str, str] = {
-    "Hình 1":  "phân bố tập dữ liệu theo thời gian (§2.3)",
-    "Hình 2":  "suy giảm theo thời gian, 4 panel toàn-đặc-trưng / top-10k (§2.4)",
-    "Hình 3":  "thiên lệch không gian — quét tỉ lệ mw tập TEST (§3.1)",
-    "Hình 4":  "ví dụ động cơ, SVM tuyến tính 2 đặc trưng (§3)",
-    "Hình 5":  "thiên lệch không gian — quét tỉ lệ mw tập TRAIN (§3.1)",
-    "Hình 6":  "suy giảm theo thời gian ở δ = φ = 10% (§4.4)",
-    "Hình 7":  "trước/sau Thuật toán 1, 6 panel (§4.4)",
-    "Hình 8":  "EMBER — suy giảm theo thời gian (§5.1)",
-    "Hình 9":  "EMBER — ước lượng tích luỹ (§5.1)",
-    "Hình 10": "huấn luyện lại tăng dần (§6.1)",
-    "Hình 11": "học chủ động theo độ bất định (§6.1)",
-    "Hình 12": "từ chối bằng TRANSCENDENT (§6.1)",
-    "Hình 13": "bản tích luỹ của Hình 6 (Phụ lục A.3)",
-    "Bảng 1":  "bốn kịch bản thiên lệch × 8 cột (§3.2)",
-    "Bảng 2":  "AUT theo cửa sổ quan sát τ (§4.2)",
-    "Bảng 3":  "AUT sau Thuật toán 1 (§4.4)",
-    "Bảng 4":  "so sánh hiệu năng/chi phí các phương pháp trì hoãn (§6.1)",
+
+COLLECTORS: dict[str, callable] = {
+    "Hình 1":   _fig1,
+    "Hình 2":   _fig2,
+    "Hình 3":   _both(_fig3),
+    "Hình 4":   _fig4,
+    "Hình 5":   _both(_fig5),
+    "Hình 6":   _both(_table2),      # Bảng 2 và Hình 6 cùng một lần chạy
+    "Hình 7":   _both(_table3_fig7),
+    "Hình 8/9": _ember,
+    "Hình 10":  _both(_fig10_11),
+    "Hình 12":  _fig12,
+    "Hình 13":  _fig13,
+    "Bảng 1":   _both(_table1),
+    "Bảng 4":   _table4,
+    "Bảng 4r":  _table4_rejection,
+    "Hình 14":  _exp10,
 }
-
-#: Hiện vật của RIÊNG chúng tôi, không có trong P2. Tách khỏi INVENTORY để
-#: không bao giờ bị đếm lẫn vào tỉ lệ tái lập.
-EXTRA_ARTIFACTS: dict[str, str] = {
-    "Hình 14": "hai trục thời gian — exp10, không có trong P2",
-}
-
-
-def _artifact_key(name: str) -> str:
-    """'Hình 2c' -> 'Hình 2'. Panel con thuộc về hiện vật mẹ."""
-    import re
-    m = re.match(r"(Hình|Bảng)\s*(\d+)", name)
-    return f"{m.group(1)} {m.group(2)}" if m else name
-
-
-def check_coverage(df: pd.DataFrame) -> None:
-    """Khẳng định mỗi hiện vật trong kiểm kê đều có ít nhất một dòng.
-
-    Ném `AssertionError` chứ không in cảnh báo: một sổ cái thiếu hiện vật mà
-    vẫn sinh ra được thì chính nó trở thành nguồn của con số sai.
-    """
-    seen = {_artifact_key(a) for a in df.artifact}
-    known = set(INVENTORY) | set(EXTRA_ARTIFACTS)
-    missing = sorted(set(INVENTORY) - seen)
-    unknown = sorted(seen - known)
-    problems = []
-    if missing:
-        problems.append(f"hiện vật trong kiểm kê nhưng KHÔNG có collector: {missing}")
-    if unknown:
-        problems.append(f"có dòng nhưng không nằm trong kiểm kê: {unknown}")
-    if problems:
-        raise AssertionError("sổ cái không phủ hết kiểm kê — " + " | ".join(problems))
-
-
-def coverage_summary(df: pd.DataFrame) -> tuple[int, int, list[str]]:
-    """(số hiện vật đã có con số, tổng kiểm kê, danh sách chưa có).
-
-    "Đã có con số" = có ít nhất một dòng khác `thieu`. Một hiện vật mà mọi
-    dòng đều `thieu` thì chưa tái lập được, dù nó đã xuất hiện trong sổ cái.
-    """
-    done = {_artifact_key(a) for a in df[df.status != "thieu"].artifact}
-    have = [k for k in INVENTORY if k in done]
-    return len(have), len(INVENTORY), [k for k in INVENTORY if k not in done]
-
-
-def collect() -> pd.DataFrame:
-    rows: list[Row] = []
-    rows += _fig1()
-    rows += _fig2()
-    for m in ("drebin", "deepdrebin"):
-        rows += _fig3(m) + _fig5(m) + _table2(m) + _table1(m)
-        rows += _table3_fig7(m) + _fig10_11(m)
-    rows += _fig4() + _fig12() + _fig13() + _ember() + _exp10()
-    rows += _table4() + _table4_rejection()
-    df = pd.DataFrame([vars(r.finish()) for r in rows])[
-        ["artifact", "model", "quantity", "ours", "paper", "delta",
-         "status", "source", "command", "note"]]
-    check_coverage(df)
-    return df[
-        ["artifact", "model", "quantity", "ours", "paper", "delta",
-         "status", "source", "command", "note"]]
-
-
-def to_markdown(df: pd.DataFrame) -> str:
-    import platform
-    from datetime import datetime
-
-    counts = df.status.value_counts().to_dict()
-    out = ["# Sổ cái kết quả tái lập — P2 (TESSERACT Extended)", "",
-           f"Sinh lúc {datetime.now().isoformat(timespec='seconds')} · "
-           f"Python {platform.python_version()} · numpy {np.__version__} · "
-           f"pandas {pd.__version__}", "",
-           "Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và "
-           "**lệnh sinh ra nó**. `khong_so` nghĩa là bài báo không công bố "
-           "giá trị tương ứng — không phải ta thất bại.", "",
-           "| trạng thái | số dòng |", "|---|---|"]
-    for k in ("khop", "lech", "khong_so", "thieu"):
-        out.append(f"| {k} | {counts.get(k, 0)} |")
-    out += ["", "## Chi tiết", "",
-            "| hiện vật | mô hình | đại lượng | ta | bài báo | lệch | tt | nguồn | ghi chú |",
-            "|---|---|---|---|---|---|---|---|---|"]
-    for _, r in df.iterrows():
-        f = lambda v: "" if v is None or (isinstance(v, float) and np.isnan(v)) else v
-        out.append("| " + " | ".join(str(f(r[c])) for c in
-                   ("artifact", "model", "quantity", "ours", "paper", "delta",
-                    "status", "source", "note")) + " |")
-    out += ["", "## Lệnh tái sinh", ""]
-    for cmd in sorted(set(df.command) - {"— (không chạy được)"}):
-        out.append(f"- `{cmd}`")
-    return "\n".join(out) + "\n"
