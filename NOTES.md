@@ -1,0 +1,1206 @@
+# Môi trường tái lập thực nghiệm TESSERACT (P1 / P2 / P3) + EMBER
+
+Tạo ngày 2026-12-18. Máy: Linux, 96 cores, GPU **Tesla T4 15 GB**, `/dis` còn ~1.3 TB.
+
+## Kích hoạt
+
+```bash
+conda activate /dis/soc/minhtq/workspace/tesseract/codespace/.venv
+# hoặc:  source /dis/soc/minhtq/workspace/tesseract/codespace/activate.sh
+```
+Notebook: chọn kernel **"Python 3.12 (tesseract)"**.
+
+## Dữ liệu của P2 (đã gom vào `codespace/data/`, 2026-12-19)
+
+P2 chỉ dùng **hai** tập dữ liệu. Đã `mv` từ `midterm-project/` sang đây (cùng
+filesystem nên là thao tác đổi tên, tức thời và đảo ngược được).
+
+```
+codespace/data/
+├── android-259k/                    1.87 GB  <- transcendent-features/
+│   ├── extended-features-X.json     1.68 GB    đặc trưng Drebin
+│   ├── extended-features-y.json     1.0 MB     nhãn
+│   └── extended-features-meta.json  187 MB     dex_date, markets, vt_detection…
+└── ember/                           24.4 GB  <- ember-dataset/
+    ├── 2017v2/   train_features_0..5.jsonl, test_features.jsonl
+    └── 2018/     train_features_0..5.jsonl, test_features.jsonl,
+                  ember_model_2018.txt  (LightGBM tiền huấn luyện của tác giả EMBER)
+```
+
+### Archive gốc đã xoá (2026-12-19)
+
+Hai file `.tar.bz2` (3,21 GB) đã xoá **sau khi** đối chiếu danh sách file bên trong
+archive với bản đã giải nén: 7/7 và 8/8 file, tên + kích thước trùng khít.
+
+Chúng **không** nằm trong git nào — muốn lấy lại phải tải lại:
+
+```bash
+curl -O https://ember.elastic.co/ember_dataset_2017_2.tar.bz2   # 1,751,237,573 B
+curl -O https://ember.elastic.co/ember_dataset_2018_2.tar.bz2   # 1,696,539,273 B
+```
+SHA-256 chính thức (đã verify lúc tải lần đầu):
+```
+60142493c44c11bc3fef292b216a293841283d86ff58384b5dc2d88194c87a6d  ember_dataset_2017_2.tar.bz2
+b6052eb8d350a49a8d5a5396fbe7d16cf42848b86ff969b77464434cf2997812  ember_dataset_2018_2.tar.bz2
+```
+
+Bốn archive trong `android_malware_detectors/examples/data/` (206 MB) cũng đã xoá,
+nhưng chúng **được git theo dõi** nên khôi phục offline tức thì:
+`cd android_malware_detectors && git checkout -- examples/data`.
+
+Đã kiểm chứng sau khi chuyển: `extended-features-y.json` có **259,230 mẫu /
+26,387 malware** — khớp đúng con số P2 công bố. Tổng byte trước/sau khớp tuyệt đối.
+
+**Hai chỗ đã làm phẳng** so với bản tải về:
+* `transcendent-features/extended-features-X.json/extended-features-X.json`
+  (thư mục trùng tên lồng file) → bỏ một tầng.
+* `ember-dataset/ember2018/ember2018/` → bỏ một tầng.
+
+### Vì sao chỉ hai tập này
+
+Đã tra lại chính văn bản P2: tập Android duy nhất là **259,230** mẫu; không có
+chỗ nào chạy lại 129,728 mẫu của P1. MaMaDroid chỉ được **nhắc tới** khi bàn về
+kết luận cũ của P1, không chạy lại. Hidost (§5.2) thì không lấy được.
+
+Những thứ **cố tình để lại** ở `midterm-project/` vì không thuộc P2:
+
+| Thư mục | Thuộc về | Lý do |
+|---|---|---|
+| `drebin-features/` (729 MB) | P1 | tập 129,728 của USENIX'19 |
+| `mamadroid-features/` (2.1 GB) | P1 | P2 đã bỏ MaMaDroid |
+| `hypercube/` (13 GB) | P3 | HYPERCUBE |
+| `android_malware_detectors/` (12 GB) | P3 | gồm dữ liệu mẫu vừa giải nén |
+| `APIGraph/` (105 MB) | P3 | tập D_A |
+| `transcend-features/` (73 MB) | Transcend gốc | không phải dữ liệu của P2 |
+| `dmbok-kb/`, `*.pdf`, `*.md` | môn học | tài liệu |
+
+Các **repo mã nguồn** (`tesseract-ml-release`, `transcendent-release`,
+`ember-code`, …) vẫn nằm nguyên ở `midterm-project/` — `.pth` và các bản cài
+`-e` trỏ vào đó, nên **không được di chuyển** chúng nếu không cài lại env.
+
+## Mã nguồn (2026-12-19)
+
+Đã chép ba thư viện gốc vào `src/` để `codespace/` tự chứa, và viết một gói `p2/`
+sạch ở trên. Xuất xứ và sửa đổi: `src/VENDOR.md`. Bố cục và lý do: `README.md`.
+
+**Thay đổi quan trọng với môi trường:** file `.pth` cũ (trỏ sang
+`midterm-project/tesseract-ml-release` và `transcendent-release`) **đã gỡ**, và
+bản `ember` cài editable từ `midterm-project/ember-code` **đã gỡ**. Thay vào đó
+là một bản cài editable duy nhất của chính `codespace/`:
+
+```bash
+pip install --no-deps -e /dis/soc/minhtq/workspace/tesseract/codespace
+```
+
+Nhờ vậy `tesseract`, `transcend`, `ember`, `p2` đều phân giải về `codespace/src/`.
+Hai gói của P3 (`hypercube`, `android_malware_detectors`) **vẫn** trỏ sang
+`midterm-project/` — có chủ ý, vì chúng thuộc phần mở rộng chứ không phải P2.
+
+Kiểm thử: `cd codespace && ./.venv/bin/python -m pytest` — hiện 10/10 qua, chạy
+~16 giây, không cần tới tập dữ liệu lớn (dùng `tesseract.mock`).
+
+## Thuật toán 1 — tinh chỉnh φ (2026-12-20, exp05)
+
+Hiện vật: Hình 7 (6 panel) + Bảng 3, cả hai mô hình.
+Mã: `src/p2/tuning.py`, `experiments/exp05_algorithm1.py`.
+
+### Mốc xác thực mạnh nhất của cả dự án
+
+Dòng σ̂ của Bảng 3 (không tinh chỉnh gì), Drebin:
+
+| | ta | bài báo |
+|---|---|---|
+| FP (48m) | 3.203 | 3.201 |
+| FN (48m) | 13.254 | 13.251 |
+| AUT(F1/Pr/Rec, 48m) | 0,4962 / 0,7459 / 0,3883 | 0,50 / 0,75 / 0,39 |
+
+Lệch 2 FP và 3 FN trên 259.230 mẫu. Mọi kết luận về nhánh Drebin đứng trên nền này.
+
+### Vì sao KHÔNG dùng `spatial.search_optimal_train_ratio`
+
+Hàm phát hành hiện thực bản hội nghị (P1), không phải Thuật toán 1 của P2.
+Năm điểm lệch, đối chiếu từng dòng — chi tiết trong docstring `p2/tuning.py`:
+
+1. **Miền dò dừng ở 0,60** (`end_tr_rate=0.6` mặc định), trong khi §4.3 nói rõ
+   φ chạy tới 1,0. Bảng 3 công bố φ*_Rec = 0,95 — **nằm ngoài lưới của chính
+   mã nguồn đi kèm**.  → PHÁT HIỆN 5
+2. **Bước "ưu tiên điểm bất định"** (§4.3) không tồn tại: `downsample_to_rate(y, …)`
+   chỉ nhận mảng nhãn, không có X, không có bộ phân lớp.  → PHÁT HIỆN 6
+3. Không có chọn đặc trưng top-10k.
+4. RNG không gieo hạt (xem mục thiên lệch không gian).
+5. `find_optimal_train_ratio` sắp xếp AUT giảm dần rồi lấy điểm hợp lệ đầu tiên
+   — bỏ dòng 5 (khởi tạo φ*=σ̂) và dòng 11 ("chỉ thay nếu *tốt hơn*").
+
+Ta cũng KHÔNG hiện thực điểm 2, và nói rõ lý do: bài không nêu lấy khoảng cách
+từ bộ phân lớp nào, ở vòng nào, hay xử lý ra sao khi φ đổi làm siêu phẳng dịch.
+
+Tối ưu của ta: một lượt lưới cho ra cả ba mục tiêu (19 lần fit thay vì 57), vì
+mỗi φ chỉ cần một lần huấn luyện là có đủ tp/fp/tn/fn.
+
+### φ* không tái lập được
+
+7/9 tổ hợp (mục tiêu, năm) đổi φ* khi chỉ đổi hạt giống.
+
+| Tr | mục tiêu | Drebin (seed 0/1/2) | DeepDrebin | bài báo |
+|---|---|---|---|---|
+| 2014 | F1 | 0,30 · 0,20 · 0,25 | 0,20 · 0,25 · 0,20 | 0,55 / **0,20** |
+| 2014 | Recall | 0,80 · 0,80 · 0,75 | 0,55 · 0,80 · 0,60 | 0,95 |
+| 2015 | F1 | 0,10 · 0,10 · 0,09 | 0,10 · 0,09 · 0,09 | 0,35 |
+| 2016 | F1 | 0,05 · 0,35 · 0,25 | 0,10 · 0,05 · 0,10 | 0,35 |
+
+DeepDrebin Tr=2014 **khớp bài báo** (0,20, trúng 2/3 seed) — bằng chứng hiện
+thực Thuật toán 1 của ta đúng.
+
+Nguyên nhân, đo được: nhiễu lớn hơn khoảng cách giữa hai điểm lưới tốt nhất.
+
+| Tr | khoảng cách đỉnh 1↔2 | nhiễu (std qua 3 seed) | tỉ lệ |
+|---|---|---|---|
+| 2014 | 0,0030 | 0,0067 | 2,2× |
+| 2015 | 0,0040 | 0,0078 | 2,0× |
+| 2016 | 0,0005 | 0,0175 | **35×** |
+
+Năm 2016: sáu φ tốt nhất trải vỏn vẹn 0,0048 AUT, từng điểm dao động tới ±0,027.
+Lưới phẳng so với nhiễu — thuật toán đang tung đồng xu chứ không tối ưu.
+
+### Hình 7: 6/6 panel bài báo nói cải thiện, ta thấy 1
+
+| panel | mô hình | trước | sau | |
+|---|---|---|---|---|
+| (a) Tr2014 | Drebin | 0,4962 | 0,5230 | **+0,027** ✔ |
+| (b) Tr2015 | Drebin | 0,5631 | 0,5641 | +0,001 |
+| (c) Tr2016 | Drebin | 0,5730 | 0,4883 | **−0,085** |
+| (d) Tr2014 | DeepDrebin | 0,4922 | 0,4275 | **−0,065** |
+| (e) Tr2015 | DeepDrebin | 0,5825 | 0,5417 | −0,041 |
+| (f) Tr2016 | DeepDrebin | 0,6153 | 0,6120 | −0,003 |
+
+Panel (d) là trường hợp sạch nhất: dùng **đúng** φ=0,20 bài báo chọn, dòng σ̂
+khớp (0,4922 vs 0,49), vậy mà ta đi xuống 0,065 còn họ lên 0,04.
+
+### PHÁT HIỆN 7 — φ điều khiển hai biến, bài báo chỉ nói một
+
+Hạ mẫu goodware để đạt φ cũng chính là vứt bỏ dữ liệu huấn luyện:
+
+| φ | nguồn | n_train | giữ lại |
+|---|---|---|---|
+| 0,10 | σ̂ | 57.740 | 100% |
+| 0,20 | φ*_F1 DeepDrebin (bài báo) | 28.485 | 49% |
+| 0,30 | φ*_F1 Drebin của ta | 18.990 | 33% |
+| **0,55** | **φ*_F1 Drebin bài báo** | **10.393** | **18%** |
+| 0,95 | φ*_Rec bài báo | 6.017 | 10% |
+
+**Bảng 3 không có cột `n_train`** — người đọc không thấy "tinh chỉnh F1" nghĩa
+là ném đi 82% tập huấn luyện. Hai hiệu ứng ngược chiều bị trộn làm một, và tác
+động khác nhau lên hai mô hình: SVM tuyến tính chịu được mất nửa dữ liệu, mạng
+nơ-ron 10 epoch thì không. Bằng chứng: với φ=0,20 DeepDrebin của ta có **ít FP
+hơn** (2.463 vs 2.681) và **nhiều FN hơn** (14.859 vs 13.447) — ngược cơ chế P2
+mô tả, vì mô hình yếu đi chứ không phải dịch ngưỡng.
+
+Cách tách hai biến: giữ nguyên n_train, hạ mẫu cả hai lớp. `downsample_to_rate`
+có sẵn `fixed_size=True` làm đúng việc đó — không được dùng ở đâu cả.
+
+### Cỡ hiệu ứng so với nhiễu
+
+φ*_Pr của ta = 0,10, gần như chính σ̂. Ép từ 9,9% lên đúng 10,0% chỉ loại 2.012
+goodware trên 52.024 (3,9%). Riêng việc đó làm AUT(Precision,48m) tụt **0,035**.
+Toàn bộ lợi ích P2 công bố cho tinh chỉnh F1 là **0,01** (0,50 → 0,51).
+
+Nhiễu lấy mẫu lớn gấp ba lần rưỡi hiệu ứng được tuyên bố.
+
+
+## Ước lượng tích luỹ — Hình 13 (2026-12-20, exp06)
+
+Mã: `p2.reporting.cumulative()` / `aut_cml()`, `experiments/exp06_cumulative.py`.
+**Không huấn luyện gì** — số đếm tích luỹ đã có sẵn trong kết quả exp01.
+
+### PHÁT HIỆN 8 — hàm tính Hình 13 bị comment trong mã phát hành
+
+`tesseract/metrics.py` TÍNH `tp_cumu`/`fp_cumu`/`tn_cumu`/`fn_cumu` ở mỗi kỳ
+(dòng ~341), nhưng hàm biến chúng thành F1/Precision/Recall tích luỹ — tức đúng
+Hình 13 — **bị comment toàn bộ từ dòng 452**. Dữ liệu có, code chết.
+
+Ta viết lại trong `p2/reporting.py`, cùng công thức với đoạn bị comment, kèm 3
+test (kỳ đầu tiên phải trùng ước lượng điểm; lớp gw đảo vai trò tp↔tn, fp↔fn).
+
+### Kết quả
+
+| mô hình | AUT (điểm) | AUT_cml | chênh | F1 kỳ cuối: điểm → tích luỹ |
+|---|---|---|---|---|
+| Drebin | 0,4962 | 0,5960 | +0,0998 | 0,0845 → 0,4747 |
+| DeepDrebin | 0,4922 | 0,5878 | +0,0956 | 0,0556 → 0,4732 |
+
+Minh hoạ đúng điều P2 cảnh báo ở §4.2 (*"can be misleading if reported on their
+own"*): tích luỹ nâng AUT lên ~0,10 và biến điểm cuối từ 0,08 thành 0,47. Nếu
+một bài báo chỉ báo cáo tích luỹ mà không nói rõ, người đọc sẽ thấy một mô hình
+"còn dùng được" thay vì một mô hình đã sụp.
+
+**Lưu ý hiện thực**: phải tính lại từ số đếm tích luỹ, KHÔNG phải trung bình cộng
+dồn của ước lượng điểm — hai thứ khác nhau khi cỡ mẫu các kỳ khác nhau, mà ở đây
+thì có (12/2018 chỉ 907 mẫu so với 5.600).
+
+
+## Bảng 1 hoàn tất cả hai mô hình (2026-12-20)
+
+| | khớp ±0,05 |
+|---|---|
+| Drebin | 11/16 (bỏ ô lỗi in: 11/15) |
+| DeepDrebin | 7/16 |
+
+Dòng 10-fold CV tái lập **tốt nhất** (Drebin 4/4, lệch lớn nhất 0,034) — đúng
+dòng mà P2 dựng lên để chứng minh nó sai về phương pháp. Các dòng có ràng buộc
+thời gian + lấy mẫu lại thì tái lập kém nhất, vì chúng đi qua `downsample_to_rate`.
+
+Nhận xét đáng đưa vào bài: *đánh giá thiên lệch lại là đánh giá dễ tái lập nhất;
+đánh giá hiện thực là đánh giá mong manh nhất.* Một nhóm chạy theo tiêu chí "số
+của tôi khớp số đã công bố" sẽ bị chính tiêu chí đó đẩy về phía giao thức sai.
+
+### Giới hạn của bản DeepDrebin do tôi viết lại — KHÔNG phải phát hiện về bài báo
+
+14/16 ô Bảng 1 của DeepDrebin cao hơn bài báo, trung bình +0,06. Cộng với exp01
+(0,5090 vs 0,49) và Bảng 3 (Precision 0,771 vs 0,65). Bản gốc dùng PyTorch, tôi
+viết bằng Keras: cùng kiến trúc và siêu tham số Phụ lục A.1, khác khởi tạo trọng
+số mặc định và chi tiết SGD.
+
+Hệ quả: nhánh DeepDrebin chỉ tái lập **xu hướng**, không tái lập **giá trị**.
+Mọi kết luận về bài báo phải dựa vào nhánh Drebin; DeepDrebin là bằng chứng hỗ trợ.
+
+## Refactor: ba giai đoạn, nghiệm thu bằng sổ cái (2026-12-22)
+
+Tiêu chí nghiệm thu đặt ra TRƯỚC khi sửa: `LEDGER.csv` phải trùng **từng byte**
+(md5 `c2448fc8c500dd56f4f2f08b7b812273`) và 46 test phải xanh. Giai đoạn 1 và 2
+đạt cả hai. Giai đoạn 3 cố ý đổi đúng một dòng — và lý do đáng ghi.
+
+### Giai đoạn 1 — `datasets/base.py`: hợp đồng chung
+
+`android.Dataset` và `ember.EmberData` là hai lớp **rời nhau** cùng mang bộ ba
+`(X, y, t)`. `experiment.run()` nhận cả hai chỉ nhờ duck typing.
+
+Chi phí đo được, không phải giả định: trong exp10 tôi đã phải tự viết
+`dataclasses.replace(ds, t=…)` và một hàm cắt tập con ngay trong script —
+**cả hai chỉ chạy với `Dataset`**.
+
+Thêm `TimeAwareDataset` (`Protocol`, không phải lớp cơ sở — tập dữ liệu không
+nên bị buộc kế thừa) cùng `subset()` / `with_timestamps()` / `time_order()`.
+exp10 chuyển sang dùng chúng, bỏ `import dataclasses`.
+
+Một lỗi lộ ra khi chuyển: bản viết tay trong exp10 đặt `_names=None,
+_names_path=None` khi cắt tập con. **Sai** — cắt theo *hàng* không đụng tới
+*cột*, nên tên đặc trưng phải giữ. `base.subset` giữ chúng, và có test.
+
+`EmberData` nhận thêm property `name` (dẫn xuất từ `release`) để thoả hợp
+đồng. `_rename()` chỉ đổi `name` khi nó là field thật, nên `dataclasses.replace`
+không nổ trên `EmberData`.
+
+### Giai đoạn 2 — tách `config.py`
+
+174 dòng trộn bốn mối quan tâm. Tách thành ba, cập nhật **14 file** gọi:
+
+| file | dòng | nội dung |
+|---|---|---|
+| `config.py` | 95 | đường dẫn, seed, cửa sổ thời gian, siêu tham số, lưới thực nghiệm |
+| `theme.py` | 26 | token trình bày: 3 hue, mực, lưới, nền |
+| `reference.py` | 191 | **mọi con số bài báo công bố** |
+
+Nhóm thứ ba là lý do chính. Đó là **dữ liệu**, không phải cấu hình, và hai
+bảng trong đó (`PAPER_TABLE1`, `PAPER_TABLE4`) phải *render trang PDF thành
+ảnh* mới đọc được — tức là kết quả của một bước trích xuất thủ công, có thể
+sai, cần soát độc lập với mã chạy. Khi thêm P3: tạo `reference_p3.py`, không
+nối vào đây.
+
+Sau giai đoạn 2: **46/46 test, md5 sổ cái TRÙNG TUYỆT ĐỐI.**
+
+### Giai đoạn 3 — `INVENTORY` + `check_coverage()`
+
+Không làm bản "mỗi thực nghiệm tự khai báo dòng của nó" như đã đề xuất ban
+đầu. Lý do: phương án đó phải sửa cả 11 script và chỉ đổi *chỗ đặt* mã — nó
+**không sửa được lỗi đã thật sự xảy ra**. Lỗi đã xảy ra là không ai so danh
+sách hiện vật của bài với danh sách collector, nên Bảng 4 biến mất im lặng:
+không lỗi, không cảnh báo, không dòng nào.
+
+40 dòng sửa đúng chỗ đó:
+
+* `INVENTORY` — 17 hiện vật, đọc từ **mục lục bài báo**, không từ mã.
+* `EXTRA_ARTIFACTS` — Hình 14 là của ta, tách riêng để không bao giờ bị đếm
+  lẫn vào tỉ lệ tái lập.
+* `check_coverage()` — **ném `AssertionError`**, không in cảnh báo. Một sổ cái
+  thiếu hiện vật mà vẫn sinh ra được thì chính nó thành nguồn của con số sai.
+
+**Chạy lần đầu, nó bắt lỗi ngay:** *"Hình 9 có trong kiểm kê nhưng KHÔNG có
+collector"*. Hai hình EMBER bị gộp thành một dòng tên `"Hình 8/9"`.
+
+→ **Độ phủ đúng là 15/17, không phải 16/17.** Con số 16/17 tôi báo cáo trước
+đó sai, vì đếm Hình 8 và Hình 9 thành *một* hiện vật thiếu thay vì *hai*. Lỗi
+này có từ lần kiểm kê đầu và sống sót qua mọi lần rà bằng mắt. Đã sửa cả trong
+sổ cái lẫn tài liệu DMBOK (§6.8).
+
+Đây là lần thứ ba một tạo tác đối soát bắt lỗi mà người làm không tự thấy. Và
+nó lặp lại đúng bài học của §6.8: **thiếu sót im lặng là chế độ hỏng nguy hiểm
+nhất của metadata.**
+
+### Kết quả
+
+* 7 test mới (tổng **53**, tất cả xanh).
+* Sổ cái **148 dòng**, độ phủ in ra mỗi lần chạy: `15/17 — chưa có: Hình 8, Hình 9`.
+* Thêm một mô hình của P3 giờ không còn phải sờ vào 11 file: tập dữ liệu chỉ
+  cần thoả `TimeAwareDataset`, hằng số của bài đi vào `reference_p3.py`, và
+  quên khai báo hiện vật thì sổ cái **không sinh ra được**.
+
+### Còn nợ
+
+Chưa làm: gom boilerplate của 10 script thực nghiệm (9/10 tự dựng argparse,
+10/10 tự `to_csv`, 8/10 tự viết 8–15 dòng matplotlib). Đây là diff lớn nhất và
+lợi ích thấp nhất trong bốn hạng mục, nên để sau cùng — và khi làm thì làm bản
+nhẹ (`standard_parser()`, `cached()`, `plotting.panel()`), không phải framework
+`@register`/`class Artifact`: mười script không đủ để trả giá cho một framework.
+
+## Bảng 4 — bảng bị bỏ sót, và hai phát hiện nó mang lại (2026-12-22, exp11)
+
+### Lỗi kiểm kê
+
+P2 có **bốn** bảng, không phải ba. Bảng 4 "Performance-cost comparison of delay
+methods" (tr.21) không được đếm, nên mẫu số đúng là **17 hiện vật** (13 hình +
+4 bảng), không phải 16.
+
+Hệ quả nặng hơn con số: suốt nhiều báo cáo tôi khẳng định *"Hình 11 bài báo
+không công bố số"*. **Sai.** Bảng 4 công bố đúng những con số đó. Mười dòng sổ
+cái của Hình 11 từng mang trạng thái `khong_so` với ghi chú sai; nay đã nối vào
+`config.PAPER_TABLE4` và **khớp 10/10**.
+
+Appendix A đã đọc hết: chỉ có Hình 13 (đã đếm) và Bảng 5 (bảng ký hiệu, không
+phải hiện vật thực nghiệm). Không còn hiện vật nào bị sót.
+
+### Nửa σ̂ — không tốn một giây tính toán
+
+Bảng 4 còn một cột không hình nào có: **AUT ở τ = 24 tháng**. Dữ liệu per-period
+đã nằm sẵn trong exp07, chỉ cần tích phân lại trên 24 kỳ đầu. 20 khớp / 10 lệch.
+**Drebin đúng cả 12 ô AUT**, nhiều ô lệch dưới 0,001.
+
+### Phát hiện 11 — bài tính tiền cho nhãn nó không bao giờ dùng
+
+Lc của ta thấp hơn bài **đúng −0,45% ở cả 5 dòng**. Một hằng số, không phải nhiễu:
+
+| | ta | bài | lệch | kỳ cuối × tỉ lệ |
+|---|---|---|---|---|
+| AL 1% | 1.984 | 1.993 | −9 | 907 × 0,01 = 9,07 |
+| AL 5% | 10.007 | 10.052 | −45 | 907 × 0,05 = 45,4 |
+| AL 10% | 20.037 | 20.127 | −90 | 907 × 0,10 = 90,7 |
+| AL 25% | 50.129 | 50.355 | −226 | 907 × 0,25 = 226,8 |
+| Inc. | 200.585 | 201.490 | −905 | 907 × 1,00 |
+
+Bài tính Lc trên trọn 201.490 mẫu test (= 259.230 − 57.740), gồm cả kỳ 48 có
+907 mẫu. Nhưng nhãn kỳ cuối **không có kỳ nào sau để dùng** — trả tiền mà không
+hưởng lợi. Sai số nhỏ, nhưng có hệ thống, và nằm đúng trong bảng mà bài gọi là
+*"a concrete tool for the industry"*.
+
+### Cột DeepDrebin 24m đáng ngờ (chưa kết luận)
+
+Drebin: 24m − 48m trung bình **+0,075** (hợp lý, 24m bỏ nửa suy giảm nặng).
+DeepDrebin theo bài: **+0,009 / −0,004 / +0,004 / −0,018** ở bốn dòng AL — gần
+như trùng cột 48m. Ta đo +0,070 / +0,066 / +0,067. Cột đó không hành xử như một
+cột AUT 24m. **Chưa gọi là lỗi sao chép**: cần kiểm thêm.
+
+### (A) Cột φ = φ*_F1 — exp11 --part phistar, 25 phút, 6 run
+
+φ*_F1 = 0,55 (Bảng 3, kịch bản train 2014). Khớp **8/12** ô.
+
+Bài khẳng định: *"The training ratios with φ*_F1 exhibit better results for both
+classifiers **without incurring additional costs**"*. Kiểm cả hai vế:
+
+* **Vế chi phí — đúng tuyệt đối.** Lc nhánh φ* bằng *chính xác* nhánh σ̂:
+  AL 25% cho 50.129 ở cả hai; Inc. retrain cho 200.585 ở cả hai.
+* **Vế hiệu năng — 11/12, không phải 12/12.** Ngoại lệ: **AL 25% ở τ=48m,
+  0,7500 vs 0,7662 — φ* KÉM hơn 0,0162.**
+
+Lệch 0,0162 nằm *dưới* ngưỡng ±0,02 nên tôi **không** gọi là bác bỏ. Thêm nữa
+φ* chỉ chạy một seed, mà Phát hiện 4 cho thấy `spatial.py` không gieo hạt (biên
+độ đo được 0,9541/0,9501/0,9487). Kết luận đúng mức: *khẳng định "tất cả" hơi
+mạnh hơn dữ liệu cho phép*. Muốn chắc phải chạy 3 seed.
+
+### (C) Dòng Rejection — sửa baseline trước khi so
+
+exp08 huấn luyện bộ phân lớp triển khai trên **8 tháng** (4 tháng còn lại hiệu
+chuẩn ICE) nên baseline không-từ-chối chỉ 0,4054, trong khi "No update" của
+Bảng 4 là 0,496. **Lệch 0,09 — lớn hơn chính hiệu ứng đang đo**, nên trước đây
+dòng Rejection không so sánh được.
+
+exp11 dùng **hiệu chuẩn chéo 4 fold theo thời gian**: mỗi fold được chấm bởi mô
+hình không thấy nó (9/12 tháng), còn mô hình **triển khai** thấy trọn 12 tháng.
+
+| | ta | Bảng 4 "No update" | lệch |
+|---|---|---|---|
+| φ = σ̂ | 0,4962 | 0,496 | +0,0002 |
+| φ = φ* | 0,5033 | 0,505 | −0,0017 |
+
+Baseline khớp ⇒ cột AUT mới có nghĩa. Nội suy tuyến tính theo Qc về đúng điểm
+vận hành của bài:
+
+| | ta | bài | lệch |
+|---|---|---|---|
+| Rejection(σ̂) AUT48 @ Qc=29.391 | 0,5750 | 0,537 | **+0,038** |
+| Rejection(σ̂) AUT24 @ Qc=29.391 | 0,7571 | 0,658 | **+0,099** |
+| Rejection(φ*) AUT48 @ Qc=10.891 | 0,5319 | 0,558 | −0,026 |
+| Rejection(φ*) AUT24 @ Qc=10.891 | 0,6537 | 0,717 | −0,063 |
+
+### Phát hiện 13 — luận điểm "cách ly ít hơn mà vẫn tốt hơn" không tái lập được
+
+Văn bản tr.21: *"For DREBIN, TRANSCENDENT leads to a significant decrease in
+rejected samples—two-thirds less—while still improving performance."*
+
+| | Qc | AUT(F1,48m) |
+|---|---|---|
+| bài: σ̂ → φ* | 29.391 → 10.891 (−63%) | 0,537 → 0,558 = **+0,021** |
+| ta: σ̂ → φ* | 29.391 → 10.891 (−63%) | 0,5750 → 0,5319 = **−0,043** |
+
+Ta đo được **đánh đổi thông thường**: cách ly ít hơn thì hiệu năng kém hơn. Bài
+báo báo cáo một bữa trưa miễn phí mà ta không thấy. Đây là mâu thuẫn trực diện
+thứ hai, sau Hình 7.
+
+Lưu ý thận trọng: ta hơn bài **+0,038** ở nhánh σ̂ nhưng kém **−0,026** ở nhánh
+φ*. Hai dấu ngược nhau ⇒ nhiều khả năng NCM/ngưỡng của ta khác bản gốc, không
+phải bài sai hoàn toàn. Điều *chắc chắn* là **chiều của hiệu ứng ngược nhau**,
+và điều đó không giải thích được bằng chênh lệch hằng số.
+
+Ghi chú kỹ thuật: `LinearSVC` báo `ConvergenceWarning` ở các fold hiệu chuẩn
+(`max_iter=5000` là do Appendix A.1 quy định nên giữ nguyên). Các fold chạy trên
+tập nhỏ hơn nên dễ chạm trần hơn tập đầy đủ. Chưa đánh giá ảnh hưởng tới NCM.
+
+Quan sát phụ: AUT theo tỉ lệ từ chối **không đơn điệu** — nhánh σ̂ đỉnh quanh
+reject 8% (0,5880) rồi giảm. Bài chỉ công bố một điểm vận hành nên không thấy.
+
+### Sổ cái sau Bảng 4
+
+**147 dòng: khop 81, lech 26, khong_so 24, thieu 16.** 16 dòng thiếu gần như
+toàn bộ là nhánh DeepDrebin của cột φ* và hai dòng Rejection DeepDrebin.
+
+## Hình 2c — DeepDrebin trên toàn bộ 2.657.297 đặc trưng (2026-12-21)
+
+Ô cuối cùng còn thiếu của nhóm Hình 2. Chạy xong 02:03:26 ngày 21/12, rc=0,
+8.282 giây (2h18) trên **CPU 16 luồng**, không đụng GPU.
+
+### Vì sao phải chạy CPU
+
+Lớp Dense đầu tiên là `2.657.297 × 200 = 531.459.400` tham số: 1,98 GiB trọng số
++ 1,98 GiB gradient (SGD trơn, không có slot optimizer). Cộng batch đã làm dày và
+phân mảnh thì cần ≈6,6 GiB. T4 lúc đó còn 7.480 MiB trống theo `nvidia-smi`, nhưng
+TF chỉ tạo được device 6.327 MB (CUDA context ăn phần còn lại) → `ResourceExhaustedError`
+khi xin 2.142.614.816 byte. Máy và GPU dùng chung với `ninfer-serve` của nnhoa
+(7.433 MiB, 95 GB RSS), nên chuyển hẳn sang CPU thay vì tranh.
+
+Đo thật trước khi chọn số luồng, không đoán: 16 luồng 1007 ms/step, 32 luồng
+985 ms, 64 luồng 934 ms. Gần như không scale ⇒ nghẽn ở **băng thông bộ nhớ**,
+không phải số core. Chọn 16 luồng cho phải phép với người dùng khác.
+
+### Một lỗi phải sửa trước khi chạy được
+
+`DeepDrebin._logits` hard-code batch dự đoán 4096. Ở top-10k thì
+4096 × 10.000 × 4 B = 164 MB, vô hại. Ở toàn bộ đặc trưng thì
+4096 × 2.657.297 × 4 B = **43,5 GB cho một lượt dự đoán**. Thay bằng ngân sách
+1 GiB (`_predict_batch_size`): toàn đặc trưng → 101 hàng, top-10k vẫn → 4096 hàng,
+nên **mọi kết quả cũ không đổi**. 4 test mới, 46/46 pass.
+
+### Kết quả — Phát hiện 1 mạnh hơn hẳn
+
+| mô hình | toàn bộ đặc trưng | top-10k | chênh | bài báo |
+|---|---|---|---|---|
+| Drebin | 0,4721 | 0,4962 | **+0,0241** | 0,50 |
+| DeepDrebin | **0,4194** | 0,4922 | **+0,0728** | 0,49 |
+
+Cả hai mô hình: con số **top-10k** mới khớp bài báo, con số **toàn bộ đặc trưng**
+thì không (DeepDrebin lệch −0,071 so với 0,49). Bảng 2 dựng từ bản toàn đặc trưng
+chỉ khớp **2/31 ô** (MAE 0,065, lớn nhất 0,190) so với 31/31 của Drebin top-10k.
+
+Đây là bằng chứng định lượng cho Phát hiện 1: §2.4 có nói chọn top-10.000 theo |w|
+lớn nhất, nhưng **chú thích Hình 2 không nói panel nào áp dụng nó**. Người đọc nhìn
+hình sẽ tưởng 0,49 là hiệu năng trên không gian đặc trưng đầy đủ. Với DeepDrebin
+khoảng cách là 0,073 AUT — **gấp 3 lần** mức của Drebin, và lớn hơn cả độ lệch
+chuẩn theo seed (±0,0131) 5,5 lần. Chọn đặc trưng ở đây không phải chi tiết kỹ
+thuật phụ; nó là một bậc tự do không được ghi lại — đúng khoảng cách
+*As Designed* / *As Implemented Lineage* (DMBOK Ch12 §4.1).
+
+### Sổ cái sau khi có 2c
+
+85 dòng: **khop 35, lech 14, khong_so 34, thieu 2**. Hai dòng còn thiếu là
+Hình 12 DeepDrebin (P2 không nêu công thức NCM từ SoftMax) và Hình 8/9 EMBER
+(không nêu công thức lấy mẫu con). **15/16 hiện vật** đã dựng lại.
+
+## Hai trục thời gian — C1 có xác định duy nhất một phép chia không? (2026-12-20, exp10)
+
+Đây là thực nghiệm **mở rộng**, không có đối ứng trong P2. Nó trả lời câu hỏi
+mà §5.6 của tài liệu phân tích mới chỉ nêu được bằng lý thuyết.
+
+### Thiết kế
+
+`extended-features-meta.json` mang **hai** cột thời gian cho cùng một app:
+`dex_date` (lúc biên dịch DEX — P2 dùng cột này) và `vt_scan_date` (lúc
+VirusTotal quét, tức lúc app được *quan sát*). Không cột nào được bài báo chỉ
+định là chuẩn, và một phép chia thoả C1 trên cột này vẫn thoả C1 trên cột kia.
+
+Ba nhánh Drebin, cùng mọi siêu tham số, **chỉ khác mảng `t`**:
+
+| nhánh | mô tả |
+|---|---|
+| `dex` | trục `dex_date` — tái lập exp01, dùng làm kiểm tra nội tại |
+| `vts` | trục `vt_scan_date` |
+| `dexctl` | trục `dex_date`, tập train hạ mẫu **phân tầng** về đúng cỡ và đúng tỉ lệ malware của nhánh `vts` |
+
+Nhánh thứ ba là bắt buộc: đổi trục vừa đổi *ngữ nghĩa thời gian* vừa đổi *tập
+nào rơi vào cửa sổ 12 tháng đầu*. Không khử yếu tố thứ hai thì mọi chênh lệch
+đều quy được cho cỡ tập train.
+
+### Độ xê dịch giữa hai cột
+
+| | |
+|---|---|
+| cùng tháng | 44.950 / 259.230 = **17,34%** → **lệch tháng 82,66%** |
+| cùng năm | 171.201 = 66,04% → lệch năm 33,96% |
+| độ trễ (ngày) | trung vị **89** · p25 28 · p75 238 · p95 512 · min −141 · max 1111 |
+| quét trước khi biên dịch | 1.059 mẫu |
+
+Phân bố theo năm đổi hẳn: `dex_date` cho 2014:57.740 / 2016:40.755 /
+2018:62.302, còn `vt_scan_date` cho 2014:38.925 / 2016:**73.202** /
+2018:**98.986** (+ 2.148 mẫu rơi sang 2019).
+
+> **Đính chính cho §5.5 của tài liệu phân tích.** Mục đó ghi độ trễ gán nhãn
+> "trung vị 126 ngày, p75 274, tối đa 751" và "370 mẫu quét trước khi tạo".
+> Đo lại trên **toàn bộ** tập: trung vị **89**, p75 **238**, tối đa **1111**,
+> **1.059** mẫu âm. Con số cũ là của **riêng nửa B** (n=129.502) — phân tích
+> trước đó chỉ xử lý được dạng chuỗi ISO và bỏ lặng lẽ 129.728 bản ghi dạng
+> int epoch. Tức là **chính lỗ hổng Ch08 (lược đồ vỡ đôi) đã cắt mất một nửa
+> của một phân tích về lỗ hổng đó.** Đã thêm `test_parse_vt_handles_both_schema_halves`.
+
+### Kết quả — AUT(F1) trên cùng 48 kỳ đầu
+
+| nhánh | n_train | mw train | AUT F1 | AUT Pr | AUT Rec |
+|---|--:|--:|--:|--:|--:|
+| `dex` | 57.740 | 9,87% | **0,4962** | 0,7459 | 0,3883 |
+| `dexctl` | 38.925 | 9,86% | 0,4050 | 0,6552 | 0,3082 |
+| `vts` | 38.979 | 9,85% | **0,3429** | 0,5388 | 0,2846 |
+
+Phân rã:
+
+| thành phần | ΔAUT | phần của tổng |
+|---|--:|--:|
+| tổng `dex` → `vts` | **−0,1533** (−30,9% tương đối) | 100% |
+| do cỡ tập train | −0,0912 | 59,5% |
+| **do RIÊNG trục thời gian** | **−0,0621** | 40,5% |
+
+**Phát hiện 10.** Sau khi khử cỡ tập train và tỉ lệ malware, **chỉ việc đổi cột
+thời gian đã làm AUT giảm 0,062** — trong khi *cả hai trục đều thoả C1*. Để so
+sánh: toàn bộ lợi ích mà Thuật toán 1 của P2 tuyên bố là **+0,01**. Lựa chọn
+một cột thời gian — một quyết định bài báo không ghi lại ở đâu — có ảnh hưởng
+**gấp sáu lần** thứ mà cả §4.3 và Bảng 3 dành chỗ để trình bày.
+
+Nói gọn: **C1 chỉ có nghĩa sau khi đã chốt "dấu thời gian nào". P2 không chốt.**
+Bài báo lập luận rằng thiếu C1 thì kết quả sai; nó không nói rằng có C1 vẫn
+chưa đủ để hai kết quả so sánh được với nhau.
+
+### F1 theo giai đoạn, và một hiệu ứng thành phần
+
+| nhánh | kỳ 1–12 | kỳ 13–36 | kỳ 37–48 | min |
+|---|--:|--:|--:|--:|
+| `dex` | 0,711 | 0,443 | 0,382 | 0,085 |
+| `dexctl` | 0,692 | 0,334 | 0,263 | 0,115 |
+| `vts` | 0,616 | 0,319 | **0,116** | 0,012 |
+
+Đuôi của nhánh `vts` sụp sâu hơn hẳn, và có lý do cấu trúc: `vt_scan_date` của
+nửa A chỉ tới 2017-06-26, nên thành phần nửa A trong các kỳ test là **100% →
+100% → 10,6% → 0%**. Từ kỳ 37 trở đi nhánh `vts` kiểm thử **thuần nửa B**. Đó
+không phải quy luật của malware mà là **vết của thao tác ghép hai mẻ thu thập**
+(Ch08) hằn vào trục thời gian. Chính nó cũng là một lý lẽ nữa cho phát hiện 10.
+
+### Vì sao KHÔNG dùng APIGraph như §8 mục 4 của tài liệu phân tích đề xuất
+
+Phương án gốc — cắt theo `dex_date` rồi cắt theo `first_seen` của APIGraph
+trên 16.926 app giao nhau — **bất khả thi như một thực nghiệm phân loại**, và
+giờ có số để nói tại sao:
+
+| | |
+|---|---|
+| giao nhau theo md5 | 16.926 (5,25% APIGraph · 6,53% D_T) — khớp §5.6 |
+| malware trong phần giao | **57** (D_T gọi 46, APIGraph gọi 57, cả hai 46) |
+| tỉ lệ malware | **0,337%** |
+| 12 tháng train đầu | 5.218 mẫu, trong đó **51/57 malware** |
+
+Còn **6 malware** cho toàn bộ các kỳ test. Không có AUT nào đo được từ đó.
+Phiên bản trong tập (dex_date vs vt_scan_date) đạt đúng mục tiêu đã nêu —
+"phép đo trực tiếp cho thấy C1 chưa đủ" — mà lại ở **quy mô đầy đủ 259.230
+mẫu**, không cần tập dữ liệu ngoài.
+
+Các số liệu APIGraph của §5.6 đều tái lập đúng: 65,59% lệch tháng, 22,78% lệch
+năm, trung vị +32 ngày, 92,06% muộn hơn.
+
+### Kiểm tra nội tại
+
+- `dex` trùng exp01 **từng điểm trên cả 48 kỳ** ✔ — chứng minh chỉ có mảng `t` thay đổi.
+- `t_dex` trích lại từ JSON khớp `ds.t` của cache ✔ (ghép theo vị trí an toàn).
+- Ba nhánh đều qua `assert_train_test_temporal_consistency` ✔ — **C1 thoả ở cả ba**.
+
+### Một lỗi của tôi trong lần chạy đầu
+
+`_stratified_control` ban đầu viết `[_ym(d) < _ym(min(t_vts)) + 12 for d in t_vts]`
+— `min()` nằm **trong** list comprehension nên được tính lại trên toàn mảng cho
+từng phần tử: 259.230² ≈ 6,7×10¹⁰ phép so sánh. Nhánh chạy 11 phút rồi bị dừng,
+trong khi hai nhánh kia xong trong 16 s và 7 s. Phát hiện bằng `py-spy dump`
+(kẹt tại đúng dòng đó). Sau khi hoisting: **11 giây**.
+
+## Trì hoãn suy giảm — Hình 10 & 11, cả hai mô hình (2026-12-20, exp07)
+
+Hoàn tất nhánh DeepDrebin lúc 20:24 (Hình 10: 2.930 s; Hình 11: 4 lượt, 5.812 s).
+Cả hai kiểm tra nội tại đều ✔: mốc 0% trùng exp01 từng điểm trên 48 kỳ
+(0.492203 vs 0.492203), và F1 tăng đơn điệu theo tỉ lệ gán nhãn.
+
+### Hình 10 — huấn luyện lại tăng dần (đối chứng được với bài báo)
+
+| mô hình | ta | P2 | lệch | so với không huấn luyện lại |
+|---|---|---|---|---|
+| Drebin | 0.7939 | 0.79 | +0.0039 | 0.4962 → +0.298 |
+| DeepDrebin | 0.8323 | 0.82 | +0.0123 | 0.4922 → +0.340 |
+
+Tập train cuối kỳ 258.325 mẫu (đầu kỳ 57.740). Đây là **đối chứng số thứ hai
+mạnh nhất của dự án**, sau dòng σ̂ của Bảng 3: cả hai mô hình đều lọt dung sai
+±0,05 mà không cần tinh chỉnh gì.
+
+### Hình 11 — học chủ động (bài báo KHÔNG công bố số nào)
+
+| %nhãn/tháng | Drebin | DeepDrebin | n_train cuối |
+|---|---|---|---|
+| 0% | 0.4962 | 0.4922 | 57.740 |
+| 1% | 0.6217 | 0.6646 | 59.724 |
+| 5% | 0.6903 | 0.7412 | 67.747 |
+| 10% | 0.7043 | 0.7472 | 77.777 |
+| 25% | 0.7662 | 0.8296 | 107.869 |
+
+10 dòng này vào sổ cái với trạng thái `khong_so`: P2 mô tả Hình 11 bằng lời,
+không đưa con số nào để đối chiếu.
+
+### Hiệu suất biên trên mỗi nhãn — AUT thu được chia cho số nhãn phải gán
+
+| | Drebin | DeepDrebin |
+|---|---|---|
+| 1% | 6,33e-5 | 8,69e-5 |
+| 5% | 1,94e-5 | 2,49e-5 |
+| 10% | 1,04e-5 | 1,27e-5 |
+| 25% | 5,39e-6 | 6,73e-6 |
+| 100% (Hình 10) | 1,48e-6 | 1,70e-6 |
+
+**1% đầu tiên hiệu quả hơn gán nhãn toàn bộ 43× (Drebin) và 51× (DeepDrebin)
+trên mỗi nhãn.** Và 25% nhãn đã đạt 96,5% / **99,7%** mức huấn luyện lại đầy đủ
+— với DeepDrebin, ba phần tư ngân sách gán nhãn cuối cùng mua được 0,003 AUT.
+
+So sánh chéo đáng chú ý: học chủ động ở 1%/tháng mua +0,126 (Drebin) / +0,172
+(DeepDrebin), trong khi Thuật toán 1 — thứ bài báo dành cả §4.3 và Bảng 3 để
+trình bày — tuyên bố +0,01 và ta không tái lập được (xem Hình 7). Nghĩa là
+đòn bẩy thật nằm ở **quản lý vòng đời dữ liệu** (gán nhãn thêm bao nhiêu, khi
+nào), không nằm ở tinh chỉnh tỉ lệ lớp trên tập train cố định.
+
+## Nhóm thiên lệch không gian (2026-12-19)
+
+### Hình 1 — khớp tuyệt đối
+
+60 tháng, 259.230 mẫu, 26.387 malware, 232.843 goodware, tỉ lệ mw trung bình
+mỗi tháng 10,0% — trùng từng con số P2 công bố.
+
+**Nhưng hình để lộ một điều bài báo không bàn:** 2017 có **đúng 5.600 ứng dụng
+mỗi tháng, độ lệch chuẩn bằng 0** — một hạn ngạch cứng. 2018 cũng 5.600/tháng
+cho tới tháng 9 rồi cạn dần (5.558 → 5.437 → **907** vào tháng 12). Trong khi
+2014–2016 biến thiên tự nhiên (std 754–2.340). Tập dữ liệu là **ghép của hai
+chế độ lấy mẫu khác nhau**: 2014–2016 kế thừa từ P1, 2017–2018 bổ sung cho P2
+theo hạn ngạch.
+
+Liên quan tới Hình 6: điểm kiểm thử cuối (tháng 48) chỉ dựa trên **57 mẫu
+malware**, và tỉ lệ mw ba tháng cuối giảm dần (10,0% → 8,0% → 6,3%) — dấu hiệu
+nhãn VirusTotal chưa chín, chứ không hẳn là concept drift. Cú sụp bắt đầu từ
+10/2018 khi cỡ mẫu vẫn đầy, nên **không** quy được hoàn toàn cho lấy mẫu; nhưng
+điểm cuối cùng thì quá mỏng để diễn giải.
+
+### Hình 3 & 5 — cả năm xu hướng đều tái lập
+
+| Tuyên bố của P2 | Đo được |
+|---|---|
+| %mw test ↑ ⇒ Precision(mw) ↑ | 0,692 → 0,995 ✔ |
+| %mw test ↑ ⇒ F1(mw) phồng lên | 0,474 → 0,530 ✔ |
+| %mw test ↑ ⇒ Precision(gw) ↓ | 0,933 → 0,146 ✔ |
+| %mw train ↑ ⇒ Recall(mw) ↑ | 0,351 → 0,733 ✔ |
+| %mw train ↑ ⇒ Precision(mw) ↓ | 0,676 → 0,226 ✔ |
+
+Kiểm tra nội tại xác nhận code đúng: Recall(mw) **không đổi** (0,361) qua mọi
+tỉ lệ test — đúng lý thuyết, vì recall không phụ thuộc số mẫu âm.
+
+### Lỗi tái lập trong chính mã nguồn tác giả phát hành
+
+`tesseract/spatial.py` chọn mẫu bằng `random.sample` của **thư viện chuẩn
+Python** (dòng 332/336), không phải numpy, **không nhận seed**, và dòng
+`random.seed(33)` ở dòng 257 **bị comment lại**.
+
+Hệ quả: mọi con số Hình 3, Hình 5 và Bảng 1 của P2 đều từ một lần rút mẫu
+không gieo hạt. Ta đo được cùng một ô cho F1 = 0,9541 / 0,9501 / 0,9487 qua ba
+lần chạy. `p2.sampling.to_mw_rate` gieo **cả hai** RNG nên phía ta tái lập được;
+có test hồi quy.
+
+### Bảng 1 — và một ô gần như chắc chắn là lỗi in
+
+Ba dòng không-CV, 12 ô, mỗi ô chạy 3 seed:
+
+* nhiễu do lấy mẫu: std TB **0,012**
+* dòng *temporally consistent* (dòng hiện thực, cũng là dòng P2 nhấn mạnh):
+  lệch +0,003 / −0,012 / −0,002 / +0,033 — **khớp rất tốt**
+* một ô lệch **+0,457**: *temporally inconsistent*, Ts=90%, Tr=90%.
+  Ta: 0,947 ± 0,008. Bài báo: 0,49.
+
+Ba lý do độc lập cho thấy 0,49 là lỗi:
+
+1. Ở tỉ lệ 90% dương, bộ phân lớp **tầm thường** (đoán tất cả là malware) đã đạt
+   F1 = 0,947. Giá trị 0,49 thấp hơn hẳn mức tầm thường.
+2. Trong cột Ts=90% của chính bảng đó, Drebin tăng khi Tr đi 10%→90% ở **cả ba
+   dòng còn lại** (0,91→0,98 · 0,31→0,77 · 0,53→0,80). Chỉ dòng này giảm.
+3. DeepDrebin ở **đúng ô đó** là 0,92 — sát con số 0,947 của ta.
+
+## DeepDrebin + độ ổn định theo seed (2026-12-19)
+
+`exp01 --model deepdrebin --top-k 10000`, bốn seed khác nhau:
+
+| seed | AUT(F1,48m) |
+|---|---:|
+| 0 | 0,4922 |
+| 1 | 0,5239 |
+| 2 | 0,5194 |
+| 3 | 0,5005 |
+| **TB** | **0,5090 ± 0,0131** (biên độ 0,032) |
+| P2 công bố | 0,49 |
+
+### Ba điều rút ra
+
+**1. Lần khớp đầu tiên có phần may mắn.** Seed 0 cho 0,4922, lệch +0,002 so với
+bài báo — nhìn như tái lập hoàn hảo. Nhưng trung bình 4 seed là 0,5090, lệch
+**+0,019**. Nhiễu seed một mình (std 0,013) *không* giải thích hết khoảng cách
+này: còn một độ lệch hệ thống, gần như chắc chắn do ta hiện thực bằng Keras thay
+vì PyTorch (khởi tạo mặc định khác nhau: Glorot uniform vs Kaiming uniform).
+Trên 31 ô của Bảng 2, khoảng cách trung bình tới bài báo là 0,031 còn std theo
+seed chỉ 0,014 — chỉ **12/31 ô** có khoảng cách nằm trong 2×std.
+
+**2. Kết luận chính của P2 không chịu nổi nhiễu seed.** P2 tự đính chính P1 bằng
+lập luận: AUT 48 tháng của Drebin (0,50) ≥ DeepDrebin (0,49), nên "học sâu bền
+vững hơn" là sai. Khoảng cách ấy là **0,01**. Nhưng riêng DeepDrebin đã dao động
+biên độ **0,032** chỉ vì đổi seed khởi tạo. Trong số liệu của ta, Drebin (SVM,
+tất định, luôn ra đúng 0,4962) thực ra **thấp hơn** trung bình DeepDrebin
+(0,5090) — tức đảo ngược thứ tự.
+
+Không nói điều này bác bỏ P2 — hiện thực của ta có độ lệch hệ thống. Nhưng nó
+cho thấy **một lần chạy đơn seed không đủ sức phân giải khoảng cách 0,01**. Đây
+đúng là lập luận "temporal luck" của P3, chuyển trục từ cửa sổ thời gian sang
+khởi tạo trọng số. P2 không báo cáo phương sai nào cho DeepDrebin.
+
+**3. Drebin thì tất định.** SVM tuyến tính chạy lại luôn ra đúng 0,4962 — nên
+mọi con số Drebin trong `results/` đều so sánh trực tiếp được.
+
+### Hình 2c bị chặn (không phải vì thiết kế)
+
+DeepDrebin trên **toàn bộ** 2.657.297 đặc trưng cần lớp Dense đầu tiên với
+531 triệu tham số = 2,1 GB trọng số + 2,1 GB gradient. GPU Tesla T4 đang bị
+`ninfer-serve` của người dùng khác chiếm **10,1/15 GB**, chỉ còn 4,6 GB. Ép chạy
+có nguy cơ làm hỏng job của họ. Đây là hạn chế tài nguyên nhất thời, không phải
+hạn chế phương pháp — chạy được khi GPU rảnh, hoặc chuyển sang CPU (ước tính
+vài giờ).
+
+## Lỗi nổ bộ nhớ khi nạp cache (phát hiện & sửa 2026-12-19)
+
+**Triệu chứng:** `exp01 --top-k 10000` đạt ~120 GB RSS, dù phần thực nghiệm chỉ
+chạy 21 giây.
+
+**Nguyên nhân:** một dòng trong `android._read_cache`:
+
+```python
+names = np.asarray(json.load(f))        # SAI
+```
+
+Tên đặc trưng dài nhất là một URL **12.036 ký tự**. NumPy suy ra dtype rộng cố
+định `<U12036` rồi **đệm cả 2.657.297 tên lên cùng độ rộng**:
+
+```
+2.657.297 × 12.036 × 4 byte = 119,1 GB
+```
+
+khớp đúng 120 GB đo được. Đường `_build()` không dính vì sklearn
+`get_feature_names_out()` vốn trả object array — nên lần chạy đầu (dựng cache)
+thoát, còn **mọi lần đọc cache sau đều nổ**.
+
+**Sửa:** `dtype=object`, và chuyển `feature_names` sang nạp trễ — hiện không
+thực nghiệm nào dùng tới nó.
+
+| | trước | sau |
+|---|---:|---:|
+| RSS đỉnh | 125.876.300 KB (120 GB) | 1.133.992 KB (**1,08 GB**) |
+| Thời gian | 2:47 | **0:22** |
+| AUT(F1,48m) | 0,4962 | 0,4962 (không đổi) |
+
+Giảm **111 lần**. Đã thêm test hồi quy `test_read_feature_names_uses_object_dtype`.
+
+**Chưa đo:** đường dựng cache `_build()` (parse 1,68 GB JSON + DictVectorizer).
+Chỉ chạy khi cache vắng mặt hoặc `--rebuild-cache`. Máy dùng chung — người khác
+thường giữ ~105 GB — nên đo lại đường này cần cân nhắc thời điểm.
+
+## Parse theo luồng + sửa lỗi ghi cache (2026-12-19)
+
+Viết lại `_build()`: thay vì `json.load()` nguyên file X 1,68 GB rồi mới đưa vào
+`DictVectorizer`, giờ duyệt từng bản ghi bằng `json.JSONDecoder.raw_decode` trên
+một buffer trượt và dựng thẳng mảng CSR.
+
+Vẫn là parser JSON đúng chuẩn (không tự đếm dấu ngoặc), nên không phụ thuộc vào
+cách file xuống dòng hay thụt lề. Đã kiểm thử với chunk size 1, 2, 3, 7, 16, 64
+byte — kể cả khi buffer bị cắt giữa một chuỗi UTF-8 nhiều byte.
+
+**Tính đúng đắn:** bản dựng mới **trùng khít từng bit** với cache cũ —
+shape, nnz (26.967.831), dtype, toàn bộ X, y, t và 2.657.297 tên đặc trưng.
+Có test khẳng định `_stream_vectorize` cho kết quả y hệt `DictVectorizer(sort=True)`.
+
+### Lỗi thứ hai lộ ra trong lúc đo
+
+`--rebuild-cache` **chưa bao giờ chạy được** khi cache đã tồn tại:
+`Path.rename` không ghi đè nổi thư mục không rỗng (`OSError 39`). Lần đo đầu
+tiên của đường rebuild thực ra đã crash — con số nó in ra là vô nghĩa. Đã sửa
+thành dời-rồi-hoán-đổi, kèm test hồi quy.
+
+### Số đo cuối
+
+| Đường chạy | Trước | Sau |
+|---|---:|---:|
+| Đọc cache + thực nghiệm | 120 GB / 2:47 | **1,08 GB / 0:22** |
+| Dựng cache từ đầu + thực nghiệm | hỏng (OSError 39) | **1,38 GB / 1:05** |
+
+AUT(F1,48m) = 0,4962 ở mọi đường — không đổi. Bộ test: 25/25 qua.
+
+## Kết quả tái lập đầu tiên (2026-12-19) — và một phát hiện
+
+`experiments/exp01_decay_and_tau.py`, Drebin, train 2014 → test 48 tháng 2015–2018.
+Tập train lấy được **57.740 mẫu, malware 9,9%** — khớp đúng số app năm 2014 của
+tập dữ liệu và ràng buộc C3 (σ̂ ≈ 10%).
+
+| | AUT(F1,48m) | Bảng 2: số ô khớp (±0,02) | Sai số TB |
+|---|---:|---:|---:|
+| Toàn bộ đặc trưng | 0,4721 | 7/31 | 0,027 |
+| **Top-10k đặc trưng** | **0,4962** | **31/31** | **0,002** |
+| P2 công bố | 0,50 | — | — |
+
+**Phát hiện:** với toàn bộ không gian đặc trưng, **30/31 ô của Bảng 2 đều thấp hơn
+bài báo**, lệch trung bình −0,0265 với độ lệch chuẩn chỉ 0,0114 — tức là một độ
+lệch *hệ thống*, không phải nhiễu ngẫu nhiên. Bật chọn đặc trưng top-10k thì độ
+lệch biến mất hoàn toàn: 31/31 ô khớp, sai số lớn nhất 0,007.
+
+Kết luận: **Hình 6 và Bảng 2 của P2 được tính SAU khi đã chọn top-10k đặc trưng**,
+nhưng chú thích hình/bảng không nói điều đó. §2.4 chỉ nói chọn đặc trưng "không
+ảnh hưởng đáng kể" tới hiệu năng — thực tế nó nâng AUT thêm 0,024, tức ~5%.
+
+Đây là một chi tiết cấu hình không được công bố, phải suy ngược ra từ số liệu.
+Về mặt quản lý dữ liệu, đây đúng là vấn đề **Process Metadata** (DMBOK Ch12):
+dữ liệu và mã nguồn đều công khai, nhưng thiếu mô tả quy trình thì người khác
+vẫn ra số khác.
+
+## Vì sao Python 3.12
+
+Đây là giao của hai ràng buộc ngược chiều nhau:
+
+| Repo | Yêu cầu |
+|---|---|
+| `hypercube-ml` (P3) | `requires-python >= 3.12` |
+| `tensorflow 2.18` (DeepDrebin, RAMDA, HCC) | hỗ trợ tối đa 3.12 |
+
+→ **3.12 là phiên bản duy nhất chạy được cả hai.**
+
+Tương tự với numpy: `android_malware_detectors` cần `numpy>=2.0.2`, còn TF 2.18 cần
+`numpy<2.1` → chốt **numpy 2.0.2**.
+
+## Một môi trường hay hai?
+
+Hai nhánh code nằm hai bên ranh giới numpy 2.0:
+
+* **Nhánh cũ (2019–2022)**: `tesseract-ml-release`, `transcendent-release` —
+  `setup.py` ghim `numpy==1.22.4` / `numpy==1.16.2`, `scikit-learn==0.20.3`.
+* **Nhánh mới (2025)**: `android_malware_detectors`, `hypercube-ml` —
+  numpy 2, sklearn 1.6.1, TF 2.18.
+
+Đã quét toàn bộ mã nguồn nhánh cũ để tìm API bị gỡ ở numpy 2 / sklearn 1.6.
+**Chỉ có đúng một điểm va chạm: `np.trapz`** (xem bên dưới). Không có
+`np.float_`, `np.NaN`, `sklearn.externals`, `DataFrame.append`, …
+→ **Dùng chung MỘT môi trường được**, không cần tách hai.
+
+## Các thay đổi đã áp lên mã nguồn
+
+### 1. `tesseract-ml-release/tesseract/metrics.py` — `np.trapz` → `_trapz`
+
+Bản gốc giữ tại `metrics.py.orig`. Diff đúng 3 chỗ:
+
+```python
+# NumPy >= 2.0 removed np.trapz in favour of np.trapezoid; ...
+_trapz = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+```
+
+**Lưu ý trung thực:** `np.trapz` ở numpy 2.0.2 *vẫn chạy*, chỉ phát
+`DeprecationWarning` — nên đây là vá **phòng xa + khử cảnh báo**, không phải sửa
+lỗi chí mạng. Nó sẽ thành lỗi thật ở numpy bản sau.
+
+Đáng chú ý: `hypercube-ml/hypercube/temporal_luck/aut.py` đã viết sẵn
+`np.trapezoid`. Sau khi vá, **hai cài đặt AUT cho kết quả trùng khít** (đã kiểm
+chứng, sai khác < 1e-12) → có thể đối chiếu chéo AUT của P2 với A-AUT của P3
+trên cùng một tập dữ liệu mà không lo lệch do công thức.
+
+### 2. Hai repo cũ được nạp bằng `.pth` thay vì `pip install`
+
+`.venv/lib/python3.12/site-packages/_s2lab_legacy.pth` trỏ tới
+`tesseract-ml-release/` và `transcendent-release/`.
+
+Lý do: `setup.py` của chúng khai báo `setup_requires` với các pin cũ
+(`numpy==1.16.2`, `scikit-learn==0.20.3`). Nếu chạy `pip install -e .`,
+setuptools sẽ cố tải và **biên dịch numpy 1.16 từ mã nguồn trên Python 3.12** —
+chắc chắn hỏng. Nạp qua `.pth` cho kết quả tương đương `-e` cho mục đích
+`import`, mà không chạm vào `setup.py`.
+
+Ngoài ra `transcendent-release/requirements.txt` có dòng `sklearn==0.0` — đây là
+gói giả đã bị PyPI vô hiệu hoá từ 2023, **không được dùng file này**.
+
+### 3. Ba repo còn lại: `pip install --no-deps -e .`
+
+`android_malware_detectors`, `hypercube-ml`, `ember-code`.
+
+Dùng `--no-deps` vì `hypercube-ml/pyproject.toml` khai báo
+`android-malware-detectors @ git+ssh://git@github.com/...` — pip sẽ cố clone qua
+SSH và thất bại. Ta đã cài bản local của repo đó trước rồi.
+
+## Cảnh báo về `lief` (ảnh hưởng EMBER / P2 §5.1)
+
+`ember-code/requirements.txt` ghim `lief==0.9.0` (2019) — không có wheel cho
+Python 3.12. Đã cài **lief 0.16.6** thay thế.
+
+* **Đường dùng được:** `.jsonl` (đặc trưng đã trích sẵn) → vector.
+  `ember.read_vectorized_features` / `create_vectorized_features` →
+  `PEFeatureExtractor.process_raw_features` **không đụng tới lief**.
+  Đã kiểm chứng: `PEFeatureExtractor(2).dim == 2381`. ✅
+* **Đường KHÔNG dùng được:** trích đặc trưng từ file PE thô
+  (`raw_features(bytez, lief_binary)`). Code này viết theo API lief 0.9/0.12 và
+  tham chiếu `lief.not_found` — đã bị gỡ ở lief ≥ 0.15.
+
+Vì ta đã có sẵn `.jsonl` của EMBER 2017v2 + 2018, giới hạn này **không cản trở**
+việc tái lập Hình 8a/9a của P2.
+
+## Đã kiểm chứng
+
+```
+python 3.12.16 | numpy 2.0.2 | scipy 1.15.1 | scikit-learn 1.6.1
+pandas 2.2.3   | matplotlib 3.10.0 | seaborn 0.13.2 | lightgbm 4.5.0
+lief 0.16.6    | tensorflow 2.18.0
+```
+
+* import sạch: `tesseract.{evaluation,metrics,temporal,selection,rejection,spatial,loader,viz,transcendent}`,
+  `transcend.{calibration,scores,thresholding,data}`, `ember`,
+  `android_malware_detectors`, `hypercube.{temporal_luck.aut, stas.sampler}`
+* `tesseract.metrics.aut` == `hypercube aut` (sai khác < 1e-12)
+* TensorFlow nhận GPU `/physical_device:GPU:0`, matmul trên GPU chạy được
+* **Chạy trọn pipeline TESSERACT trên dữ liệu mock**: `time_aware_train_test_split`
+  (train 12 tháng / test 1 tháng, 24 kỳ) → `fit_predict_update(LinearSVC)` →
+  `AUT(f1,24m) = 0.93`
+
+Dung lượng `.venv`: **5.3 GB** (phần lớn là các wheel CUDA của TF).
+
+## Dữ liệu mẫu trong `android_malware_detectors/examples/data/` (đã giải nén 2026-12-18)
+
+Tổng 11 GB. Đã kiểm chứng nạp được bằng chính env này.
+
+| File / thư mục | Nội dung | Số mẫu | % của D_T |
+|---|---|---|---|
+| `transcend_meta.json` | metadata (dex_date, markets, vt_detection…) | **259,230** | **100%** |
+| `azoo.csv` | sha256 ↔ sha1 ↔ md5 + metadata | 259,230 | 100% |
+| `drebin_dataset_dict_compressed.json` (1.2 GB) | dict `{sha256: {feature: 1}}` | 200,000 | 77.2% |
+| `ramda_dataset_dir/` (254,853 file `.npy`) | vector `uint8` shape (379,) | 254,853 | 98.3% |
+| `malscan_features_compressed_dir/` (50,000 `.npz`) | vector `float64` shape (21986,) | 50,000 | 19.3% |
+
+**Quan trọng:** 200,000 và 50,000 là số tròn → đây là **tập con demo** mà tác giả cắt
+ra cho notebook, không phải dữ liệu đầy đủ của thực nghiệm trong bài.
+
+Hệ quả khi tái lập Bảng IV của P3 (cột D_T):
+
+* **Drebin / DeepDrebin / HCC** — *không bị ảnh hưởng*. Ba mô hình này đều chạy trên
+  không gian đặc trưng Drebin, mà ta đã có **đủ 259,230 mẫu** trong
+  `midterm-project/transcendent-features/` (chính là tập của P2). Dùng tập đó thay
+  cho file demo 200k.
+* **RAMDA** — 98.3%, thiếu 4,377 mẫu. Sai lệch không đáng kể.
+* **MalScan** — chỉ 19.3%. **Không đủ** để khớp µ=0.56 / σ=0.16 của Bảng IV. Muốn
+  đầy đủ phải tự trích đặc trưng centrality từ APK (cần AndroZoo API key) hoặc xin
+  tác giả.
+
+### Lưu ý an toàn về `transcend_data.zip`
+
+Archive này chứa đường dẫn `../android_benchmark_orig/data/meta_files/transcend_meta.json`
+— tức là nó **ghi ra ngoài thư mục giải nén** (zip-slip). Đã giải bằng `unzip -j`
+để bỏ toàn bộ đường dẫn lưu trong archive; file nằm đúng ở `data/transcend_meta.json`,
+là vị trí các notebook tìm tới. Đã xác nhận không có gì rơi ra ngoài `data/`.
+Ba file `.tar.xz` còn lại sạch (không có `../` hay đường dẫn tuyệt đối).
+
+## Refactor giai đoạn 4 — và hai lỗi nó phơi ra (2026-12-22)
+
+Yêu cầu: gom boilerplate của 12 script thực nghiệm. Trước khi sửa một dòng
+nào, đã chụp 29 file CSV trong `results/` làm mốc và chạy lại 5 script rẻ để
+biết chúng vốn có tái lập được chính output của mình hay không. **Bước này mới
+là bước tìm ra vấn đề**, không phải bước refactor.
+
+### Lỗi 1 — refactor giai đoạn 2 đã làm hỏng `plotting.py` suốt từ 00:51
+
+Phép thay thế bằng regex ở giai đoạn 2 (tách `config` -> `config`/`theme`) đã
+viết:
+
+```python
+from p2 import config                 # noqa: E402, theme
+```
+
+`theme` rơi vào phần **chú thích**, không vào danh sách import. Hậu quả:
+`plotting.base_style()` ném `NameError`, kéo theo **7 script hình**
+(exp02, 03, 05, 06, 07, 08, 09). Cùng lỗi còn một bản thứ hai ở exp10.
+
+Vì sao không ai thấy trong suốt 18 tiếng:
+
+* 53 test không có test nào **gọi** hàm vẽ — chỉ import module.
+* Phép so md5 `LEDGER.csv` không đụng tới: sổ cái chỉ đọc JSON/CSV **đã nằm
+  sẵn trên đĩa**, nó không chạy lại script nào.
+
+Nói cách khác, bằng chứng tôi đưa ra ở giai đoạn 2 ("ledger md5 trùng tuyệt
+đối, 46/46 test xanh") **không phủ phần mã đã hỏng**. Một phép kiểm chỉ có giá
+trị trên đúng đường mã nó đi qua.
+
+Rào mới, để loại cả lớp lỗi này chứ không chỉ một ca:
+
+```python
+def test_no_undefined_names_in_source():   # pyflakes trên src/p2 + experiments + tests
+def test_plotting_entry_points_actually_run():   # base_style/save phải CHẠY
+```
+
+Rào này bắt lỗi ngay trong phiên: `reporting.emit` của tôi chú thích kiểu trả
+về là `Path` mà quên import — pyflakes báo trước khi kịp commit.
+
+### Lỗi 2 — lần thứ ba một script xoá kết quả của chính nó
+
+Chạy `exp05_algorithm1.py` với tham số mặc định (1 hạt giống) **xoá mất 40
+dòng** của hai hạt giống kia: `alg1-grid-drebin-tr2014.csv` từ 60 dòng còn 20.
+Đó chính là dữ liệu chứng minh phát hiện "φ* bất ổn theo hạt giống". Khôi phục
+được nhờ ảnh chụp đầu phiên.
+
+Trước đó đã có hai ca cùng cơ chế: `exp04_table1.py` (mất 12 ô Bảng 1) và cùng
+khuôn `df.to_csv(path)` nằm ở **16 chỗ** trong `experiments/`. Nguyên nhân
+chung: mỗi lần chạy sinh ra một **phần** của bảng, nhưng `to_csv` ghi như thể
+nó là **toàn bộ** bảng.
+
+Sửa tại gốc — `p2/io.py`:
+
+```python
+io.write_csv(df, path, keys=["seed", "phi"])   # có khoá -> GỘP
+io.write_csv(df, path)                          # không khoá -> ghi đè (cố ý)
+io.merge_rows(df, path, keys)                   # chỉ gộp, để người gọi tự sắp xếp
+```
+
+Hai chi tiết bắt buộc, đều phát hiện bằng cách chạy thật chứ không bằng suy luận:
+
+1. **Không sắp xếp theo khoá sau khi gộp.** Bản đầu có `sort_values(keys)`; nó
+   đổi byte của mọi file đã có mà không đổi một con số nào, khiến phép đối
+   chiếu "trước/sau" mất tác dụng ngay lần dùng đầu tiên.
+2. **`pd.read_csv(..., float_precision="round_trip")`.** Bộ phân tích số thực
+   mặc định của pandas không round-trip: `0.10222747059368344` đọc lại thành
+   `0.1022274705936834`. Khoá gộp của exp05 là φ (số thực), nên sai một ULP
+   biến "thay thế dòng cũ" thành "thêm dòng trùng" — lưới seed 0 phình từ 20
+   lên 21 dòng. Bắt được vì đã đối chiếu từng byte với ảnh chụp.
+
+### Phần refactor thật sự: bốn helper
+
+| | dòng | thay cho |
+|---|---|---|
+| `p2/cli.py` | 38 | 18/36 lần `add_argument` — bốn cờ `--model --seed --top-k --force` |
+| `p2/io.py` | 87 | 16 chỗ `df.to_csv(path)` |
+| `plotting.panel/finish` | +30 | `base_style + plt.subplots + fig.legend + suptitle` ở 7 script |
+| `reporting.emit` | +15 | `to_csv + print(df.to_string()) + print(path)` ở 11 script |
+
+`finish` phải nhận `legend_y`/`title_y` chứ không được đặt cứng: bản đầu cố
+định `-0.09` đã làm legend Hình 11 (3 panel) đè lên nhãn trục x — exp07 cần
+`-0.13`, exp09 cần `-0.1` và `title_y=1.04`.
+
+### Lỗi 3 — `results/` chứa số của HAI phiên bản mã khác nhau
+
+Chạy lại `exp03` sau khi port, `fig3-drebin.csv` và `fig5-drebin.csv` ra khác
+bản trên đĩa (tp 7246 -> 7245; F1 ô (train 0,75 / test 0,1) 0,4384 -> 0,4622).
+Hai bước loại trừ:
+
+1. **exp03 tất định.** Chạy lại lần hai bằng đúng mã đó: hai file **trùng từng
+   byte**. Một thay đổi tất định không thể cho hai kết quả khác nhau, nên phần
+   port không phải nguyên nhân.
+2. **Chữ ký của khác biệt.** Mọi cột kích thước mẫu — `n_train`, `p`, `n`,
+   `tot` — **giống hệt ở cả 10/10 dòng**; chỉ `tp`/`fp` đổi. Tức sampler chọn
+   **cùng số lượng nhưng khác phần tử**.
+
+Đó đúng là dấu vết của bản vá `p2/sampling.py` (gieo cả `random` lẫn
+`np.random`, mtime 19/12 22:57 — Phát hiện 4). Các file Drebin trên đĩa được
+sinh **trước** bản vá đó; hai file DeepDrebin cùng thực nghiệm lại mang mtime
+23:14 và 23:18, tức **sau**. Nói cách khác, Hình 3 và Hình 5 đã nằm trong
+`results/` suốt ba ngày với **nhánh Drebin từ mã cũ và nhánh DeepDrebin từ mã
+mới**, và không gì phát hiện ra.
+
+*(Suy luận từ mtime: mtime cũ của hai file Drebin đã bị ghi đè khi chạy lại,
+nên quan hệ trước/sau là suy ra chứ không đọc trực tiếp được.)*
+
+Điều đáng nói không phải con số — sổ cái dựng lại sau đó vẫn **148 dòng, 0
+dòng đổi trạng thái**, vì các dòng Hình 3/5 là kiểm xu hướng và xu hướng không
+đổi. Điều đáng nói là **sổ cái không có khái niệm "dòng này do phiên bản mã
+nào sinh ra"**. Nó đối chiếu số của ta với số bài báo, nhưng không đối chiếu
+số của ta với chính mã của ta. Đây chính là *as-implemented lineage* (DMBOK
+Ch12 §4.1) bị thiếu, lần này xảy ra với chính người đang viết bài phê bình về
+nó.
+
+Hướng xử lý (**chưa làm**): ghi `git describe` hoặc hash nội dung của
+`src/p2/` vào mỗi file kết quả, và để sổ cái cảnh báo khi các dòng của cùng
+một hiện vật không cùng một hash. Chưa làm vì `codespace/` hiện **không phải
+repo git** — cần `git init` trước, và đó là quyết định của chủ đồ án.
+
+### Một cái bẫy lộ ra khi gom cờ: `--top-k` có HAI nghĩa
+
+`exp01` khai `--top-k` mặc định `None` (= dùng toàn bộ 2.657.297 đặc trưng),
+còn `exp08`/`exp11` mặc định `config.TOP_K_FEATURES` (= 10.000). Cùng một tên
+cờ, hai nghĩa trái ngược. Chạy `exp01` không tham số cho AUT 0,4721; chạy
+`exp08` không tham số thì đã là top-10k.
+
+**Cố ý KHÔNG thống nhất trong đợt này.** Đổi mặc định của `exp01` sẽ đổi luôn
+ý nghĩa của mọi lệnh đã ghi trong NOTES và đổi tên file kết quả
+(`-full` <-> `-top10000`), tức là sửa dữ liệu lịch sử để cho đẹp mã. `exp01`
+vì vậy giữ parser riêng; `p2/cli.py` chỉ phục vụ 6 script dùng đúng một nghĩa.
+
+### Kết quả đo — ước tính ban đầu của tôi SAI
+
+Tôi dự đoán `experiments/` giảm từ 2.023 xuống ~1.650 dòng. Thực tế:
+
+| | trước | sau |
+|---|---|---|
+| 10 script được port | 1.904 | 1.853 (**−51**) |
+| `src/p2` | 2.535 | 2.713 (**+178**) |
+
+**Tổng số dòng TĂNG.** Lý do: phần lớn thứ trông như boilerplate không phải
+logic trùng lặp — mỗi script có cờ riêng, nhãn riêng, tiêu đề riêng; gom lại
+chỉ đổi chỗ chứ không bớt.
+
+Vậy giá trị của giai đoạn 4 **không nằm ở số dòng**. Nó nằm ở chỗ: lỗi ghi đè
+giờ chỉ còn **một** chỗ để sửa, và đã sửa; và `float_precision` chỉ còn một
+chỗ để làm đúng. Nếu chỉ tính theo số dòng thì giai đoạn 4 là lỗ.
+
+### Nghiệm thu
+
+| phép kiểm | kết quả |
+|---|---|
+| pyflakes trên `src/p2` + `experiments` + `tests` | sạch |
+| `pytest` | **62/62** (46 -> 53 -> 62) |
+| 28 file CSV so với mốc đầu phiên | **26 trùng từng byte**, 2 file khác do Lỗi 3 |
+| sổ cái dựng lại | 148 dòng, **0 dòng đổi trạng thái** (khop 81 / lech 26 / khong_so 24 / thieu 17) |
+| độ phủ hiện vật | 15/17 (thiếu Hình 8, Hình 9 — EMBER) |
+
+Script đã port: exp03, exp04, exp05, exp06, exp07, exp08, exp09, exp10, exp11
+(+ exp02 phần vẽ). **exp01 cố ý không port** (xem mục `--top-k` ở trên).
+Chạy lại kiểm chứng được: exp02, exp03 (hai lần), exp05, exp06, exp09, exp11,
+make_ledger. exp04, exp07, exp08, exp10 chưa chạy lại toàn phần — chỉ kiểm
+bằng pyflakes, `--help`, và cho dữ liệu thật đi qua đúng đường mã mới
+(exp04: gộp 4 ô vào bảng 16 ô, ra đúng bảng gốc).
+
+## Việc còn lại trước khi chạy thực nghiệm thật
+
+1. `experiments/` của `hypercube-ml` vẫn thiếu bundle dữ liệu — `reproduce_results.md`
+   còn để placeholder `[url]` chưa điền; phần VTT và App Market chưa được công bố.
+2. Đặc trưng MalScan đầy đủ (xem bảng trên).

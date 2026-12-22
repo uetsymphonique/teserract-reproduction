@@ -1,0 +1,17 @@
+setting,ts,tr,ours,paper,diff,ok
+10fold,10,10,0.88,0.84,0.04,True
+10fold,10,90,0.601,0.51,0.091,False
+10fold,90,10,0.918,0.88,0.038,True
+10fold,90,90,0.985,0.98,0.005,True
+temporally_inconsistent,10,10,0.693,0.62,0.073,False
+temporally_inconsistent,10,90,0.484,0.38,0.104,False
+temporally_inconsistent,90,10,0.791,0.66,0.131,False
+temporally_inconsistent,90,90,0.907,0.92,-0.013,True
+inconsistent_gw_mw,10,10,0.324,0.37,-0.046,True
+inconsistent_gw_mw,10,90,0.586,0.42,0.166,False
+inconsistent_gw_mw,90,10,0.328,0.39,-0.062,False
+inconsistent_gw_mw,90,90,0.822,0.78,0.042,True
+temporally_consistent,10,10,0.524,0.36,0.164,False
+temporally_consistent,10,90,0.361,0.39,-0.029,True
+temporally_consistent,90,10,0.582,0.39,0.192,False
+temporally_consistent,90,90,0.835,0.84,-0.005,True

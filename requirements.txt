@@ -1,0 +1,35 @@
+# Unified stack for reproducing P1/P2/P3 (TESSERACT lineage) + EMBER.
+# Python 3.12 is the only version satisfying BOTH hypercube-ml (>=3.12)
+# and tensorflow 2.18 (<=3.12).
+# numpy is pinned to 2.0.2: the floor required by android_malware_detectors
+# and inside TF 2.18's ceiling (<2.1).
+
+# --- scientific core -------------------------------------------------
+numpy==2.0.2
+scipy==1.15.1
+scikit-learn==1.6.1
+pandas==2.2.3
+matplotlib==3.10.0
+seaborn==0.13.2
+tqdm==4.67.1
+
+# --- I/O + misc used by the S2Lab code -------------------------------
+jsonlines==4.0.0
+ujson==5.10.0
+termcolor==2.5.0
+six==1.17.0
+python-dateutil==2.9.0.post0
+
+# --- P3 (Beyond the TESSERACT): timestamp-distribution comparison ----
+dtw-python==1.5.3
+
+# --- deep models: DeepDrebin, RAMDA, HCC (GPU: Tesla T4) -------------
+tensorflow[and-cuda]==2.18.0
+
+# --- P2 section 5.1: EMBER / Windows PE case study -------------------
+lightgbm==4.5.0
+lief==0.16.6          # only to satisfy `import lief`; see NOTES.md
+
+# --- notebooks (tesseract-reproduce.ipynb, detector examples) --------
+jupyterlab==4.3.4
+ipykernel==6.29.5

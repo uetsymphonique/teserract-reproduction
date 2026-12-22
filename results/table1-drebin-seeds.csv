@@ -1,0 +1,13 @@
+setting,ts,tr,mean,std,paper,gap,gap_vs_noise
+temporally_inconsistent,10,10,0.679,0.006,0.64,0.039,6.7
+temporally_inconsistent,10,90,0.47,0.016,0.48,-0.01,0.6
+temporally_inconsistent,90,10,0.779,0.004,0.71,0.069,19.3
+temporally_inconsistent,90,90,0.947,0.008,0.49,0.457,58.8
+inconsistent_gw_mw,10,10,0.312,0.02,0.3,0.012,0.6
+inconsistent_gw_mw,10,90,0.543,0.023,0.42,0.123,5.3
+inconsistent_gw_mw,90,10,0.341,0.013,0.31,0.031,2.4
+inconsistent_gw_mw,90,90,0.816,0.013,0.77,0.046,3.6
+temporally_consistent,10,10,0.473,0.004,0.47,0.003,0.6
+temporally_consistent,10,90,0.378,0.032,0.39,-0.012,0.4
+temporally_consistent,90,10,0.528,0.005,0.53,-0.002,0.4
+temporally_consistent,90,90,0.833,0.003,0.8,0.033,12.2

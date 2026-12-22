@@ -1,0 +1,7 @@
+model,metric,aut_pnt,aut_cml,last_pnt,last_cml
+drebin,f1,0.4962,0.596,0.0845,0.4747
+drebin,recall,0.3883,0.48,0.0526,0.3594
+drebin,precision,0.7459,0.8043,0.2143,0.6989
+deepdrebin,f1,0.4922,0.5878,0.0556,0.4732
+deepdrebin,recall,0.378,0.4629,0.0351,0.3501
+deepdrebin,precision,0.7706,0.8261,0.1333,0.7298

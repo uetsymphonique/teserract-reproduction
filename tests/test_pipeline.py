@@ -1,0 +1,814 @@
+"""Kiểm thử nhanh, không đụng tới tập dữ liệu lớn.
+
+Chạy: pytest -q
+"""
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+
+from p2 import config, experiment, features, models, reference
+
+
+# --- AUT ------------------------------------------------------------------
+def test_aut_matches_hypercube_implementation():
+    """AUT đã vá của tesseract phải trùng bản dùng np.trapezoid của hypercube."""
+    from datetime import date
+
+    from hypercube.temporal_luck.aut import aut as h_aut
+    from tesseract import metrics as tm
+
+    series = [0.92, 0.81, 0.74, 0.70, 0.65, 0.61]
+    byd = {date(2021, i + 1, 1): {"f1": v} for i, v in enumerate(series)}
+    assert tm.aut(series) == pytest.approx(h_aut(byd, "f1"), abs=1e-12)
+
+
+def test_aut_single_period_is_zero():
+    from tesseract import metrics as tm
+    assert tm.aut([0.9]) == 0
+
+
+# --- chọn đặc trưng -------------------------------------------------------
+def test_top_k_indices_picks_largest_weights():
+    class FakeClf:
+        coef_ = np.array([[0.1, -5.0, 0.3, 4.0, -0.2]])
+
+    idx = sorted(features.top_k_indices(FakeClf(), 2))
+    assert idx == [1, 3]
+
+
+def test_top_k_larger_than_space_returns_all():
+    class FakeClf:
+        coef_ = np.array([[1.0, 2.0]])
+
+    assert sorted(features.top_k_indices(FakeClf(), 10)) == [0, 1]
+
+
+# --- mô hình --------------------------------------------------------------
+def test_drebin_uses_paper_hyperparameters():
+    clf = models.drebin_svm()
+    assert clf.C == 1.0 and clf.max_iter == 5000 and clf.dual == "auto"
+
+
+def test_build_rejects_unknown_model():
+    with pytest.raises(ValueError, match="model không rõ"):
+        models.build("nope")
+
+
+# --- bộ chạy, trên dữ liệu mock ------------------------------------------
+@pytest.fixture(scope="module")
+def mock_dataset():
+    from types import SimpleNamespace
+
+    from tesseract import mock
+
+    X, y, t = mock.generate_binary_test_data(6000, "2014", "2016",
+                                             random_state=0)
+    return SimpleNamespace(X=X, y=y, t=t)
+
+
+def test_run_end_to_end_and_roundtrip(mock_dataset, tmp_path):
+    cfg = experiment.RunConfig(name="unit-test", model="drebin",
+                               train_months=12, test_months=1)
+    res = experiment.run(mock_dataset, cfg, save=False)
+
+    assert res.n_test_periods > 0
+    assert 0.0 <= res.aut("f1") <= 1.0
+    assert len(res.metrics["f1"]) == res.n_test_periods
+
+    p = res.save(tmp_path / "r.json")
+    again = experiment.Results.load(p)
+    assert again.aut("f1") == pytest.approx(res.aut("f1"))
+    assert again.run.model == "drebin"
+
+
+def test_aut_windows_rejects_indivisible_tau(mock_dataset):
+    cfg = experiment.RunConfig(name="unit-test-2", model="drebin",
+                               train_months=12, test_months=1)
+    res = experiment.run(mock_dataset, cfg, save=False)
+    with pytest.raises(ValueError, match="không chia hết"):
+        res.aut_windows("f1", tau=res.n_test_periods + 1)
+
+
+# --- cấu hình -------------------------------------------------------------
+def test_paper_table2_shapes_are_consistent():
+    """Mỗi dòng τ phải có đúng 48/τ giá trị."""
+    for tau, models_ in reference.PAPER_TABLE2.items():
+        for name, vals in models_.items():
+            assert len(vals) == 48 // tau, f"τ={tau} {name}"
+
+
+def test_data_directories_exist():
+    assert config.ANDROID_DIR.is_dir()
+    assert (config.EMBER_DIR / "2017v2").is_dir()
+
+
+# --- hồi quy: nổ bộ nhớ khi nạp tên đặc trưng ----------------------------
+def test_read_feature_names_uses_object_dtype(tmp_path):
+    """Nếu để numpy tự suy dtype, một tên dài sẽ đệm MỌI tên lên cùng độ rộng.
+
+    Thực tế: 2.657.297 tên × 12.036 ký tự × 4 byte = 119 GB. Đã đo 120 GB RSS.
+    """
+    import gzip
+    import json
+
+    from p2.datasets.android import _read_feature_names
+
+    p = tmp_path / "features.json.gz"
+    with gzip.open(p, "wt", encoding="utf-8") as f:
+        json.dump(["short", "x" * 5000], f)
+
+    names = _read_feature_names(p)
+    assert names.dtype == object, "dtype rộng cố định sẽ làm nổ bộ nhớ"
+    assert names.nbytes < 1000, f"cấp phát quá lớn: {names.nbytes} byte"
+    assert list(names) == ["short", "x" * 5000]
+
+
+def test_dataset_does_not_load_names_eagerly(tmp_path):
+    """Dataset nạp từ cache phải chưa đụng tới tên đặc trưng."""
+    import numpy as np
+    import scipy.sparse as sp
+
+    from p2.datasets.android import Dataset
+
+    ds = Dataset(X=sp.csr_matrix((2, 3), dtype=np.float32),
+                 y=np.array([0, 1], dtype=np.int8),
+                 t=np.empty(2, dtype=object),
+                 _names_path=tmp_path / "khong-ton-tai.json.gz")
+    assert ds._names is None
+    with pytest.raises(FileNotFoundError):
+        _ = ds.feature_names          # chỉ lúc này mới chạm đĩa
+
+
+# --- parse JSON theo luồng -----------------------------------------------
+def _write(tmp_path, text):
+    p = tmp_path / "a.json"
+    p.write_text(text, encoding="utf-8")
+    return p
+
+
+def test_iter_json_array_basic(tmp_path):
+    from p2.datasets.android import iter_json_array
+    p = _write(tmp_path, '[{"a":1},{"b":2,"c":3}]')
+    assert list(iter_json_array(p)) == [{"a": 1}, {"b": 2, "c": 3}]
+
+
+def test_iter_json_array_empty(tmp_path):
+    from p2.datasets.android import iter_json_array
+    assert list(iter_json_array(_write(tmp_path, "[]"))) == []
+
+
+@pytest.mark.parametrize("chunk", [1, 2, 3, 7, 16, 64])
+def test_iter_json_array_any_chunk_size(tmp_path, chunk):
+    """Kết quả phải độc lập với chỗ buffer bị cắt — kể cả giữa một chuỗi."""
+    from p2.datasets.android import iter_json_array
+    records = [{"urls::http://x/%d" % i: 1, "perm::P%d" % i: 1}
+               for i in range(25)]
+    p = _write(tmp_path, json.dumps(records, indent=1))
+    assert list(iter_json_array(p, chunk_size=chunk)) == records
+
+
+def test_iter_json_array_handles_pretty_printing_and_unicode(tmp_path):
+    from p2.datasets.android import iter_json_array
+    recs = [{"tên::日本語 🙂": 1}, {"x": 2}]
+    p = _write(tmp_path, json.dumps(recs, indent=4, ensure_ascii=False))
+    assert list(iter_json_array(p, chunk_size=5)) == recs
+
+
+def test_iter_json_array_rejects_truncated_file(tmp_path):
+    from p2.datasets.android import iter_json_array
+    p = _write(tmp_path, '[{"a":1},{"b":')
+    with pytest.raises(ValueError):
+        list(iter_json_array(p, chunk_size=4))
+
+
+def test_iter_json_array_rejects_non_array(tmp_path):
+    from p2.datasets.android import iter_json_array
+    with pytest.raises(ValueError, match="không tìm thấy mảng JSON"):
+        list(iter_json_array(_write(tmp_path, '{"a":1}')))
+
+
+def test_stream_vectorize_matches_dictvectorizer(tmp_path):
+    """Bất biến then chốt: phải trùng khít DictVectorizer(sort=True)."""
+    import numpy as np
+    from sklearn.feature_extraction import DictVectorizer
+
+    from p2.datasets.android import _stream_vectorize
+
+    records = [{"zebra": 1, "alpha": 1},
+               {"alpha": 1, "mike": 1, "zebra": 1},
+               {"beta": 1},
+               {}]
+    p = _write(tmp_path, json.dumps(records))
+
+    X, names = _stream_vectorize(p)
+    ref = DictVectorizer(dtype=np.float32)
+    X_ref = ref.fit_transform(records).tocsr()
+
+    assert list(names) == list(ref.get_feature_names_out())
+    assert X.shape == X_ref.shape
+    assert (X != X_ref).nnz == 0
+    assert names.dtype == object
+
+
+def test_write_cache_overwrites_existing(tmp_path):
+    """Hồi quy: Path.rename không ghi đè thư mục không rỗng (OSError 39).
+
+    Đây là lý do --rebuild-cache từng hỏng khi cache đã tồn tại.
+    """
+    import numpy as np
+    import scipy.sparse as sp
+
+    from p2.datasets.android import Dataset, _read_cache, _write_cache
+
+    def make(flag):
+        return Dataset(
+            X=sp.csr_matrix(np.array([[flag, 0.0]], dtype=np.float32)),
+            y=np.array([flag], dtype=np.int8),
+            t=np.asarray([__import__("datetime").datetime(2014, 1, 1)],
+                         dtype=object),
+            _names=np.asarray(["a", "b"], dtype=object))
+
+    cache = tmp_path / "c"
+    _write_cache(make(0), cache)
+    _write_cache(make(1), cache)          # trước đây ném OSError ở đây
+
+    again = _read_cache(cache)
+    assert again.y.tolist() == [1], "cache cũ không bị thay thế"
+    assert not (tmp_path / "c.tmp").exists()
+    assert not (tmp_path / "c.old").exists()
+
+
+def test_to_mw_rate_is_deterministic():
+    """Hồi quy: downsample_to_rate dùng random.sample của Python, không phải
+    numpy. Gieo thiếu RNG nào cũng làm kết quả hết tái lập."""
+    import numpy as np
+    import scipy.sparse as sp
+
+    from p2 import sampling
+
+    rng = np.random.default_rng(0)
+    y = (rng.random(4000) < 0.5).astype(np.int8)
+    X = sp.csr_matrix(rng.random((4000, 3)).astype(np.float32))
+    t = np.empty(4000, dtype=object)
+
+    runs = [sampling.to_mw_rate(X, y, t, 0.1)[1] for _ in range(3)]
+    assert all(np.array_equal(runs[0], r) for r in runs[1:])
+
+    other = sampling.to_mw_rate(X, y, t, 0.1, seed=99)[1]
+    assert len(other) == len(runs[0])        # cùng cỡ…
+
+
+# --- Thuật toán 1 (p2.tuning) ---------------------------------------------
+def _toy_training_year(n_per_month=240, mw_rate=0.10, seed=0):
+    """12 tháng dữ liệu giả, tín hiệu tách được, đủ để chạy Thuật toán 1."""
+    import scipy.sparse as sp
+    from datetime import datetime
+    rng = np.random.default_rng(seed)
+    Xs, ys, ts = [], [], []
+    for month in range(1, 13):
+        n_mw = int(round(n_per_month * mw_rate))
+        y = np.r_[np.ones(n_mw, int), np.zeros(n_per_month - n_mw, int)]
+        # 20 đặc trưng; malware bật các cột đầu nhiều hơn goodware
+        base = rng.random((n_per_month, 20)) < 0.08
+        base[y == 1, :4] |= rng.random((n_mw, 4)) < 0.75
+        Xs.append(sp.csr_matrix(base.astype(np.float32)))
+        ys.append(y)
+        ts.append([datetime(2014, month, 15)] * n_per_month)
+    t = np.empty(sum(len(x) for x in ts), dtype=object)   # như android.load()
+    t[:] = [d for chunk in ts for d in chunk]
+    return sp.vstack(Xs).tocsr(), np.concatenate(ys), t
+
+
+def test_pick_phi_initialises_at_sigma_and_only_improves():
+    """Dòng 5 và 11 của Thuật toán 1: khởi tạo ở σ̂, chỉ thay khi TỐT HƠN."""
+    from p2 import tuning
+
+    def pt(phi, aut_f1, err_f1, baseline=False):
+        return tuning.GridPoint(
+            phi=phi, phi_actual=phi, n_train=100, n_mw=10, n_gw=90,
+            aut={"f1": aut_f1, "precision": 0.0, "recall": 0.0},
+            error={"f1": err_f1, "precision": 0.0, "recall": 0.0},
+            is_baseline=baseline)
+
+    # không điểm nào tốt hơn baseline -> giữ nguyên σ̂
+    pts = [pt(0.10, 0.60, 0.05, baseline=True), pt(0.5, 0.55, 0.01)]
+    assert tuning.pick_phi(pts, "f1")[0] == 0.10
+
+    # tốt hơn nhưng vi phạm E_max -> vẫn giữ σ̂
+    pts = [pt(0.10, 0.60, 0.05, baseline=True), pt(0.5, 0.90, 0.99)]
+    assert tuning.pick_phi(pts, "f1")[0] == 0.10
+
+    # tốt hơn và hợp lệ -> thay
+    pts = [pt(0.10, 0.60, 0.05, baseline=True), pt(0.5, 0.70, 0.02)]
+    phi, aut, err = tuning.pick_phi(pts, "f1")
+    assert (phi, aut, err) == (0.5, 0.70, 0.02)
+
+
+def test_emax_matches_paper():
+    """P2 §4.4: E_max = 5% cho Recall, 10% cho F1, 15% cho Precision."""
+    from p2 import tuning
+    assert tuning.EMAX == {"f1": 0.10, "precision": 0.15, "recall": 0.05}
+
+
+def test_search_phi_grid_reaches_above_half():
+    """Hồi quy: lưới phải chạy tới gần 1.0, không dừng ở 0.6 như mã phát hành.
+
+    Bảng 3 của P2 báo cáo φ*_Rec = 0.95; với end_tr_rate=0.6 mặc định của
+    `spatial.search_optimal_train_ratio` thì giá trị đó nằm ngoài lưới.
+    """
+    from p2 import tuning
+    X, y, t = _toy_training_year()
+    pts = tuning.search_phi(X, y, t, model="drebin", top_k=None, mu=0.25,
+                            proper_train_size=8, validation_size=1)
+    phis = [p.phi for p in pts if not p.is_baseline]
+    assert max(phis) >= 0.75
+    assert sum(p.is_baseline for p in pts) == 1
+
+
+def test_search_phi_is_deterministic_and_hits_target_rates():
+    from p2 import tuning
+    X, y, t = _toy_training_year()
+    kw = dict(model="drebin", top_k=None, mu=0.25, proper_train_size=8,
+              validation_size=1)
+    a = tuning.search_phi(X, y, t, **kw)
+    b = tuning.search_phi(X, y, t, **kw)
+    assert [p.row() for p in a] == [p.row() for p in b]
+    for p in a:
+        if not p.is_baseline:
+            assert p.phi_actual == pytest.approx(p.phi, abs=0.02)
+            # dòng 7 chỉ hạ mẫu goodware: số malware phải giữ nguyên
+            assert p.n_mw == a[0].n_mw
+
+
+def test_run_config_train_mw_rate_defaults_to_none():
+    """Thêm trường mới không được làm hỏng các RunConfig đã lưu."""
+    cfg = experiment.RunConfig(name="x", model="drebin")
+    assert cfg.train_mw_rate is None and cfg.seed == config.SEED
+
+
+# --- ước lượng tích luỹ (Hình 13) -----------------------------------------
+def test_cumulative_first_period_equals_point_estimate():
+    """Kỳ đầu tiên: khoảng tích luỹ [W, W+∆) trùng khoảng điểm, phải bằng nhau."""
+    from p2 import reporting
+    m = {"tp_cumu": [8, 15], "fp_cumu": [2, 5],
+         "tn_cumu": [85, 170], "fn_cumu": [5, 10]}
+    assert reporting.cumulative(m, "precision")[0] == pytest.approx(8 / 10)
+    assert reporting.cumulative(m, "recall")[0] == pytest.approx(8 / 13)
+
+
+def test_cumulative_goodware_swaps_the_classes():
+    from p2 import reporting
+    m = {"tp_cumu": [8], "fp_cumu": [2], "tn_cumu": [85], "fn_cumu": [5]}
+    # với lớp gw: tp<->tn, fp<->fn  =>  precision_n = tn/(tn+fn) = 85/90
+    assert reporting.cumulative(m, "precision_n")[0] == pytest.approx(85 / 90)
+    assert reporting.cumulative(m, "recall_n")[0] == pytest.approx(85 / 87)
+
+
+def test_cumulative_rejects_unknown_metric():
+    from p2 import reporting
+    with pytest.raises(ValueError):
+        reporting.cumulative({"tp_cumu": [1], "fp_cumu": [1],
+                              "tn_cumu": [1], "fn_cumu": [1]}, "accuracy")
+
+
+# --- ICE / từ chối bảo giác (Hình 12) -------------------------------------
+def test_svm_ncm_matches_vendored_implementation():
+    """Bản vector hoá phải cho ĐÚNG giá trị như vòng lặp gốc, từng phần tử."""
+    from tesseract import transcendent as tr
+
+    from p2 import conformal
+
+    rng = np.random.default_rng(0)
+    dec = rng.normal(size=200)
+    y = rng.integers(0, 2, size=200)
+
+    # decision_function giả: tra cứu theo chỉ số được gói trong "x"
+    mine = conformal.svm_ncm(dec, y)
+    theirs = np.array([tr.get_single_svm_ncm(lambda i: dec[int(i)], i, yi)
+                       for i, yi in enumerate(y)])
+    assert np.array_equal(mine, theirs)
+
+
+def test_cred_p_values_match_vendored_implementation():
+    from tesseract import transcendent as tr
+
+    from p2 import conformal
+
+    rng = np.random.default_rng(1)
+    cal_ncms = rng.normal(size=300)
+    cal_y = rng.integers(0, 2, size=300)
+    if len(set(cal_y.tolist())) != 2:                 # an toàn
+        cal_y[0], cal_y[1] = 0, 1
+    test_ncms = rng.normal(size=50)
+    test_y = rng.integers(0, 2, size=50)
+
+    mine = conformal.cred_p_values(cal_ncms, cal_y, test_ncms, test_y)
+    theirs = np.array([
+        tr.compute_single_cred_p_value(cal_ncms, cal_y, n, yy)
+        for n, yy in zip(test_ncms, test_y)])
+    assert np.allclose(mine, theirs, atol=0, rtol=0)   # phải khớp tuyệt đối
+
+
+def test_cred_p_value_uses_greater_or_equal_not_strictly_greater():
+    """Bản gốc dùng `>=`: điểm test trùng NCM với điểm hiệu chuẩn vẫn được tính."""
+    from p2 import conformal
+    cal_ncms = np.array([1.0, 2.0, 3.0, 9.0])
+    cal_y = np.array([1, 1, 1, 0])
+    p = conformal.cred_p_values(cal_ncms, cal_y, np.array([2.0]), np.array([1]))
+    assert p[0] == pytest.approx(2 / 3)       # {2.0, 3.0} >= 2.0, trên 3 mẫu mw
+
+
+def test_quantile_threshold_rejects_the_requested_share():
+    from p2 import conformal
+    rng = np.random.default_rng(2)
+    cal_p = rng.random(2000)
+    cal_y = rng.integers(0, 2, size=2000)
+    thr = conformal.quantile_thresholds(cal_p, cal_y, 0.20)
+    kept = conformal.keep_mask(cal_p, cal_y, thr)
+    assert kept.mean() == pytest.approx(0.80, abs=0.02)
+
+    # reject_rate = 0 thì không được loại ai
+    thr0 = conformal.quantile_thresholds(cal_p, cal_y, 0.0)
+    assert conformal.keep_mask(cal_p, cal_y, thr0).all()
+
+
+def test_keep_mask_picks_threshold_by_predicted_class():
+    from p2 import conformal
+    thr = {"mw": 0.5, "gw": 0.1}
+    p = np.array([0.4, 0.4])
+    labels = np.array([1, 0])                  # cùng p, khác lớp dự đoán
+    assert conformal.keep_mask(p, labels, thr).tolist() == [False, True]
+
+
+# --- exp10: hai trục thời gian -------------------------------------------
+def _exp10():
+    """Nạp script exp10 như một module (nó nằm trong experiments/, không phải gói)."""
+    import importlib.util
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[1] / "experiments" / "exp10_timestamp_axis.py"
+    spec = importlib.util.spec_from_file_location("exp10", p)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_parse_vt_handles_both_schema_halves():
+    """`vt_scan_date` là int epoch ở nửa 2019 và chuỗi ISO ở nửa mới. Một
+    phân tích chỉ xử lý được một dạng sẽ lặng lẽ bỏ qua nửa tập dữ liệu —
+    đúng điều đã xảy ra với các số về độ trễ gán nhãn ghi trong §5.5."""
+    from datetime import datetime
+    ex = _exp10()
+    assert ex._parse_vt(1466004404) == datetime(2016, 6, 15, 15, 26, 44)
+    assert ex._parse_vt("2018-08-27 09:08:35") == datetime(2018, 8, 27, 9, 8, 35)
+    assert ex._parse_vt("2018-08-27T09:08:35") == datetime(2018, 8, 27, 9, 8, 35)
+
+
+def test_stratified_control_matches_target_size_and_rate():
+    """Nhánh đối chứng phải khớp CẢ cỡ lẫn tỉ lệ malware của cửa sổ train
+    trên trục vts, và không được đụng tới một mẫu test nào."""
+    import numpy as np
+    import scipy.sparse as sp
+    from datetime import datetime
+    from p2.datasets.android import Dataset
+    ex = _exp10()
+
+    rng = np.random.default_rng(0)
+    n = 4000
+    # dex: 24 tháng từ 2014-01; vts: cùng mẫu nhưng trễ 0–11 tháng
+    months = rng.integers(0, 24, n)
+    t_dex = np.empty(n, dtype=object)
+    t_vts = np.empty(n, dtype=object)
+    for i, m in enumerate(months):
+        t_dex[i] = datetime(2014 + m // 12, m % 12 + 1, 15)
+        k = m + int(rng.integers(0, 12))
+        t_vts[i] = datetime(2014 + k // 12, k % 12 + 1, 15)
+    y = (rng.random(n) < 0.2).astype(np.int8)
+    ds = Dataset(X=sp.csr_matrix(rng.random((n, 5)) < 0.3, dtype=np.float32),
+                 y=y, t=t_dex, name="mock")
+
+    sub = ex._stratified_control(ds, t_dex, t_vts, seed=0)
+
+    ym = lambda d: d.year * 12 + d.month
+    cut_dex = ym(min(t_dex)) + 12
+    cut_vts = ym(min(t_vts)) + 12
+    tgt = np.array([ym(d) < cut_vts for d in t_vts])
+
+    in_tr = np.array([ym(d) < cut_dex for d in sub.t])
+    assert in_tr.sum() == tgt.sum()
+    assert sub.y[in_tr].sum() == y[tgt].sum()
+    # mọi mẫu ngoài cửa sổ train của trục dex phải còn nguyên
+    n_test_goc = int((~np.array([ym(d) < cut_dex for d in t_dex])).sum())
+    assert int((~in_tr).sum()) == n_test_goc
+
+
+def test_stratified_control_is_deterministic():
+    """Cùng seed phải cho cùng tập con, nếu không nhánh đối chứng vô nghĩa."""
+    import numpy as np
+    import scipy.sparse as sp
+    from datetime import datetime
+    from p2.datasets.android import Dataset
+    ex = _exp10()
+
+    n = 1500
+    rng = np.random.default_rng(1)
+    months = rng.integers(0, 24, n)
+    t_dex = np.empty(n, dtype=object); t_vts = np.empty(n, dtype=object)
+    for i, m in enumerate(months):
+        t_dex[i] = datetime(2014 + m // 12, m % 12 + 1, 10)
+        k = m + 6
+        t_vts[i] = datetime(2014 + k // 12, k % 12 + 1, 10)
+    y = (rng.random(n) < 0.25).astype(np.int8)
+    ds = Dataset(X=sp.csr_matrix(np.ones((n, 3)), dtype=np.float32), y=y,
+                 t=t_dex, name="mock")
+
+    a = ex._stratified_control(ds, t_dex, t_vts, seed=7)
+    b = ex._stratified_control(ds, t_dex, t_vts, seed=7)
+    assert a.y.tolist() == b.y.tolist()
+    assert [str(x) for x in a.t] == [str(x) for x in b.t]
+
+
+# --- batch dự đoán theo ngân sách bộ nhớ (chặn cho Hình 2c) ---------------
+def test_predict_batch_size_keeps_4096_for_topk_runs():
+    """Mọi thực nghiệm top-k đã chạy phải giữ nguyên batch 4096, nếu không
+    kết quả cũ không còn tái lập được."""
+    from p2.models import DeepDrebin
+    m = DeepDrebin()
+    assert m._predict_batch_size(10_000) == 4096
+    assert m._predict_batch_size(1_000) == 4096
+
+
+def test_predict_batch_size_shrinks_for_full_feature_space():
+    """Hình 2c: 2.657.297 đặc trưng. 4096 hàng ở đó là 43,5 GB một lượt."""
+    from p2.models import DeepDrebin
+    m = DeepDrebin()
+    n = 2_657_297
+    bs = m._predict_batch_size(n)
+    assert 8 <= bs < 4096
+    assert bs * n * 4 <= DeepDrebin.PREDICT_BUDGET_BYTES
+
+
+def test_predict_batch_size_never_zero():
+    """Số đặc trưng lớn đến mấy cũng phải còn chạy được, dù chậm."""
+    from p2.models import DeepDrebin
+    assert DeepDrebin()._predict_batch_size(10**9) >= 8
+
+
+def test_logits_are_batch_size_invariant():
+    """Dense + Dropout(training=False) độc lập theo hàng, nên đổi cỡ batch
+    không được đổi dự đoán — điều kiện để bản vá trên là vô hại."""
+    import numpy as np
+    import scipy.sparse as sp
+    from p2.models import DeepDrebin
+
+    rng = np.random.default_rng(0)
+    X = sp.csr_matrix((rng.random((200, 40)) < 0.2).astype(np.float32))
+    y = (rng.random(200) < 0.3).astype(np.int32)
+    m = DeepDrebin(epochs=1, hidden_units=(8,), seed=0).fit(X, y)
+
+    a = m._logits(X)
+    m.PREDICT_BUDGET_BYTES = 40 * 4 * 10       # ép batch còn 10 hàng
+    assert m._predict_batch_size(40) == 10      # 10 > sàn 8, nên không bị kẹp
+    b = m._logits(X)
+    np.testing.assert_allclose(a, b, rtol=1e-5, atol=1e-6)
+
+
+# ======================================================================
+#  Refactor 22/12: giao diện tập dữ liệu dùng chung + kiểm độ phủ sổ cái
+# ======================================================================
+
+def test_both_datasets_satisfy_the_protocol():
+    """`Dataset` và `EmberData` phải cùng thoả một hợp đồng.
+
+    Trước refactor chúng là hai lớp rời, `experiment.run` nhận cả hai chỉ nhờ
+    duck typing. Test này biến hợp đồng ngầm thành hợp đồng kiểm được.
+    """
+    import numpy as np
+    import scipy.sparse as sp
+    from p2.datasets import base, android, ember
+
+    ds = android.Dataset(X=sp.csr_matrix(np.eye(4)),
+                         y=np.array([0, 1, 0, 1], np.int8),
+                         t=np.arange(4), name="toy")
+    em = ember.EmberData(X=np.eye(3, 2), y=np.array([0, 1, 0], np.int8),
+                         t=np.arange(3), release="2017v2")
+    assert isinstance(ds, base.TimeAwareDataset)
+    assert isinstance(em, base.TimeAwareDataset)
+    assert em.name == "ember-2017v2"
+
+
+def test_subset_keeps_feature_names_and_type():
+    """Cắt theo HÀNG không được đánh rơi tên đặc trưng (chúng theo CỘT)."""
+    import numpy as np
+    import scipy.sparse as sp
+    from p2.datasets import base, android
+
+    names = np.array(["a", "b", "c"], dtype=object)
+    ds = android.Dataset(X=sp.csr_matrix(np.eye(3)),
+                         y=np.array([0, 1, 1], np.int8),
+                         t=np.arange(3), name="toy", _names=names)
+    sub = base.subset(ds, np.array([True, False, True]), suffix="half")
+    assert type(sub) is android.Dataset
+    assert len(sub) == 2
+    assert sub.name == "toy/half"
+    assert list(sub.feature_names) == ["a", "b", "c"]
+
+
+def test_with_timestamps_rejects_wrong_length():
+    import numpy as np
+    import pytest
+    import scipy.sparse as sp
+    from p2.datasets import base, android
+
+    ds = android.Dataset(X=sp.csr_matrix(np.eye(3)),
+                         y=np.array([0, 1, 1], np.int8),
+                         t=np.arange(3), name="toy")
+    assert list(base.with_timestamps(ds, np.array([9, 8, 7])).t) == [9, 8, 7]
+    with pytest.raises(ValueError):
+        base.with_timestamps(ds, np.array([1, 2]))
+
+
+def test_subset_works_on_ember_without_name_field():
+    """`EmberData.name` là property, không phải field — không được nổ."""
+    import numpy as np
+    from p2.datasets import base, ember
+
+    em = ember.EmberData(X=np.eye(4, 2), y=np.array([0, 1, 0, 1], np.int8),
+                         t=np.arange(4), release="2018")
+    sub = base.subset(em, np.array([0, 2]), suffix="bo-qua")
+    assert type(sub) is ember.EmberData
+    assert len(sub) == 2 and sub.name == "ember-2018"
+
+
+def test_coverage_check_catches_a_missing_artifact():
+    """Đây là phép kiểm đã bắt được Bảng 4 bị bỏ sót và Hình 9 bị gộp."""
+    import pandas as pd
+    import pytest
+    from p2 import ledger
+
+    full = pd.DataFrame({"artifact": list(ledger.INVENTORY),
+                         "status": ["khop"] * len(ledger.INVENTORY)})
+    ledger.check_coverage(full)                      # đủ -> không nổ
+
+    with pytest.raises(AssertionError, match="Bảng 4"):
+        ledger.check_coverage(full[full.artifact != "Bảng 4"])
+
+    with pytest.raises(AssertionError, match="không nằm trong kiểm kê"):
+        ledger.check_coverage(pd.concat([full, pd.DataFrame(
+            {"artifact": ["Bảng 99"], "status": ["khop"]})]))
+
+
+def test_inventory_matches_paper_structure():
+    """P2 có đúng 13 hình + 4 bảng. Bảng 4 từng bị bỏ sót khỏi con số này."""
+    from p2 import ledger
+
+    figs = [k for k in ledger.INVENTORY if k.startswith("Hình")]
+    tabs = [k for k in ledger.INVENTORY if k.startswith("Bảng")]
+    assert len(figs) == 13, figs
+    assert len(tabs) == 4, tabs
+    assert "Hình 14" in ledger.EXTRA_ARTIFACTS      # của ta, không của P2
+    assert "Hình 14" not in ledger.INVENTORY
+
+
+def test_panel_names_fold_into_parent_artifact():
+    from p2.ledger import _artifact_key
+    assert _artifact_key("Hình 2c") == "Hình 2"
+    assert _artifact_key("Bảng 4") == "Bảng 4"
+
+
+# --- Rào tĩnh: tên chưa định nghĩa ----------------------------------------
+# Lý do tồn tại: bản refactor tách `config` -> `config`/`theme` đã viết nhầm
+# `from p2 import config  # noqa: E402, theme` — `theme` rơi vào phần CHÚ THÍCH
+# chứ không phải danh sách import. `plotting.base_style()` và 6 script hình do
+# đó NameError. Cả 53 test lẫn phép so md5 sổ cái đều không thấy, vì không test
+# nào gọi hàm vẽ và sổ cái chỉ đọc JSON/CSV đã nằm sẵn trên đĩa.
+# Lỗi kiểu này là lỗi TĨNH; bắt nó bằng công cụ tĩnh, đừng bắt bằng mắt.
+def test_no_undefined_names_in_source():
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    out = subprocess.run(
+        [sys.executable, "-m", "pyflakes", "src/p2", "experiments", "tests"],
+        cwd=root, capture_output=True, text=True).stdout
+
+    bad = [ln for ln in out.splitlines() if "undefined name" in ln]
+    assert not bad, "tên chưa định nghĩa:\n" + "\n".join(bad)
+
+
+def test_plotting_entry_points_actually_run():
+    """`base_style`/`save` phải CHẠY được, không chỉ import được."""
+    import matplotlib.pyplot as plt
+
+    from p2 import config, plotting
+
+    plotting.base_style()
+    out = plotting.save(plt.figure(), "_pytest_smoke")
+    try:
+        assert out.exists() and out.parent == config.RESULTS_DIR
+    finally:
+        out.unlink(missing_ok=True)
+
+
+# --- io.write_csv: gộp thay vì xoá trắng ----------------------------------
+def _grid(seed, phi, v):
+    import pandas as pd
+    return pd.DataFrame({"seed": [seed], "phi": [phi], "v": [v]})
+
+
+def test_write_csv_keeps_rows_the_new_frame_does_not_cover(tmp_path):
+    """Chạy lại 1 seed KHÔNG được xoá kết quả của các seed khác.
+
+    Đây là lỗi đã thật sự xảy ra: `exp05 --seeds 0 1 2` sinh 60 dòng, rồi một
+    lần chạy mặc định (seed 0) xoá còn 20.
+    """
+    import pandas as pd
+
+    from p2 import io
+
+    out = tmp_path / "grid.csv"
+    io.write_csv(pd.concat([_grid(s, 0.3, s) for s in (0, 1, 2)]), out,
+                 keys=["seed", "phi"])
+    io.write_csv(_grid(0, 0.3, 99), out, keys=["seed", "phi"])
+
+    got = pd.read_csv(out).sort_values("seed")
+    assert list(got.seed) == [0, 1, 2]
+    assert list(got.v) == [99, 1, 2]        # seed 0 bị thay, 1 và 2 còn nguyên
+
+
+def test_write_csv_matches_float_keys_exactly(tmp_path):
+    """Khoá gộp là số thực; đọc lại phải round-trip, nếu không sẽ sinh dòng trùng."""
+    import pandas as pd
+
+    from p2 import io
+
+    sigma = 0.10222747059368344          # σ̂ thật của lát 2014
+    out = tmp_path / "g.csv"
+    io.write_csv(_grid(0, sigma, 1), out, keys=["seed", "phi"])
+    io.write_csv(_grid(0, sigma, 2), out, keys=["seed", "phi"])
+
+    got = pd.read_csv(out, float_precision="round_trip")
+    assert len(got) == 1, "khoá float không khớp -> dòng trùng"
+    assert got.phi[0] == sigma
+    assert got.v[0] == 2
+
+
+def test_write_csv_refuses_a_key_that_is_not_there(tmp_path):
+    import pandas as pd
+
+    from p2 import io
+
+    out = tmp_path / "g.csv"
+    io.write_csv(_grid(0, 0.3, 1), out, keys=["seed", "phi"])
+    with pytest.raises(ValueError, match="thiếu cột khoá"):
+        io.write_csv(pd.DataFrame({"seed": [1], "v": [2]}), out,
+                     keys=["seed", "phi"])
+
+
+def test_write_csv_without_keys_still_overwrites(tmp_path):
+    """Không có khoá = người gọi khẳng định đây là toàn bộ bảng."""
+    import pandas as pd
+
+    from p2 import io
+
+    out = tmp_path / "g.csv"
+    io.write_csv(_grid(0, 0.3, 1), out)
+    io.write_csv(_grid(1, 0.4, 2), out)
+    assert len(pd.read_csv(out)) == 1
+
+
+# --- cli / plotting helper ------------------------------------------------
+def test_standard_parser_only_adds_what_was_asked_for():
+    from p2 import cli
+
+    bare = cli.standard_parser("x")
+    assert bare.parse_args([])._get_kwargs() == []
+
+    full = cli.standard_parser("x", model=True, seed=True, top_k=True,
+                               force=True).parse_args([])
+    assert (full.model, full.force) == ("drebin", False)
+    assert full.seed == config.SEED and full.top_k == config.TOP_K_FEATURES
+
+
+def test_standard_parser_can_restrict_the_model_choices():
+    """exp08 chỉ chạy được Drebin; parser phải từ chối deepdrebin."""
+    from p2 import cli
+
+    ap = cli.standard_parser("x", model=["drebin"])
+    assert ap.parse_args([]).model == "drebin"
+    with pytest.raises(SystemExit):
+        ap.parse_args(["--model", "deepdrebin"])
+
+
+def test_panel_returns_a_flat_list_even_for_one_axis():
+    from p2 import plotting
+
+    fig, axes = plotting.panel(1)
+    assert isinstance(axes, list) and len(axes) == 1
+    fig, axes = plotting.panel(3)
+    assert len(axes) == 3
+    import matplotlib.pyplot as plt
+    plt.close("all")
