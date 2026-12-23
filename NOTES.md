@@ -1675,3 +1675,46 @@ chữa lành phần đã mất.
 
 Còn nợ: **đóng dấu hash phiên bản mã** vào từng file kết quả — mảnh còn thiếu
 của Lỗi 3.
+
+## Đóng dấu phiên bản mã vào file kết quả (2026-12-23)
+
+Nửa còn thiếu của Lỗi 3. Trường `environment` trả lời *chạy trên máy nào*;
+trường `code` mới trả lời *chạy bằng mã nào*.
+
+```json
+"code": {"hash": "5bdbe2376d5b45cf", "git_commit": "595bf6cccaf3", "dirty": "false"}
+```
+
+### Băm file, không tin commit
+
+`hash` là SHA-256 của **mọi `.py`** dưới `src/` và `experiments/`, cả đường
+dẫn lẫn nội dung (nên đổi tên module cũng tính là đổi mã). Không dùng mã
+commit làm gốc, vì commit **không nói gì về sửa đổi chưa commit** — và dự án
+này đã chạy thực nghiệm trên cây làm việc đi trước HEAD rồi.
+
+`dirty` là trường quan trọng nhất. Một mã commit gắn lên run chạy trên cây đã
+sửa là **lời hứa giả**: không ai checkout lại được đúng mã đó. Nên nó được
+ghi thẳng ra, và `survey()` **không bao giờ** xếp run `dirty` vào nhóm
+"current" dù hash có trùng.
+
+### `tests/` và `NOTES.md` cố tình nằm ngoài
+
+Nếu sửa một đoạn văn mà mọi kết quả hoá "cũ" thì cờ staleness thành thứ không
+ai đọc, và con dấu thành vô dụng. Có test giữ điều này.
+
+### Phải có người đọc, nếu không chỉ là trang trí
+
+`report/provenance.py` → `survey()` chia `results/runs/` làm ba nhóm:
+*current* / *from other code* / *unstamped*. `make_ledger.py` in một dòng.
+Hiện tại:
+
+```
+Code provenance (5bdbe2376d5b45cf): 0 current, 0 from other code, 44 unstamped, of 44 runs
+```
+
+Trung thực: **44/44 chưa đóng dấu**. Con dấu chặn Lỗi 3 từ đây về sau, không
+hồi tố. Nhóm *stale* không có nghĩa là *sai* — phần lớn `results/` là mã cũ
+và tái lập chính xác; nó có nghĩa là **chưa kiểm**, và phân biệt "sai" với
+"chưa kiểm" chính là chủ đề của cả đồ án.
+
+8 test mới. Toàn bộ 167/167 pass, pyflakes sạch.

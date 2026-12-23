@@ -10,10 +10,12 @@ provenance.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import platform
+import subprocess
 import sys
 import time
 from dataclasses import InitVar, asdict, dataclass, field
@@ -86,6 +88,11 @@ class Results:
     duration_s: float
     environment: dict[str, str]
     created: str
+    #: Which code produced these numbers. Defaulted, and deliberately last,
+    #: so that the 70 result files written before the stamp existed still
+    #: load — they simply answer `{}`, which reads as "unknown", not as
+    #: "same code".
+    code: dict[str, str] = field(default_factory=dict)
 
     # -- derived -----------------------------------------------------------
     def aut(self, metric: str = "f1") -> float:
@@ -202,6 +209,71 @@ def _device(model: str | None) -> dict[str, str]:
     return info
 
 
+#: The project root, found by walking up from this file. Used only to locate
+#: the source trees below; everything here degrades to "unknown" if it is
+#: wrong, and nothing raises.
+_PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+#: Source trees whose contents can change a number — our own code and the
+#: borrowed code that runs. NOTES.md, README.md and `tests/` are deliberately
+#: absent: editing a note must not make every stored result look stale, or
+#: the staleness flag stops being read and the stamp is worthless.
+_CODE_ROOTS = ("src", "experiments")
+
+
+def _code_hash() -> str:
+    """A digest of every `.py` that can affect a number.
+
+    Hashing the files rather than trusting the git commit, because the commit
+    says nothing about uncommitted edits — and this project has already run
+    experiments against a working tree that was ahead of HEAD. Paths go into
+    the digest as well as contents, so that renaming a module counts as a
+    change.
+    """
+    h = hashlib.sha256()
+    for root in _CODE_ROOTS:
+        base = _PROJECT_ROOT / root
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*.py")):
+            h.update(str(path.relative_to(_PROJECT_ROOT)).encode())
+            h.update(path.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def _git(*args: str) -> str | None:
+    """Run a read-only git command, or answer None if that is not possible."""
+    try:
+        out = subprocess.run(("git", "-C", str(_PROJECT_ROOT), *args),
+                             capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() if out.returncode == 0 else None
+
+
+def _code_provenance() -> dict[str, str]:
+    """Which code produced this result — the other half of Error 3.
+
+    `results/table1-drebin.csv` was found holding numbers from two different
+    code versions: its static cells predated the fix that seeds both random
+    number generators, its 10-fold cells came after it, and nothing in the
+    file said so. The device fields answer "what machine"; these answer
+    "what code".
+
+    `dirty` is the field that matters most. A commit id on a run made against
+    an edited working tree is a false promise, so it is recorded as such.
+    """
+    info = {"hash": _code_hash()}
+    commit = _git("rev-parse", "--short=12", "HEAD")
+    if commit:
+        info["git_commit"] = commit
+        # Only the source trees count: a run is not made unreproducible by an
+        # unsaved paragraph of NOTES.md.
+        status = _git("status", "--porcelain", "--", *_CODE_ROOTS)
+        info["dirty"] = "true" if status else "false"
+    return info
+
+
 def _environment(model: str | None = None) -> dict[str, str]:
     """Everything about this machine that is allowed to change the numbers.
 
@@ -315,6 +387,7 @@ def run(dataset, cfg: RunConfig, *, save: bool = True,
         train_malware_rate=float(y_train.mean()),
         duration_s=round(time.time() - t0, 1),
         environment=_environment(cfg.model),
+        code=_code_provenance(),
         created=datetime.now().isoformat(timespec="seconds"),
     )
     log.info("done in %.0fs — AUT(F1,%dm) = %.4f",

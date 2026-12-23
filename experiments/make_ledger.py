@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import tesseract_repro
 from tesseract_repro.core import cli, io
-from tesseract_repro.report import ledger
+from tesseract_repro.report import ledger, provenance
 
 
 def main() -> None:
@@ -47,6 +47,16 @@ def main() -> None:
         print("\nStill absent:")
         for _, r in miss.iterrows():
             print(f"  {r.artifact:<10} {r.model:<11} {r.note}")
+
+    # The ledger says how our numbers compare with the paper's. This says
+    # whether those numbers still belong to the code in the working tree —
+    # the question `table1-drebin.csv` answered wrongly for three days.
+    sv = provenance.survey()
+    print()
+    print(sv.summary())
+    if sv.stale:
+        print(f"  from other code: {', '.join(sv.stale[:6])}"
+              f"{' …' if len(sv.stale) > 6 else ''}")
 
     print(f"\n-> {csv}\n-> {md}")
 

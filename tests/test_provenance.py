@@ -184,3 +184,131 @@ def test_models_declares_which_backends_use_tensorflow():
 
     assert models.uses_tensorflow("deepdrebin") is True
     assert models.uses_tensorflow("drebin") is False
+
+
+# --------------------------------------------------------------------------
+# The code stamp — the other half of Error 3
+#
+# WHY. `results/tables/table1-drebin.csv` was caught holding numbers from two
+# code versions at once: its static cells written before the fix that seeds
+# both RNGs, its 10-fold cells after it, and nothing in the file saying so.
+# The device fields answer "what machine"; these answer "what code".
+# --------------------------------------------------------------------------
+def test_the_code_hash_is_stable_between_calls():
+    from tesseract_repro.ml.experiment import _code_hash
+
+    assert _code_hash() == _code_hash()
+
+
+def test_the_code_hash_changes_when_a_source_file_changes(tmp_path):
+    """Hash the files, not the commit.
+
+    A commit id says nothing about uncommitted edits, and this project has
+    already run experiments against a working tree ahead of HEAD.
+    """
+    from tesseract_repro.ml import experiment
+
+    before = experiment._code_hash()
+    scratch = ROOT / "src" / "tesseract_repro" / "_stamp_probe.py"
+    try:
+        scratch.write_text("# written by a test\n", encoding="utf-8")
+        assert experiment._code_hash() != before
+    finally:
+        scratch.unlink(missing_ok=True)
+    assert experiment._code_hash() == before, (
+        "removing the file must restore the hash, or it is not a function "
+        "of the source alone")
+
+
+def test_notes_are_not_part_of_the_code_hash():
+    """Editing prose must not make every stored result look stale.
+
+    A staleness flag that trips on a note is a flag nobody reads.
+    """
+    from tesseract_repro.ml import experiment
+
+    before = experiment._code_hash()
+    notes = ROOT / "NOTES.md"
+    original = notes.read_bytes()
+    try:
+        notes.write_bytes(original + b"\n<!-- written by a test -->\n")
+        assert experiment._code_hash() == before
+    finally:
+        notes.write_bytes(original)
+
+
+def test_code_provenance_reports_dirtiness_rather_than_hiding_it():
+    from tesseract_repro.ml.experiment import _code_provenance
+
+    info = _code_provenance()
+    assert info["hash"]
+    if "git_commit" in info:
+        assert info["dirty"] in {"true", "false"}, (
+            "a commit id on a run made against an edited tree is a false "
+            "promise; it has to be recorded as one")
+
+
+def test_a_result_written_before_the_stamp_existed_still_loads(tmp_path):
+    """70 files predate the field. Adding it must not orphan them."""
+    import json
+
+    from tesseract_repro.ml.experiment import Results
+
+    legacy = {
+        "run": {"name": "legacy-probe", "model": "drebin"},
+        "metrics": {"f1": [0.5]}, "n_train": 1, "n_test_periods": 1,
+        "train_malware_rate": 0.1, "duration_s": 1.0,
+        "environment": {"python": "3.12.16"}, "created": "2026-12-21T00:00:00",
+    }
+    p = tmp_path / "legacy.json"
+    p.write_text(json.dumps(legacy), encoding="utf-8")
+
+    loaded = Results.load(p)
+    assert loaded.code == {}, (
+        'an unstamped file must read as "unknown", never as "same code"')
+
+
+def test_the_survey_separates_current_from_stale_from_unstamped(tmp_path):
+    import json
+
+    from tesseract_repro.ml.experiment import _code_hash
+    from tesseract_repro.report import provenance
+
+    now = _code_hash()
+    (tmp_path / "a.json").write_text(json.dumps(
+        {"code": {"hash": now, "dirty": "false"}}), encoding="utf-8")
+    (tmp_path / "b.json").write_text(json.dumps(
+        {"code": {"hash": "0" * 16, "dirty": "false"}}), encoding="utf-8")
+    (tmp_path / "c.json").write_text(json.dumps({}), encoding="utf-8")
+
+    sv = provenance.survey(tmp_path)
+    assert sv.current == ["a.json"]
+    assert sv.stale == ["b.json"]
+    assert sv.unstamped == ["c.json"]
+    assert sv.total == 3
+
+
+def test_a_run_made_against_an_edited_tree_is_never_called_current(tmp_path):
+    """Matching hashes are not enough if the tree was dirty.
+
+    A dirty run's hash describes code that was never committed anywhere, so
+    nobody else can check it out and re-run it.
+    """
+    import json
+
+    from tesseract_repro.ml.experiment import _code_hash
+    from tesseract_repro.report import provenance
+
+    (tmp_path / "d.json").write_text(json.dumps(
+        {"code": {"hash": _code_hash(), "dirty": "true"}}), encoding="utf-8")
+
+    sv = provenance.survey(tmp_path)
+    assert sv.current == [] and sv.stale == ["d.json"]
+
+
+def test_the_survey_survives_an_unreadable_file(tmp_path):
+    """A file we cannot parse is not a verdict about provenance."""
+    from tesseract_repro.report import provenance
+
+    (tmp_path / "broken.json").write_text("{not json", encoding="utf-8")
+    assert provenance.survey(tmp_path).total == 0
