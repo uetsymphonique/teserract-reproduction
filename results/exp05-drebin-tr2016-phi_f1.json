@@ -9,7 +9,8 @@
     "start_date": "2016-01-01",
     "model_overrides": {},
     "train_mw_rate": 0.05,
-    "seed": 0
+    "seed": 0,
+    "strategy": null
   },
   "metrics": {
     "train_pos": [
@@ -770,7 +771,7 @@
   "n_train": 123150,
   "n_test_periods": 24,
   "train_malware_rate": 0.049995939910678036,
-  "duration_s": 179.7,
+  "duration_s": 70.7,
   "environment": {
     "python": "3.12.16",
     "numpy": "2.0.2",
@@ -778,5 +779,5 @@
     "scikit-learn": "1.6.1",
     "tensorflow": "2.18.0"
   },
-  "created": "2026-12-19T23:38:06"
+  "created": "2026-12-23T14:45:11"
 }
