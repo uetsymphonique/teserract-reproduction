@@ -1,22 +1,26 @@
-"""Chân lý của bài báo — mọi con số P2 **công bố**, tách khỏi `config`.
+"""The paper's ground truth — every number P2 **publishes**, kept out of `config`.
 
-Đây là **dữ liệu**, không phải cấu hình. `config` trả lời "chạy thí nghiệm thế
-nào"; file này trả lời "bài báo nói kết quả phải ra bao nhiêu". Trộn chung thì
-mỗi bảng mới của mỗi bài mới lại đổ vào cùng một file với `SEED` và `DATA_DIR`.
+This is **data**, not configuration. `config` answers "how is the experiment
+run"; this file answers "what does the paper say the result should be". Mixed
+together, every new table of every new paper would pile into the same file as
+`SEED` and `DATA_DIR`.
 
-Ranh giới ấy không phải chuyện thẩm mỹ. Hai bảng ở đây — `PAPER_TABLE1` và
-`PAPER_TABLE4` — phải **render trang PDF thành ảnh** mới đọc được, vì
-`pdftotext` làm mất màu ô và mất bố cục cột. Chúng là kết quả của một bước
-trích xuất thủ công, có thể sai, và cần được soát lại độc lập với mã chạy.
-`PAPER_TABLE4` bị bỏ sót hoàn toàn trong kiểm kê đầu tiên đúng vì nó không có
-chỗ ở riêng để ai đó nhìn vào mà thấy thiếu.
+That boundary is not cosmetic. Two of the tables here — `PAPER_TABLE1` and
+`PAPER_TABLE4` — could only be read by **rendering the PDF page as an image**,
+because `pdftotext` drops cell colour and column layout. They are the output
+of a manual extraction step, they can be wrong, and they need to be reviewed
+independently of the running code. `PAPER_TABLE4` was missed entirely in the
+first artifact inventory precisely because it had no home of its own where
+someone could look and notice it was absent.
 
-Khi thêm P3, tạo `reference_p3.py` cạnh file này — không nối thêm vào đây.
+When P3 is added, create `reference_p3.py` next to this file — do not append
+to this one.
 """
 from __future__ import annotations
 
-# --- Số liệu bài báo công bố, dùng để đối chiếu tự động --------------------
-# Bảng 2: AUT(F1) theo cửa sổ quan sát τ. Mỗi list ứng với các mốc tháng kết thúc.
+# --- Numbers the paper publishes, used for automatic comparison ----------
+# Table 2: AUT(F1) by observation window tau. Each list runs over the
+# end-of-window months.
 PAPER_TABLE2: dict[int, dict[str, list[float]]] = {
     3:  {"drebin":     [0.75, 0.74, 0.74, 0.62, 0.50, 0.53, 0.57, 0.41,
                         0.31, 0.33, 0.46, 0.44, 0.40, 0.43, 0.55, 0.14],
@@ -33,16 +37,16 @@ PAPER_TABLE2: dict[int, dict[str, list[float]]] = {
 }
 
 PAPER_AUT_F1_48M   = {"drebin": 0.50, "deepdrebin": 0.49}
-PAPER_CV_F1_10FOLD = {"drebin": 0.85, "deepdrebin": 0.84}   # §4.4, k-fold thiên lệch
+PAPER_CV_F1_10FOLD = {"drebin": 0.85, "deepdrebin": 0.84}   # §4.4, the biased k-fold
 
-# Thành phần tập dữ liệu P2 công bố (§2.3) — dùng để assert khi nạp.
+# Dataset composition as published by P2 (§2.3) — asserted at load time.
 EXPECTED_N_SAMPLES = 259_230
 EXPECTED_N_MALWARE = 26_387
 EXPECTED_N_GOODWARE = 232_843
 
 
 
-# F1 của lớp malware mà P2 công bố. Khoá: (setting, model, %mw test, %mw train)
+# Malware-class F1 as published by P2. Key: (setting, model, %mw test, %mw train)
 PAPER_TABLE1: dict[tuple[str, str, int, int], float] = {}
 for _setting, _vals in {
     "10fold":                  [0.85, 0.55, 0.84, 0.51, 0.91, 0.98, 0.88, 0.98],
@@ -60,9 +64,9 @@ del _setting, _vals, _i, _ts, _model, _tr
 
 
 
-# --- Bảng 3: AUT sau khi áp dụng Thuật toán 1 (§4.4) ----------------------
-# Khoá: (model, nhãn φ) -> số liệu P2 công bố.
-# fp/fn là tổng tuyệt đối; aut_* là AUT của lớp malware.
+# --- Table 3: AUT after applying Algorithm 1 (§4.4) ----------------------
+# Key: (model, phi label) -> the figures P2 publishes.
+# fp/fn are absolute totals; aut_* is the malware-class AUT.
 PAPER_TABLE3: dict[tuple[str, str], dict[str, float]] = {
     ("drebin", "sigma"):     {"phi": 0.10, "fp48": 3_201,  "fn48": 13_251,
                               "f1_48": 0.50, "pr_48": 0.75, "rec_48": 0.39,
@@ -98,7 +102,7 @@ PAPER_TABLE3: dict[tuple[str, str], dict[str, float]] = {
                                "f1_24": 0.32, "pr_24": 0.19, "rec_24": 0.95},
 }
 
-# φ* mà P2 báo cáo, theo kịch bản Hình 7 (chú thích các panel a–f).
+# The phi* P2 reports, per Figure 7 scenario (captions of panels a-f).
 PAPER_PHI_STAR: dict[str, dict[int, float]] = {
     "drebin":     {2014: 0.55, 2015: 0.35, 2016: 0.35},
     "deepdrebin": {2014: 0.20, 2015: 0.35, 2016: 0.35},
@@ -107,21 +111,22 @@ PAPER_PHI_STAR: dict[str, dict[int, float]] = {
 
 
 
-# Hình 10: huấn luyện lại tăng dần — P2 gọi đây là "cận trên lý tưởng".
+# Figure 10: incremental retraining — P2 calls this the "ideal upper bound".
 PAPER_AUT_INCREMENTAL = {"drebin": 0.79, "deepdrebin": 0.82}
 
 # ---------------------------------------------------------------------------
-# Bảng 4 — "Performance-cost comparison of delay methods" (P2 tr.21)
+# Table 4 — "Performance-cost comparison of delay methods" (P2 p.21)
 #
-# Bảng này BỊ BỎ SÓT trong kiểm kê đầu tiên (đếm 3 bảng thay vì 4). Nó quan
-# trọng vì nó công bố đúng những con số mà trước đó tôi ghi là "bài không
-# công bố" cho Hình 11: AUT của từng tỉ lệ học chủ động, cho cả hai mô hình,
-# ở cả hai cửa sổ quan sát, cộng chi phí gán nhãn Lc và chi phí cách ly Qc.
+# This table was MISSED in the first artifact inventory (3 tables counted
+# instead of 4). It matters because it publishes exactly the numbers I had
+# earlier recorded as "not published by the paper" for Figure 11: the AUT of
+# each active-learning rate, for both models, at both observation windows,
+# plus the labelling cost Lc and the quarantine cost Qc.
 #
-# Khoá: tên phương pháp. Giá trị: dict các ô đã công bố.
-#   lc / qc            — chi phí, đếm theo số mẫu, trên 48 tháng
-#   (model, tau, phi)  — AUT(F1, tau tháng) với phi ∈ {"sigma", "phistar"}
-# "—" trong bài (ô không áp dụng) được bỏ trống, không đưa vào dict.
+# Key: method name. Value: a dict of the published cells.
+#   lc / qc            — costs, counted in samples, over 48 months
+#   (model, tau, phi)  — AUT(F1, tau months) with phi in {"sigma", "phistar"}
+# An em dash in the paper (cell not applicable) is left out of the dict.
 PAPER_TABLE4: dict[str, dict] = {
     "No update": {
         "lc": {"drebin": 0, "deepdrebin": 0},
@@ -185,6 +190,7 @@ PAPER_TABLE4: dict[str, dict] = {
     },
 }
 
-# Tổng số mẫu test trên 48 kỳ — bằng 259.230 − 57.740. Bài dùng chính con số
-# này làm Lc của "Inc. retrain", nên nó là mốc để kiểm Phát hiện 11.
+# Total test samples over the 48 periods — 259,230 minus 57,740. The paper
+# uses this very number as the Lc of "Inc. retrain", so it is the reference
+# point for checking Finding 11.
 N_TEST_TOTAL_48M = 201_490

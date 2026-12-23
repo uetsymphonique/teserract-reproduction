@@ -1,8 +1,8 @@
-"""Bộ máy sổ cái: gom các collector, kiểm độ phủ, kết xuất Markdown.
+"""The ledger engine: gather the collectors, check coverage, render Markdown.
 
-Không biết gì về nội dung P2 — kiến thức ấy nằm ở `collectors.py` và
-`inventory.py`. Nhờ vậy đổi cách chấm điểm hay cách in bảng không phải mở
-file 500 dòng chứa số liệu bài báo.
+It knows nothing about P2's content — that knowledge lives in `collectors.py`
+and `inventory.py`. So changing how we score, or how we print the table, does
+not mean opening the 500-line file that holds the paper's numbers.
 """
 from __future__ import annotations
 
@@ -20,17 +20,18 @@ COLUMNS = ["artifact", "model", "quantity", "ours", "paper", "delta",
            "status", "source", "command", "note"]
 
 def _artifact_key(name: str) -> str:
-    """'Hình 2c' -> 'Hình 2'. Panel con thuộc về hiện vật mẹ."""
+    """'Figure 2c' -> 'Figure 2'. A sub-panel belongs to its parent artifact."""
     import re
-    m = re.match(r"(Hình|Bảng)\s*(\d+)", name)
+    m = re.match(r"(Figure|Table)\s*(\d+)", name)
     return f"{m.group(1)} {m.group(2)}" if m else name
 
 
 def check_coverage(df: pd.DataFrame) -> None:
-    """Khẳng định mỗi hiện vật trong kiểm kê đều có ít nhất một dòng.
+    """Assert that every inventoried artifact has at least one row.
 
-    Ném `AssertionError` chứ không in cảnh báo: một sổ cái thiếu hiện vật mà
-    vẫn sinh ra được thì chính nó trở thành nguồn của con số sai.
+    Raises `AssertionError` rather than printing a warning: a ledger that
+    builds successfully while missing an artifact becomes itself a source of
+    wrong numbers.
     """
     seen = {_artifact_key(a) for a in df.artifact}
     known = set(INVENTORY) | set(EXTRA_ARTIFACTS)
@@ -38,20 +39,21 @@ def check_coverage(df: pd.DataFrame) -> None:
     unknown = sorted(seen - known)
     problems = []
     if missing:
-        problems.append(f"hiện vật trong kiểm kê nhưng KHÔNG có collector: {missing}")
+        problems.append(f"inventoried artifacts with NO collector: {missing}")
     if unknown:
-        problems.append(f"có dòng nhưng không nằm trong kiểm kê: {unknown}")
+        problems.append(f"rows for artifacts not in the inventory: {unknown}")
     if problems:
-        raise AssertionError("sổ cái không phủ hết kiểm kê — " + " | ".join(problems))
+        raise AssertionError("the ledger does not cover the inventory — " + " | ".join(problems))
 
 
 def coverage_summary(df: pd.DataFrame) -> tuple[int, int, list[str]]:
-    """(số hiện vật đã có con số, tổng kiểm kê, danh sách chưa có).
+    """(artifacts that have a number, inventory total, the ones still absent).
 
-    "Đã có con số" = có ít nhất một dòng khác `thieu`. Một hiện vật mà mọi
-    dòng đều `thieu` thì chưa tái lập được, dù nó đã xuất hiện trong sổ cái.
+    "Has a number" = at least one row that is not `missing`. An artifact whose
+    rows are all `missing` is not reproduced yet, even though it appears in
+    the ledger.
     """
-    done = {_artifact_key(a) for a in df[df.status != "thieu"].artifact}
+    done = {_artifact_key(a) for a in df[df.status != "missing"].artifact}
     have = [k for k in INVENTORY if k in done]
     return len(have), len(INVENTORY), [k for k in INVENTORY if k not in done]
 
@@ -59,7 +61,7 @@ def coverage_summary(df: pd.DataFrame) -> tuple[int, int, list[str]]:
 
 
 def collect() -> pd.DataFrame:
-    """Chạy mọi collector đã khai báo, theo đúng thứ tự khai báo."""
+    """Run every declared collector, in declaration order."""
     rows: list[Row] = []
     for fn in COLLECTORS.values():
         rows += fn()
@@ -73,25 +75,25 @@ def to_markdown(df: pd.DataFrame) -> str:
     from datetime import datetime
 
     counts = df.status.value_counts().to_dict()
-    out = ["# Sổ cái kết quả tái lập — P2 (TESSERACT Extended)", "",
-           f"Sinh lúc {datetime.now().isoformat(timespec='seconds')} · "
+    out = ["# Reproduction results ledger — P2 (TESSERACT Extended)", "",
+           f"Generated {datetime.now().isoformat(timespec='seconds')} · "
            f"Python {platform.python_version()} · numpy {np.__version__} · "
            f"pandas {pd.__version__}", "",
-           "Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và "
-           "**lệnh sinh ra nó**. `khong_so` nghĩa là bài báo không công bố "
-           "giá trị tương ứng — không phải ta thất bại.", "",
-           "| trạng thái | số dòng |", "|---|---|"]
-    for k in ("khop", "lech", "khong_so", "thieu"):
+           "Each row: our number, the number the paper publishes (if any), and "
+           "**the command that produced it**. `no_number` means the paper "
+           "publishes no corresponding value — not that we failed.", "",
+           "| status | rows |", "|---|---|"]
+    for k in ("match", "mismatch", "no_number", "missing"):
         out.append(f"| {k} | {counts.get(k, 0)} |")
-    out += ["", "## Chi tiết", "",
-            "| hiện vật | mô hình | đại lượng | ta | bài báo | lệch | tt | nguồn | ghi chú |",
+    out += ["", "## Detail", "",
+            "| artifact | model | quantity | ours | paper | delta | status | source | note |",
             "|---|---|---|---|---|---|---|---|---|"]
     for _, r in df.iterrows():
         f = lambda v: "" if v is None or (isinstance(v, float) and np.isnan(v)) else v
         out.append("| " + " | ".join(str(f(r[c])) for c in
                    ("artifact", "model", "quantity", "ours", "paper", "delta",
                     "status", "source", "note")) + " |")
-    out += ["", "## Lệnh tái sinh", ""]
-    for cmd in sorted(set(df.command) - {"— (không chạy được)"}):
+    out += ["", "## Commands to regenerate", ""]
+    for cmd in sorted(set(df.command) - {"— (cannot be run)"}):
         out.append(f"- `{cmd}`")
     return "\n".join(out) + "\n"

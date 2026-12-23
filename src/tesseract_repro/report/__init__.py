@@ -1,4 +1,4 @@
-"""Tầng 3 — đối chiếu kết quả của ta với bài báo, và sổ cái.
+"""Layer 3 — comparing our results against the paper, plus the ledger.
 
-Tầng cao nhất: được import mọi tầng dưới, và không tầng nào được import nó.
+The topmost layer: it may import every layer below, and no layer may import it.
 """

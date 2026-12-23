@@ -1,41 +1,42 @@
-"""Cấu hình dưới dạng **đối tượng truyền được**, thay cho biến toàn cục.
+"""Configuration as a **value you can pass around**, instead of globals.
 
-LÝ DO TỒN TẠI
--------------
-Trước file này, `tesseract_repro.config` là một module hằng số mà 11/19 module khác import,
-và ở **12 chỗ** giá trị của nó bị đóng băng vào tham số mặc định ngay tại
-`def` / `dataclass`:
+WHY THIS FILE EXISTS
+--------------------
+Before it, `tesseract_repro.config` was a module of constants imported by
+11 of 19 other modules, and in **12 places** its values were frozen into
+default arguments right at the `def` / `dataclass`:
 
     def fit_selector(X, y, k: int = config.TOP_K_FEATURES)     # features.py
-    def to_mw_rate(..., seed: int = config.SEED)                # sampling.py
-    train_months: int = config.TRAIN_MONTHS                     # experiment.py
+    def to_mw_rate(..., seed: int = config.SEED)               # sampling.py
+    train_months: int = config.TRAIN_MONTHS                    # experiment.py
 
-Python định trị tham số mặc định **một lần, lúc định nghĩa hàm**. Nên:
+Python evaluates default arguments **once, when the function is defined**. So:
 
-1.  Gán `config.TOP_K_FEATURES = 5000` sau khi import không có tác dụng gì —
-    hàm vẫn dùng 10000. Cấu hình trông như sửa được nhưng không sửa được.
-2.  Không chạy được hai cấu hình trong một tiến trình.
-3.  Test muốn đổi một tham số thì phải vá module toàn cục, và phép vá ấy rò
-    sang test khác theo thứ tự chạy.
-4.  Hệ quả cụ thể đã xảy ra: `--top-k` mang **hai nghĩa** trong dự án này.
-    `experiment.run` mặc định `None` (toàn bộ đặc trưng), còn
-    `experiment.run_static` và `cli.standard_parser` mặc định 10000. Hai bộ
-    chạy song song, mỗi bộ tự chọn mặc định riêng, rồi trôi lệch nhau.
+1.  Assigning `config.TOP_K_FEATURES = 5000` after import does nothing — the
+    function still uses 10000. Configuration looks editable but is not.
+2.  You cannot run two configurations in one process.
+3.  A test that wants to change one parameter has to patch the global module,
+    and that patch leaks into other tests depending on run order.
+4.  A concrete consequence that actually happened here: `--top-k` carried
+    **two meanings** in this project. `experiment.run` defaulted to `None`
+    (all features) while `experiment.run_static` and `cli.standard_parser`
+    defaulted to 10000. Two runners side by side, each picking its own
+    default, drifting apart.
 
-`Settings` là dataclass **đông cứng** (frozen): định trị lúc *gọi*, không phải
-lúc *định nghĩa*; truyền xuống được; thay đổi cục bộ bằng `.evolve()` mà không
-đụng tới ai khác.
+`Settings` is a **frozen** dataclass: evaluated at *call* time, not at
+*definition* time; passable down the stack; branched locally with `.evolve()`
+without disturbing anyone else.
 
-CÁCH DÙNG
----------
+USAGE
+-----
     from tesseract_repro.settings import Settings, defaults
 
-    st = defaults()                      # cấu hình chuẩn của P2
-    st2 = st.evolve(top_k_features=None, seed=7)   # một nhánh riêng, st không đổi
+    st = defaults()                                # P2's standard configuration
+    st2 = st.evolve(top_k_features=None, seed=7)   # a private branch; st unchanged
 
-Hàm thư viện nhận `settings: Settings | None = None` và tự phân giải bằng
-`resolve(settings)`. Mặc định vẫn hoạt động như cũ, nhưng giờ nó được đọc
-**tại thời điểm gọi**, nên vá được và truyền được.
+Library functions take `settings: Settings | None = None` and resolve it with
+`resolve(settings)`. The defaults behave exactly as before, except they are now
+read **at the moment of the call**, so they can be patched and passed.
 """
 from __future__ import annotations
 
@@ -49,16 +50,16 @@ __all__ = ["Settings", "defaults", "resolve", "set_defaults", "UNSET", "Unset"]
 
 
 class Unset:
-    """Giá trị \"chưa nói gì\" — khác hẳn với `None`.
+    """The value "nothing was said" — deliberately distinct from `None`.
 
-    Cần thiết vì trong dự án này `None` đã mang một nghĩa thật: với
-    `top_k_features`, `None` = **dùng toàn bộ đặc trưng** (nhánh "all features"
-    của Hình 2). Nếu `None` vừa là "không chọn đặc trưng" vừa là "tôi không
-    truyền gì cả" thì không thể phân biệt hai ý định, và đó chính là cách
-    `--top-k` mọc ra hai nghĩa.
+    Needed because in this project `None` already carries a real meaning: for
+    `top_k_features`, `None` = **use every feature** (the "all features" arm of
+    Figure 2). If `None` meant both "no feature selection" and "I passed
+    nothing", the two intents would be indistinguishable — which is exactly how
+    `--top-k` grew two meanings.
 
-    Nên: `UNSET` -> lấy từ `Settings` (mặc định 10.000, đúng §2.4);
-    `None` -> không chọn đặc trưng, do người gọi cố ý.
+    So: `UNSET` -> take it from `Settings` (10,000 by default, per §2.4);
+    `None` -> no feature selection, chosen deliberately by the caller.
     """
 
     _inst = None
@@ -73,8 +74,8 @@ class Unset:
 
     def __bool__(self) -> bool:
         raise TypeError(
-            "UNSET không có giá trị chân lý — hãy so sánh `x is UNSET`. "
-            "Viết `if top_k:` lên một giá trị chưa phân giải là lỗi.")
+            "UNSET has no truth value — compare with `x is UNSET`. "
+            "Writing `if top_k:` on an unresolved value is a bug.")
 
 
 UNSET = Unset()
@@ -83,41 +84,42 @@ _ROOT = Path(__file__).resolve().parents[2]          # .../codespace
 
 
 def _frozen(d: Mapping[str, Any]) -> Mapping[str, Any]:
-    """Khoá một dict lại để `Settings` thật sự bất biến.
+    """Lock a dict so `Settings` is genuinely immutable.
 
-    Không có bước này thì `st.drebin_params["C"] = 99` vẫn sửa được, và hai
-    `Settings` chia sẻ cùng một dict sẽ ảnh hưởng lẫn nhau — đúng cái bệnh
-    toàn cục mà file này sinh ra để chữa.
+    Without this, `st.drebin_params["C"] = 99` would still work, and two
+    `Settings` sharing one dict would affect each other — the very global-state
+    disease this file exists to cure.
     """
     return MappingProxyType(dict(d))
 
 
 @dataclass(frozen=True)
 class Settings:
-    """Mọi thứ điều khiển CÁCH CHẠY một thực nghiệm.
+    """Everything that controls HOW an experiment is run.
 
-    Không chứa số liệu bài báo công bố (xem `tesseract_repro.reference`) và không chứa
-    lưới quét của từng hình (xem `tesseract_repro.grids`).
+    It holds no numbers published by the paper (see `tesseract_repro.paper.
+    reference`) and no per-figure sweep layouts (see
+    `tesseract_repro.paper.grids`).
     """
 
-    # --- đường dẫn --------------------------------------------------------
+    # --- paths ------------------------------------------------------------
     root: Path = _ROOT
     data_dir: Path = _ROOT / "data"
     cache_dir: Path = _ROOT / "cache"
     results_dir: Path = _ROOT / "results"
 
-    # --- giao thức thời gian của P2 (§2.3, §4.1) --------------------------
+    # --- P2's time protocol (§2.3, §4.1) ----------------------------------
     train_months: int = 12
     test_months: int = 1
     granularity: str = "month"
 
-    # --- không gian đặc trưng và tỉ lệ lớp --------------------------------
-    top_k_features: int | None = 10_000   # §2.4, chọn theo |w| lớn nhất
-    malware_rate: float = 0.10            # σ̂ ≈ 10%, ràng buộc C3 (§4.1)
+    # --- feature space and class ratio ------------------------------------
+    top_k_features: int | None = 10_000   # §2.4, selected by largest |w|
+    malware_rate: float = 0.10            # sigma-hat ~ 10%, constraint C3 (§4.1)
 
     seed: int = 0
 
-    # --- siêu tham số mô hình, nguyên văn Phụ lục A.1 ---------------------
+    # --- model hyper-parameters, verbatim from Appendix A.1 ---------------
     drebin_params: Mapping[str, Any] = field(
         default_factory=lambda: _frozen({"C": 1.0, "dual": "auto",
                                          "max_iter": 5000}))
@@ -126,7 +128,7 @@ class Settings:
             "hidden_units": (200, 200), "dropout": 0.5, "epochs": 10,
             "batch_size": 64, "learning_rate": 0.05, "optimizer": "sgd"}))
 
-    # --- đường dẫn dẫn xuất ----------------------------------------------
+    # --- derived paths ----------------------------------------------------
     @property
     def android_dir(self) -> Path:
         return self.data_dir / "android-259k"
@@ -136,10 +138,10 @@ class Settings:
         return self.data_dir / "ember"
 
     def evolve(self, **changes) -> "Settings":
-        """Bản sao có sửa đổi. Bản gốc không đổi.
+        """A modified copy. The original is untouched.
 
-        Dùng cho nhánh cấu hình cục bộ: `st.evolve(seed=1)` trong một vòng lặp
-        quét seed, thay vì gán vào biến toàn cục rồi quên trả lại.
+        For a local configuration branch: `st.evolve(seed=1)` inside a seed
+        sweep, instead of assigning to a global and forgetting to put it back.
         """
         for k in changes:
             if k.endswith("_params") and changes[k] is not None:
@@ -147,12 +149,13 @@ class Settings:
         return dataclasses.replace(self, **changes)
 
     def ensure_dirs(self) -> "Settings":
-        """Tạo `cache/` và `results/` nếu chưa có.
+        """Create `cache/` and `results/` if they do not exist.
 
-        Tách khỏi lúc import **có chủ ý**: `tesseract_repro.config` cũ gọi `mkdir()` ngay ở
-        cấp module, nghĩa là chỉ `import tesseract_repro.config` thôi đã tạo thư mục trên
-        đĩa. Một thư viện không nên có tác dụng phụ khi được import — nó khiến
-        `--help`, việc thu thập test, và cả pyflakes cũng chạm vào hệ tệp.
+        Kept out of import time **on purpose**: the old `tesseract_repro.config`
+        called `mkdir()` at module level, which meant that merely running
+        `import tesseract_repro.core.config` created directories on disk. A
+        library should have no side effects when imported — it makes `--help`,
+        test collection, and even pyflakes touch the filesystem.
         """
         for d in (self.cache_dir, self.results_dir):
             d.mkdir(parents=True, exist_ok=True)
@@ -163,15 +166,15 @@ _DEFAULTS = Settings()
 
 
 def defaults() -> Settings:
-    """Cấu hình chuẩn hiện hành của dự án."""
+    """The project's current standard configuration."""
     return _DEFAULTS
 
 
 def set_defaults(st: Settings) -> Settings:
-    """Đổi cấu hình chuẩn. Trả về cái cũ, để khôi phục được.
+    """Replace the standard configuration. Returns the old one, so it can be restored.
 
-    Chỉ dành cho điểm vào của script và cho test. Mã thư viện phải **truyền**
-    `Settings` xuống chứ không gọi hàm này.
+    For script entry points and tests only. Library code must **pass**
+    `Settings` down rather than call this.
     """
     global _DEFAULTS
     old, _DEFAULTS = _DEFAULTS, st
@@ -179,5 +182,5 @@ def set_defaults(st: Settings) -> Settings:
 
 
 def resolve(st: Settings | None) -> Settings:
-    """`st` nếu được truyền, không thì cấu hình chuẩn — đọc lúc GỌI."""
+    """`st` if one was passed, otherwise the standard configuration — read at CALL time."""
     return _DEFAULTS if st is None else st

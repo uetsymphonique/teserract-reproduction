@@ -1,17 +1,20 @@
-"""Đọc/ghi kết quả thực nghiệm — một chỗ duy nhất, có bảo vệ.
+"""Reading and writing experiment results — one place, with a guard rail.
 
-LÝ DO TỒN TẠI. Ba lần trong dự án này, một script đã **xoá trắng kết quả của
-chính nó**:
+WHY THIS FILE EXISTS. Three times in this project a script **wiped out its own
+results**:
 
-  1. `tab01_bias_settings.py` chạy DeepDrebin đè mất 12 ô Drebin của Bảng 1.
-  2. `fig07_algorithm1.py` chạy mặc định (1 seed) đè mất lưới 3 seed —
-     60 dòng còn 20, và đó chính là dữ liệu của phát hiện "φ* bất ổn".
-  3. (cùng cơ chế, phát hiện khi rà lại) mọi `df.to_csv(path)` khác trong
-     `experiments/` đều có thể gây ra điều tương tự.
+  1. `tab01_bias_settings.py` run for DeepDrebin overwrote the 12 Drebin cells
+     of Table 1.
+  2. `fig07_algorithm1.py` run with defaults (1 seed) overwrote the 3-seed
+     grid — 60 rows down to 20, and that was precisely the data behind the
+     "phi* is unstable" finding.
+  3. (same mechanism, found while reviewing) every other `df.to_csv(path)` in
+     `experiments/` could have done the same.
 
-Nguyên nhân chung: mỗi kết quả là một **phần** của một bảng, nhưng `to_csv`
-ghi như thể nó là **toàn bộ** bảng. Sửa bằng cách bắt người gọi nói rõ khoá
-định danh một dòng; có khoá thì gộp, không có khoá thì mới được ghi đè.
+The common cause: each result is a **part** of a table, but `to_csv` writes as
+if it were the **whole** table. The fix is to make the caller state the key
+that identifies a row; with a key we merge, and only without one may we
+overwrite.
 """
 from __future__ import annotations
 
@@ -25,61 +28,64 @@ from tesseract_repro.settings import Settings, resolve
 
 def merge_rows(df: pd.DataFrame, path: Path,
                keys: list[str]) -> pd.DataFrame:
-    """Gộp `df` với bảng đã có ở `path` theo `keys`, trả về khung đã gộp.
+    """Merge `df` into the table already at `path` on `keys`; return the merge.
 
-    Dòng cũ KHÔNG trùng khoá được giữ lại; dòng trùng khoá bị `df` thay thế.
-    Tách riêng khỏi `write_csv` để người gọi còn sắp xếp lại trước khi ghi
-    (Bảng 1 có thứ tự setting riêng, không phải thứ tự chữ cái).
+    Old rows whose key does NOT collide are kept; colliding rows are replaced
+    by `df`. Kept separate from `write_csv` so the caller can still reorder
+    before writing (Table 1 has its own setting order, not alphabetical).
     """
     path = Path(path)
     if path.exists():
-        # `float_precision='round_trip'` là BẮT BUỘC: bộ phân tích số thực
-        # mặc định của pandas không round-trip, nên 0.10222747059368344 đọc
-        # lại thành 0.1022274705936834. Khoá gộp là số thực (φ), nên sai số
-        # một ULP biến "thay thế dòng cũ" thành "thêm dòng trùng".
+        # `float_precision='round_trip'` is MANDATORY: pandas' default float
+        # parser does not round-trip, so 0.10222747059368344 reads back as
+        # 0.1022274705936834. The merge key is a float (phi), so a one-ULP
+        # error turns "replace the old row" into "append a duplicate".
         old = pd.read_csv(path, float_precision="round_trip")
         missing = [k for k in keys if k not in old.columns or k not in df.columns]
         if missing:
             raise ValueError(
-                f"{path.name}: thiếu cột khoá {missing}; "
-                "sửa `keys` hoặc xoá file cũ, đừng ghi đè âm thầm")
+                f"{path.name}: key columns {missing} are missing; "
+                "fix `keys` or delete the old file, do not overwrite silently")
         oi, ni = old.set_index(keys), df.set_index(keys)
         kept = oi[~oi.index.isin(ni.index)]
-        # Giữ nguyên thứ tự: dòng mới trước, dòng cũ sống sót sau. KHÔNG sắp
-        # xếp theo khoá — làm vậy sẽ đổi byte của mọi file đã có mà không đổi
-        # một con số nào, khiến phép đối chiếu "trước/sau" mất tác dụng.
+        # Preserve ordering: new rows first, surviving old rows after. Do NOT
+        # sort by key — that would change the bytes of every existing file
+        # without changing a single number, which destroys the value of a
+        # before/after comparison.
         df = pd.concat([ni, kept]).reset_index()
     return df
 
 
 def _ensure_parent(path: Path) -> Path:
-    """Tạo thư mục chứa nếu chưa có, rồi trả lại chính `path`.
+    """Create the containing directory if needed, then return `path` itself.
 
-    Cần từ khi `tesseract_repro.config` thôi gọi `mkdir()` ở cấp module. Tạo thư mục lúc
-    **ghi** là đúng chỗ; làm việc đó lúc **import** thì không — khi ấy chỉ
-    `--help` hay một lượt thu thập test cũng chạm vào hệ tệp.
+    Needed since `tesseract_repro.core.config` stopped calling `mkdir()` at
+    module level. Creating directories at **write** time is the right place;
+    doing it at **import** time is not — then even `--help` or a test
+    collection pass touches the filesystem.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
 
 
 def result_path(filename: str, settings: Settings | None = None) -> Path:
-    """`results/<filename>` — nơi DUY NHẤT biết thư mục kết quả nằm ở đâu.
+    """`results/<filename>` — the ONLY place that knows where results live.
 
-    Trước đây 20 chỗ trong `experiments/` tự ghép `config.RESULTS_DIR / …`.
-    `config` chụp đường dẫn **lúc import**, nên không cách nào đổi được thư
-    mục kết quả khi đang chạy; hàm này phân giải **lúc gọi**, vì vậy
-    `settings.set_defaults(...)` mới có tác dụng thật.
+    Twenty places in `experiments/` used to build `config.RESULTS_DIR / …` by
+    hand. `config` captures the path **at import time**, so there was no way
+    to change the results directory while running; this function resolves **at
+    call time**, which is what makes `settings.set_defaults(...)` actually
+    take effect.
     """
     return resolve(settings).results_dir / filename
 
 
 def write_csv(df: pd.DataFrame, path: Path, *, keys: list[str] | None = None,
               index: bool = False) -> Path:
-    """Ghi `df` ra `path`, gộp theo `keys` nếu có.
+    """Write `df` to `path`, merging on `keys` when they are given.
 
-    Không truyền `keys` nghĩa là người gọi khẳng định `df` là toàn bộ bảng —
-    khi đó ghi đè là đúng.
+    Passing no `keys` is the caller asserting that `df` is the whole table —
+    and then overwriting is correct.
     """
     path = Path(path)
     if keys:
@@ -99,9 +105,10 @@ def write_json(obj, path: Path) -> Path:
 
 
 def cached_json(path: Path, build, *, force: bool = False, label: str = ""):
-    """Trả về nội dung `path`; chỉ gọi `build()` khi chưa có hoặc `force`.
+    """Return the contents of `path`; call `build()` only if absent or `force`.
 
-    Khuôn "nếu file có rồi thì đọc lại" đang được chép tay ở 6 script.
+    The "if the file is already there, read it back" pattern was copied by
+    hand into six scripts.
     """
     path = Path(path)
     if path.exists() and not force:

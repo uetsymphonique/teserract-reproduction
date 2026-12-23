@@ -1,11 +1,12 @@
 #!/usr/bin/env python
-"""Bảng 1 — thiên lệch không gian (cột) × thiên lệch thời gian (dòng).
+"""Table 1 — spatial bias (columns) x temporal bias (rows).
 
-Bốn bố trí thực nghiệm, mỗi bố trí đo ở 4 tổ hợp (%mw train, %mw test).
-Bố trí khung thời gian đọc từ các ô đen/xám của bảng gốc (xem
-`grids.TABLE1_SETTINGS`); `pdftotext` làm mất màu nên phải render trang ra ảnh.
+Four experimental layouts, each measured at 4 combinations of (%mw train,
+%mw test). The time-window layout is read off the black/grey cells of the
+original table (see `grids.TABLE1_SETTINGS`); `pdftotext` drops the colour, so
+the page had to be rendered as an image.
 
-Giá trị báo cáo là **F1 của lớp malware**.
+The reported value is the **malware-class F1**.
 
     python experiments/tab01_bias_settings.py --model drebin
 """
@@ -40,7 +41,7 @@ def _cell_static(ds, spec, model, tr, ts) -> float:
 
 
 def _cell_kfold(ds, model, tr, ts, n_splits=10) -> float:
-    """10-fold CV, hạ mẫu train/test về tỉ lệ yêu cầu bên trong từng fold."""
+    """10-fold CV, downsampling train/test to the requested ratios inside each fold."""
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True,
                           random_state=defaults().seed)
     scores = []
@@ -58,7 +59,7 @@ def _cell_kfold(ds, model, tr, ts, n_splits=10) -> float:
 def main() -> None:
     ap = cli.standard_parser(__doc__, model=True)
     ap.add_argument("--settings", nargs="*", default=None,
-                    help="chỉ chạy một số dòng, mặc định chạy hết")
+                    help="run only some rows; by default all of them")
     ap.add_argument("--folds", type=int, default=10)
     args = ap.parse_args()
     tesseract_repro.setup_logging()
@@ -80,33 +81,34 @@ def main() -> None:
                          "ours": round(f1, 3), "paper": paper,
                          "diff": round(f1 - paper, 3),
                          "ok": abs(f1 - paper) <= 0.05})
-            print(f"    -> F1={f1:.3f}  (bài báo {paper:.2f}, "
-                  f"lệch {f1 - paper:+.3f})", flush=True)
+            print(f"    -> F1={f1:.3f}  (paper {paper:.2f}, "
+                  f"delta {f1 - paper:+.3f})", flush=True)
 
     df = pd.DataFrame(rows)
     out = io.result_path(f"table1-{args.model}.csv")
 
-    # HỢP NHẤT, không ghi đè. Lỗi cũ: chạy `--settings 10fold` xoá sạch kết quả
-    # của ba setting kia vì cùng ghi vào một tên file. Mất 12 ô đã tốn hàng giờ
-    # tính toán — đúng loại lỗi quản lý dữ liệu mà đồ án này đang phê bình.
+    # MERGE, never overwrite. The old bug: running `--settings 10fold` wiped
+    # the results of the other three settings because they share a file name.
+    # Twelve cells worth hours of compute were lost — exactly the kind of data
+    # management failure this project is criticising.
     n_new = len(df)
     df = io.merge_rows(df, out, keys=["setting", "ts", "tr"])
     if len(df) > n_new:
-        print(f"  (giữ lại {len(df) - n_new} ô đã có từ lần chạy trước)")
+        print(f"  (kept {len(df) - n_new} cells from an earlier run)")
     order = {k: i for i, k in enumerate(grids.TABLE1_SETTINGS)}
     df = df.sort_values(["setting", "ts", "tr"],
                         key=lambda c: c.map(order) if c.name == "setting" else c)
     io.write_csv(df, out)
 
     print("\n" + "=" * 70)
-    print(f"BẢNG 1 — {args.model}  (F1 lớp malware)")
+    print(f"TABLE 1 — {args.model}  (malware-class F1)")
     piv = df.pivot_table(index="setting", columns=["ts", "tr"],
                          values=["ours", "paper"])
     print(piv.to_string())
-    print(f"\nsố ô khớp trong ±0.05: {int(df['ok'].sum())}/{len(df)}")
-    print(f"sai số tuyệt đối TB  : {df['diff'].abs().mean():.3f}"
-          f"  |  lớn nhất: {df['diff'].abs().max():.3f}")
-    print(f"đã ghi {out}")
+    print(f"\ncells matching within +/-0.05: {int(df['ok'].sum())}/{len(df)}")
+    print(f"mean absolute error        : {df['diff'].abs().mean():.3f}"
+          f"  |  max: {df['diff'].abs().max():.3f}")
+    print(f"wrote {out}")
 
 
 if __name__ == "__main__":

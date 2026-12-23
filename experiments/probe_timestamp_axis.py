@@ -1,30 +1,33 @@
 #!/usr/bin/env python
-"""Thực nghiệm hai-trục-thời-gian: C1 có xác định duy nhất một phép chia không?
+"""The two-timestamp-axis experiment: does C1 pick out a unique split?
 
-Ràng buộc C1 của P2 phát biểu rằng mọi mẫu huấn luyện phải đứng trước mọi mẫu
-kiểm thử về thời gian. Phát biểu đó coi "thời gian của một mẫu" là một đại
-lượng khách quan. Nó không phải.
+P2's constraint C1 states that every training sample must precede every test
+sample in time. That statement treats "a sample's time" as an objective
+quantity. It is not.
 
-`extended-features-meta.json` mang **hai** cột thời gian cho cùng một ứng dụng:
+`extended-features-meta.json` carries **two** time columns for the same app:
 
-    dex_date      — lúc tệp DEX được biên dịch (P2 dùng cột này)
-    vt_scan_date  — lúc VirusTotal quét mẫu, tức lúc nó được *quan sát*
+    dex_date      — when the DEX file was compiled (the column P2 uses)
+    vt_scan_date  — when VirusTotal scanned it, i.e. when it was *observed*
 
-Cả hai đều nằm trong cùng một file, không cột nào được bài báo chỉ định là
-chuẩn, và một phép chia train/test thoả C1 trên cột này vẫn thoả C1 trên cột
-kia. Nếu AUT khác nhau đáng kể giữa hai trục, thì C1 **chưa đủ** để hai thí
-nghiệm so sánh được với nhau — đó là điều script này đo.
+Both live in the same file, neither is designated canonical by the paper, and
+a train/test split that satisfies C1 on one column still satisfies C1 on the
+other. If AUT differs substantially between the two axes, then C1 is **not
+enough** to make two experiments comparable — which is what this script
+measures.
 
-Ba nhánh, cùng một bộ phân loại, cùng mọi siêu tham số, chỉ khác mảng `t`:
+Three arms, the same classifier and the same hyperparameters, differing only
+in the `t` array:
 
-    dex     — trục dex_date (tái lập exp01; dùng làm phép kiểm nội tại)
-    vts     — trục vt_scan_date
-    dexctl  — trục dex_date, nhưng tập train được hạ mẫu phân tầng về đúng
-              cỡ và đúng tỉ lệ malware của nhánh `vts`
+    dex     — the dex_date axis (reproduces exp01; used as an internal check)
+    vts     — the vt_scan_date axis
+    dexctl  — the dex_date axis, but with the training set stratified-
+              downsampled to exactly the size and malware ratio of the `vts`
+              arm
 
-Nhánh thứ ba tách hai yếu tố gây nhiễu: đổi trục thời gian vừa đổi *ngữ nghĩa
-thời gian* vừa đổi *tập train nào rơi vào cửa sổ 12 tháng đầu*. Không có nó,
-mọi chênh lệch đều có thể bị quy cho cỡ tập train.
+The third arm separates two confounds: changing the time axis changes both the
+*meaning of time* and *which samples fall into the first 12-month window*.
+Without it, any difference could be blamed on training-set size.
 """
 from __future__ import annotations
 
@@ -45,18 +48,20 @@ from tesseract_repro.settings import defaults
 
 log = logging.getLogger("exp10")
 
-AUT_PERIODS = 48          # so sánh trên cùng 48 kỳ như mọi hình khác của P2
+AUT_PERIODS = 48          # compare over the same 48 periods as P2's other figures
 TS_CACHE = defaults().cache_dir / "android-259k-timestamps.npz"
 
 
 # --------------------------------------------------------------------------
-# trích hai cột thời gian
+# extract the two time columns
 # --------------------------------------------------------------------------
 def _parse_vt(v) -> datetime:
-    """`vt_scan_date` là int epoch ở nửa 2019 và chuỗi ISO ở nửa mới.
+    """`vt_scan_date` is an epoch int in the 2019 half and an ISO string in
+    the newer half.
 
-    Lược đồ vỡ đôi này chính là phát hiện Ch08 của tài liệu phân tích; ở đây
-    ta phải tự hoà giải nó, đúng bước Transform mà bộ dữ liệu đã bỏ qua.
+    This split schema is the Ch08 finding of the analysis document; here we
+    have to reconcile it ourselves — exactly the Transform step the dataset
+    skipped.
     """
     if isinstance(v, int):
         return datetime.fromtimestamp(v, tz=timezone.utc).replace(tzinfo=None)
@@ -70,13 +75,13 @@ def _parse_dex(s: str) -> datetime:
 
 
 def load_timestamps(force: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Trả về (t_dex, t_vts, is_half_a) theo đúng thứ tự bản ghi của cache."""
+    """Return (t_dex, t_vts, is_half_a) in the cache's record order."""
     if TS_CACHE.exists() and not force:
         z = np.load(TS_CACHE, allow_pickle=True)
         return z["dex"], z["vts"], z["half_a"]
 
     path = defaults().data_dir / "android-259k" / "extended-features-meta.json"
-    log.info("trích dex_date + vt_scan_date từ %s …", path.name)
+    log.info("extracting dex_date + vt_scan_date from %s ...", path.name)
     dex, vts, half_a = [], [], []
     for o in android.iter_json_array(path):
         dex.append(_parse_dex(o["dex_date"]))
@@ -89,12 +94,12 @@ def load_timestamps(force: bool = False) -> tuple[np.ndarray, np.ndarray, np.nda
     a_ha = np.asarray(half_a, dtype=bool)
     TS_CACHE.parent.mkdir(parents=True, exist_ok=True)
     np.savez(TS_CACHE, dex=a_dex, vts=a_vts, half_a=a_ha)
-    log.info("đã ghi %s", TS_CACHE)
+    log.info("wrote %s", TS_CACHE)
     return a_dex, a_vts, a_ha
 
 
 # --------------------------------------------------------------------------
-# phần 1 — đo độ xê dịch giữa hai trục
+# part 1 — measure the shift between the two axes
 # --------------------------------------------------------------------------
 def _ym(d: datetime) -> int:
     return d.year * 12 + d.month
@@ -105,51 +110,54 @@ def probe(t_dex, t_vts, half_a, y) -> pd.DataFrame:
     shift_m = np.array([_ym(b) - _ym(a) for a, b in zip(t_dex, t_vts)])
     shift_d = np.array([(b - a).days for a, b in zip(t_dex, t_vts)])
 
-    print("\n### Độ xê dịch giữa hai cột thời gian của cùng một bản ghi")
+    print("\n### Shift between the two time columns of the same record")
     print(f"  n = {n:,}")
-    print(f"  cùng tháng : {(shift_m == 0).sum():,} ({(shift_m == 0).mean():.2%})"
-          f"   -> LỆCH THÁNG {1 - (shift_m == 0).mean():.2%}")
+    print(f"  same month : {(shift_m == 0).sum():,} ({(shift_m == 0).mean():.2%})"
+          f"   -> MONTH DIFFERS {1 - (shift_m == 0).mean():.2%}")
     same_y = np.array([a.year == b.year for a, b in zip(t_dex, t_vts)])
-    print(f"  cùng năm   : {same_y.sum():,} ({same_y.mean():.2%})"
-          f"   -> lệch năm   {1 - same_y.mean():.2%}")
-    print(f"  độ trễ (ngày): trung vị {np.median(shift_d):.0f}  "
+    print(f"  same year  : {same_y.sum():,} ({same_y.mean():.2%})"
+          f"   -> year differs  {1 - same_y.mean():.2%}")
+    print(f"  lag (days): median {np.median(shift_d):.0f}  "
           f"p25 {np.percentile(shift_d, 25):.0f}  "
           f"p75 {np.percentile(shift_d, 75):.0f}  "
           f"p95 {np.percentile(shift_d, 95):.0f}  "
           f"min {shift_d.min()}  max {shift_d.max()}")
-    print(f"  quét trước khi biên dịch: {(shift_d < 0).sum():,} mẫu")
+    print(f"  scanned before compilation: {(shift_d < 0).sum():,} samples")
 
-    # Tách theo nửa: hai nửa có lược đồ khác nhau nên dễ bị phân tích lệch.
-    print("\n  theo từng nửa (lược đồ khác nhau — xem _parse_vt):")
-    for lbl, m in (("nửa A (int, tập 2019)", half_a),
-                   ("nửa B (str, app mới) ", ~half_a)):
+    # Split by half: the two halves use different schemas, which skews any
+    # analysis that lumps them together.
+    print("\n  per half (different schemas — see _parse_vt):")
+    for lbl, m in (("half A (int, 2019 set)", half_a),
+                   ("half B (str, newer apps)", ~half_a)):
         sd = shift_d[m]
-        print(f"    {lbl}: n={m.sum():,}  trung vị {np.median(sd):.0f}  "
+        print(f"    {lbl}: n={m.sum():,}  median {np.median(sd):.0f}  "
               f"p75 {np.percentile(sd, 75):.0f}  max {sd.max()}  "
-              f"âm {(sd < 0).sum():,}")
+              f"negative {(sd < 0).sum():,}")
 
     rows = []
     for lbl, t in (("dex_date", t_dex), ("vt_scan_date", t_vts)):
         for yr in sorted({d.year for d in t}):
             m = np.array([d.year == yr for d in t])
-            rows.append(dict(truc=lbl, nam=yr, n=int(m.sum()),
+            rows.append(dict(axis=lbl, year=yr, n=int(m.sum()),
                              mw=int(y[m].sum()),
-                             ty_le_mw=round(float(y[m].mean()), 4)))
+                             mw_rate=round(float(y[m].mean()), 4)))
     df = pd.DataFrame(rows)
-    print("\n### Phân bố theo năm — hai trục cho hai tập dữ liệu khác nhau")
-    print(df.pivot(index="nam", columns="truc", values="n")
+    print("\n### Distribution by year — the two axes give two different datasets")
+    print(df.pivot(index="year", columns="axis", values="n")
             .fillna(0).astype(int).to_string())
     return df
 
 
 # --------------------------------------------------------------------------
-# phần 2 — ba nhánh
+# part 2 — the three arms
 # --------------------------------------------------------------------------
 def _stratified_control(ds, t_dex, t_vts, seed: int):
-    """Hạ mẫu cửa sổ train 12 tháng đầu của trục dex về đúng cỡ + tỉ lệ mw
-    của cửa sổ train trên trục vts. Các kỳ test giữ nguyên hoàn toàn."""
-    # Hai mốc gốc phải tính MỘT lần. Để `min(...)` bên trong list comprehension
-    # là tính lại min trên toàn mảng cho từng phần tử — 259k² phép so sánh.
+    """Downsample the dex axis's first 12-month training window to exactly
+    the size and mw ratio of the vts axis's training window. The test periods
+    are left completely untouched."""
+    # The two origins must be computed ONCE. Leaving `min(...)` inside the
+    # list comprehension recomputes the min over the whole array for every
+    # element — 259k^2 comparisons.
     cut_dex = _ym(min(t_dex)) + 12
     cut_vts = _ym(min(t_vts)) + 12
     in_tr_dex = np.array([_ym(d) < cut_dex for d in t_dex])
@@ -165,15 +173,16 @@ def _stratified_control(ds, t_dex, t_vts, seed: int):
     for lab, k in ((1, tgt_mw), (0, tgt_gw)):
         pool = np.flatnonzero(in_tr_dex & (y == lab))
         if k > len(pool):
-            raise ValueError(f"không đủ mẫu nhãn {lab}: cần {k}, có {len(pool)}")
+            raise ValueError(f"not enough label-{lab} samples: need {k}, have {len(pool)}")
         keep[rng.choice(pool, size=k, replace=False)] = True
 
     idx = np.flatnonzero(keep)
-    # `base.subset` cắt theo hàng và GIỮ tên đặc trưng — cắt hàng không đụng
-    # cột. Bản viết tay trước đây đặt chúng về None, vừa sai vừa buộc đọc lại
-    # 2,66 triệu chuỗi nếu sau đó có ai hỏi tới.
+    # `base.subset` slices rows and KEEPS the feature names — slicing rows
+    # does not touch columns. The earlier hand-written version set them to
+    # None, which was both wrong and forced a re-read of 2.66 million strings
+    # if anyone asked for them later.
     sub = base.with_timestamps(base.subset(ds, idx, suffix="dexctl"), t_dex[idx])
-    log.info("nhánh dexctl: train %d -> %d mẫu (mw %d) để khớp nhánh vts",
+    log.info("dexctl arm: train %d -> %d samples (mw %d) to match the vts arm",
              int(in_tr_dex.sum()), tgt_n, tgt_mw)
     return sub
 
@@ -181,21 +190,21 @@ def _stratified_control(ds, t_dex, t_vts, seed: int):
 def run_arms(ds, t_dex, t_vts, model: str, seed: int, force: bool) -> dict:
     arms = {}
     specs = [
-        ("dex", "dex_date (lựa chọn của P2)", lambda: base.with_timestamps(ds, t_dex)),
-        ("vts", "vt_scan_date (thời điểm quan sát)", lambda: base.with_timestamps(ds, t_vts)),
-        ("dexctl", "dex_date, train hạ mẫu khớp vts", lambda: _stratified_control(ds, t_dex, t_vts, seed)),
+        ("dex", "dex_date (P2's choice)", lambda: base.with_timestamps(ds, t_dex)),
+        ("vts", "vt_scan_date (time of observation)", lambda: base.with_timestamps(ds, t_vts)),
+        ("dexctl", "dex_date, train downsampled to match vts", lambda: _stratified_control(ds, t_dex, t_vts, seed)),
     ]
     for key, desc, make in specs:
         name = f"exp10-{model}-{key}"
         out = io.result_path(f"{name}.json")
         if out.exists() and not force:
-            log.info("dùng lại %s", out.name)
+            log.info("reusing %s", out.name)
             arms[key] = (desc, json.loads(out.read_text()))
             continue
         cfg = experiment.RunConfig(
             name=name, model=model, top_k_features=defaults().top_k_features,
             seed=seed)
-        experiment.run(make(), cfg)   # ghi ra `out`; đọc lại ngay dưới
+        experiment.run(make(), cfg)   # writes `out`; re-read just below
         arms[key] = (desc, json.loads(out.read_text()))
     return arms
 
@@ -205,16 +214,16 @@ def compare(arms: dict, model: str) -> pd.DataFrame:
     for key, (desc, d) in arms.items():
         m = d["metrics"]
         rows.append(dict(
-            nhanh=key, mo_ta=desc,
+            arm=key, description=desc,
             n_train=d["n_train"], mw_train=round(d["train_malware_rate"], 4),
-            ky_test=d["n_test_periods"],
+            test_periods=d["n_test_periods"],
             aut_f1=round(reporting.aut_over(m, "f1", AUT_PERIODS), 4),
             aut_pr=round(reporting.aut_over(m, "precision", AUT_PERIODS), 4),
             aut_rec=round(reporting.aut_over(m, "recall", AUT_PERIODS), 4),
         ))
     df = pd.DataFrame(rows)
-    print(f"\n### So sánh ba nhánh (AUT trên {AUT_PERIODS} kỳ đầu)")
-    reporting.emit(df, f"exp10-{model}-compare", keys=["nhanh"])
+    print(f"\n### Comparing the three arms (AUT over the first {AUT_PERIODS} periods)")
+    reporting.emit(df, f"exp10-{model}-compare", keys=["arm"])
     return df
 
 
@@ -233,8 +242,8 @@ def plot(arms: dict, model: str, t_dex, t_vts) -> Path:
         f1 = d["metrics"]["f1"][:AUT_PERIODS]
         ax.plot(range(1, len(f1) + 1), f1, styles[key], lw=2,
                 color=colours[key], label=f"{key} — AUT {reporting.aut_over(d['metrics'], 'f1', AUT_PERIODS):.4f}")
-    ax.set_xlabel("tháng kiểm thử"); ax.set_ylabel("F1 (malware)")
-    ax.set_title("F1 theo thời gian, ba phép chia train/test", loc="left")
+    ax.set_xlabel("test month"); ax.set_ylabel("F1 (malware)")
+    ax.set_title("F1 over time, three train/test splits", loc="left")
     ax.set_ylim(0, 1); ax.legend(frameon=False, fontsize=9)
 
     ax = axes[1]
@@ -243,9 +252,9 @@ def plot(arms: dict, model: str, t_dex, t_vts) -> Path:
     clipped = np.clip(shift, lo, hi)
     ax.hist(clipped, bins=np.arange(lo - 0.5, hi + 1.5), color=theme.SERIES_COLORS["f1"])
     ax.axvline(0, color=theme.INK, lw=1.2)
-    ax.set_xlabel(f"vt_scan_date − dex_date (tháng; cắt tại {lo} và {hi})")
-    ax.set_ylabel("số ứng dụng")
-    ax.set_title(f"{(shift != 0).mean():.1%} số app đổi tháng", loc="left")
+    ax.set_xlabel(f"vt_scan_date - dex_date (months; clipped at {lo} and {hi})")
+    ax.set_ylabel("number of apps")
+    ax.set_title(f"{(shift != 0).mean():.1%} of apps change month", loc="left")
 
     for a in axes:
         a.grid(axis="y", color=theme.GRID, lw=0.8)
@@ -253,7 +262,7 @@ def plot(arms: dict, model: str, t_dex, t_vts) -> Path:
         for s in ("top", "right"):
             a.spines[s].set_visible(False)
 
-    fig.suptitle("Hình 14 — C1 thoả trên cả hai trục, nhưng cho hai kết quả khác nhau",
+    fig.suptitle("Figure 14 — C1 holds on both axes, yet they give different results",
                  y=1.02, fontsize=13)
     fig.tight_layout()
     out = plotting.save(fig, f"fig14-timestamp-axis-{model}", dpi=150)
@@ -262,21 +271,21 @@ def plot(arms: dict, model: str, t_dex, t_vts) -> Path:
 
 
 def checks(arms: dict, model: str) -> None:
-    print("\n  Kiểm tra nội tại:")
+    print("\n  Internal checks:")
     ref = io.result_path(f"exp01-{model}-top10000.json")
     if ref.exists() and "dex" in arms:
         b = json.loads(ref.read_text())["metrics"]["f1"]
         a = arms["dex"][1]["metrics"]["f1"]
         k = min(len(a), len(b), AUT_PERIODS)
         same = all(abs(x - z) < 1e-12 for x, z in zip(a[:k], b[:k]))
-        print(f"    nhánh dex trùng exp01? {'✔' if same else '✘'} "
-              f"({k} kỳ khớp từng điểm)" if same else
-              "    nhánh dex trùng exp01? ✘")
+        print(f"    dex arm matches exp01? {'✔' if same else '✘'} "
+              f"({k} periods equal point by point)" if same else
+              "    dex arm matches exp01? ✘")
     else:
-        print("    nhánh dex trùng exp01? — chưa có exp01 để so")
+        print("    dex arm matches exp01? — no exp01 to compare against")
     for key, (_, d) in arms.items():
         n = d["n_test_periods"]
-        print(f"    {key}: {n} kỳ test, train {d['n_train']:,} mẫu "
+        print(f"    {key}: {n} test periods, train {d['n_train']:,} samples "
               f"(mw {d['train_malware_rate']:.1%})")
 
 
@@ -295,15 +304,15 @@ def main() -> None:
     t_dex, t_vts, half_a = load_timestamps(args.force_timestamps)
 
     if len(t_dex) != len(ds):
-        raise SystemExit(f"lệch số bản ghi: meta {len(t_dex)} vs cache {len(ds)}")
+        raise SystemExit(f"record count mismatch: meta {len(t_dex)} vs cache {len(ds)}")
     if not all(a == b for a, b in zip(t_dex[:1000], ds.t[:1000])):
-        raise SystemExit("t_dex không khớp ds.t — thứ tự bản ghi đã lệch")
-    log.info("✔ t_dex khớp ds.t trên 1000 bản ghi đầu (ghép theo vị trí an toàn)")
+        raise SystemExit("t_dex does not match ds.t — the record order has drifted")
+    log.info("✔ t_dex matches ds.t over the first 1000 records (positional join is safe)")
 
     if "probe" in args.part:
         df = probe(t_dex, t_vts, half_a, ds.y)
         io.write_csv(df, io.result_path("exp10-timestamp-shift.csv"),
-                     keys=["truc", "nam"])
+                     keys=["axis", "year"])
 
     if "runs" in args.part:
         arms = run_arms(ds, t_dex, t_vts, args.model, args.seed, args.force)

@@ -1,16 +1,17 @@
-"""Sổ cái phải truy được về mã còn tồn tại — không chỉ về một chuỗi ký tự.
+"""The ledger must trace back to code that still exists — not just to a string.
 
-VÌ SAO CẦN TEST NÀY. Cột `command` của sổ cái là lời hứa "chạy lệnh này sẽ ra
-lại con số kia". Lời hứa ấy chưa từng được kiểm. Hai cách nó âm thầm sai:
+WHY THIS TEST EXISTS. The ledger's `command` column is a promise that "running
+this command reproduces that number". The promise was never checked. Two ways
+it fails silently:
 
-  1.  Đổi tên một script -> 146/148 dòng sổ cái trỏ vào hư không. Chính lần
-      refactor này đã đổi tên cả 11 script; nếu quên một chỗ `sed` thì không
-      có gì báo.
-  2.  Lỗi 3 (xem NOTES.md): `results/` từng chứa số của HAI phiên bản mã cho
-      cùng một hình, vì không ai buộc kết quả vào mã sinh ra nó.
+  1.  Rename a script -> 146/148 ledger rows point at nothing. This very
+      refactor renamed all 11 scripts; a missed `sed` would go unreported.
+  2.  Error 3 (see NOTES.md): `results/` once held numbers from TWO code
+      versions for the same figure, because nothing tied a result to the code
+      that produced it.
 
-Test này đóng lỗ thứ nhất hoàn toàn. Lỗ thứ hai cần đóng dấu phiên bản vào
-từng file kết quả — nay làm được vì `codespace/` đã là kho git.
+This test closes the first hole completely. The second needs a version stamp
+inside every result file — now possible, since `codespace/` is a git repo.
 """
 from __future__ import annotations
 
@@ -38,45 +39,47 @@ def test_every_command_names_a_script_that_exists(ledger_df):
         for name in _scripts_in(cmd)
         if not (ROOT / "experiments" / f"{name}.py").exists()})
     assert not missing, (
-        f"sổ cái trỏ tới script không tồn tại: {missing}. "
-        "Đổi tên script thì phải cập nhật cột `command` trong cùng một commit.")
+        f"the ledger points at scripts that do not exist: {missing}. "
+        "Renaming a script must update the `command` column in the same commit.")
 
 
 def test_most_rows_actually_carry_a_command(ledger_df):
-    """Một dòng không có lệnh tái sinh thì không kiểm chứng được."""
+    """A row without a regeneration command cannot be verified."""
     has = ledger_df["command"].fillna("").str.contains("experiments/").sum()
     assert has >= 0.9 * len(ledger_df), (
-        f"chỉ {has}/{len(ledger_df)} dòng có lệnh tái sinh")
+        f"only {has}/{len(ledger_df)} rows carry a regeneration command")
 
 
 def test_every_experiment_script_is_reachable_from_the_ledger(ledger_df):
-    """Script không xuất hiện trong sổ cái nào = kết quả của nó không được đối chiếu."""
+    """A script in no ledger row means its results are never compared."""
     named = {n for cmd in ledger_df["command"].dropna() for n in _scripts_in(cmd)}
     on_disk = {p.stem for p in (ROOT / "experiments").glob("*.py")
                if p.stem != "make_ledger"}
     orphan = sorted(on_disk - named)
     assert not orphan, (
-        f"script không được sổ cái nhắc tới: {orphan}. Hoặc viết collector "
-        "cho nó, hoặc nói rõ vì sao nó không sinh hiện vật nào.")
+        f"scripts the ledger never mentions: {orphan}. Either write a collector "
+        "for it, or state why it produces no artifact.")
 
 
 def test_run_id_prefixes_are_decoupled_from_script_names():
-    """Mã định danh lần chạy (`exp01-…`) CỐ Ý không đi theo tên file script.
+    """Run ids (`exp01-...`) DELIBERATELY do not track script names.
 
-    Tên script nói *nó dựng hiện vật nào* (`fig06_decay_and_tau.py`); mã định
-    danh lần chạy là nhãn ổn định nằm cả trong tên file kết quả lẫn trong
-    trường `run.name` bên trong JSON. Buộc hai thứ vào nhau nghĩa là mỗi lần
-    đổi tên script lại phải viết lại 44 file kết quả và nội dung bên trong
-    chúng — đúng kiểu thay đổi làm hỏng phép đối chiếu mà không đổi con số nào.
+    A script name says *which artifact it builds*
+    (`fig06_decay_and_tau.py`); the run id is a stable label that appears
+    both in the result file's name and in the JSON's `run.name` field. Tying
+    the two together would mean rewriting 44 result files and their contents
+    on every script rename — exactly the kind of change that breaks the
+    comparison without changing a single number.
 
-    Test này ghi lại quyết định đó, và sẽ đổ nếu ai đó vô tình đổi tiền tố.
+    This test records that decision, and fails if someone changes a prefix by
+    accident.
     """
     import json
     res = ROOT / "results"
     sample = sorted(res.glob("exp*.json"))
-    assert sample, "không còn file kết quả nào mang tiền tố mã định danh"
+    assert sample, "no result file carries a run-id prefix any more"
     for p in sample[:8]:
         name = json.loads(p.read_text())["run"]["name"]
         assert name == p.stem, (
-            f"{p.name}: tên file và `run.name` ({name}) phải trùng nhau — "
-            "đó là thứ buộc một con số vào đúng lần chạy đã sinh ra nó")
+            f"{p.name}: the file name and `run.name` ({name}) must agree — "
+            "that is what binds a number to the run that produced it")

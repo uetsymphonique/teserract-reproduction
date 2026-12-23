@@ -1,10 +1,11 @@
-"""Hai bộ phân lớp của P2, siêu tham số lấy nguyên từ Phụ lục A.1.
+"""P2's two classifiers, hyper-parameters taken verbatim from Appendix A.1.
 
-`DeepDrebin` được hiện thực lại bằng Keras thay vì PyTorch (bản gốc dùng PyTorch).
-Kiến trúc và siêu tham số giữ nguyên từng chi tiết; PyTorch không được cài vì
-TensorFlow đã có sẵn cho phần P3 và thêm torch là ~2.5 GB không cần thiết. Với một
-MLP hai lớp thì hai framework tương đương về mặt toán học — nhưng khác nhau ở cách
-khởi tạo trọng số mặc định, nên **không kỳ vọng khớp bit-by-bit** với bài báo.
+`DeepDrebin` is re-implemented in Keras rather than PyTorch (the original uses
+PyTorch). The architecture and hyper-parameters are kept detail for detail;
+PyTorch is not installed because TensorFlow was already needed for the P3 work
+and adding torch is an unnecessary ~2.5 GB. For a two-layer MLP the two
+frameworks are mathematically equivalent — but their default weight
+initialisation differs, so **no bit-for-bit match with the paper is expected**.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ __all__ = ["drebin_svm", "DeepDrebin", "build"]
 
 
 def drebin_svm(*, settings: Settings | None = None, **overrides) -> LinearSVC:
-    """Drebin (Arp et al. 2014): SVM tuyến tính, C=1, max_iter=5000."""
+    """Drebin (Arp et al. 2014): linear SVM, C=1, max_iter=5000."""
     st = resolve(settings)
     params = {**st.drebin_params, "random_state": st.seed}
     params.update(overrides)
@@ -27,10 +28,10 @@ def drebin_svm(*, settings: Settings | None = None, **overrides) -> LinearSVC:
 
 
 class _BatchSequence:
-    """Sinh batch, giải nén sparse → dense theo từng batch.
+    """Yields batches, densifying sparse rows one batch at a time.
 
-    Cần thiết vì ma trận Drebin là sparse 259K × ~1M: ép dense toàn bộ sẽ nổ RAM,
-    nhưng Keras thì cần dense.
+    Needed because the Drebin matrix is sparse, 259K x ~1M: densifying all of
+    it blows up RAM, yet Keras needs dense input.
     """
 
     def __init__(self, X, y, batch_size, shuffle, rng):
@@ -53,18 +54,18 @@ class _BatchSequence:
 
 
 class DeepDrebin(BaseEstimator, ClassifierMixin):
-    """MLP của Grosse et al. 2017, theo mô tả ở P2 Phụ lục A.1.
+    """The MLP of Grosse et al. 2017, as described in P2 Appendix A.1.
 
-    input → 200 → ReLU → Dropout(0.5) → 200 → ReLU → Dropout(0.5) → 2
-    SGD, lr=0.05, batch=64, 10 epoch.
+    input -> 200 -> ReLU -> Dropout(0.5) -> 200 -> ReLU -> Dropout(0.5) -> 2
+    SGD, lr=0.05, batch=64, 10 epochs.
     """
 
     def __init__(self, hidden_units=(200, 200), dropout=0.5, epochs=10,
                  batch_size=64, learning_rate=0.05, seed=None,
                  verbose=0):
-        # `seed=None` -> phân giải từ `Settings` lúc `fit`, không phải lúc
-        # định nghĩa lớp. sklearn đòi `__init__` lưu tham số **nguyên trạng**
-        # (get_params/clone), nên không được phân giải ở đây.
+        # `seed=None` -> resolved from `Settings` at `fit` time, not at class
+        # definition time. sklearn requires `__init__` to store parameters
+        # **verbatim** (get_params/clone), so nothing may be resolved here.
         self.hidden_units = hidden_units
         self.dropout = dropout
         self.epochs = epochs
@@ -75,7 +76,7 @@ class DeepDrebin(BaseEstimator, ClassifierMixin):
 
     @property
     def seed_(self) -> int:
-        """Seed đã phân giải. Dùng cái này, đừng dùng `self.seed` trực tiếp."""
+        """The resolved seed. Use this, never `self.seed` directly."""
         return resolve(None).seed if self.seed is None else self.seed
 
     def _build(self, n_features: int):
@@ -87,7 +88,7 @@ class DeepDrebin(BaseEstimator, ClassifierMixin):
         for units in self.hidden_units:
             layers += [keras.layers.Dense(units, activation="relu"),
                        keras.layers.Dropout(self.dropout)]
-        layers.append(keras.layers.Dense(2))          # 2 đầu ra, như bài mô tả
+        layers.append(keras.layers.Dense(2))          # 2 outputs, as described
         model = keras.Sequential(layers)
         model.compile(
             optimizer=keras.optimizers.SGD(learning_rate=self.learning_rate),
@@ -116,10 +117,10 @@ class DeepDrebin(BaseEstimator, ClassifierMixin):
         self.model_.fit(ds, epochs=self.epochs, verbose=self.verbose)
         return self
 
-    # Ngân sách bộ nhớ cho MỘT batch dự đoán đã làm dày. 4096 hàng × 10.000
-    # đặc trưng = 164 MB, nằm gọn dưới mức này nên mọi thực nghiệm top-k giữ
-    # nguyên batch 4096 và kết quả cũ không đổi. Nhưng Hình 2c chạy trên toàn
-    # bộ 2.657.297 đặc trưng: 4096 hàng ở đó là **43,5 GB** cho một lượt.
+    # Memory budget for ONE densified prediction batch. 4096 rows x 10,000
+    # features = 164 MB, comfortably under this, so every top-k experiment
+    # keeps a batch of 4096 and earlier results are unchanged. But Figure 2c
+    # runs on all 2,657,297 features: 4096 rows there is **43.5 GB** per pass.
     PREDICT_BUDGET_BYTES = 1 << 30            # 1 GiB
 
     def _predict_batch_size(self, n_features: int) -> int:
@@ -144,7 +145,7 @@ class DeepDrebin(BaseEstimator, ClassifierMixin):
         return self._logits(X).argmax(axis=1).astype(np.int8)
 
     def decision_function(self, X) -> np.ndarray:
-        """Biên độ quyết định (logit lớp 1 − logit lớp 0), cho TRANSCENDENT."""
+        """Decision margin (class-1 logit minus class-0 logit), for TRANSCENDENT."""
         z = self._logits(X)
         return z[:, 1] - z[:, 0]
 
@@ -153,9 +154,9 @@ _REGISTRY = {"drebin": drebin_svm, "deepdrebin": DeepDrebin}
 
 
 def build(name: str, **overrides):
-    """Tạo bộ phân lớp theo tên, để script thực nghiệm nhận tham số dòng lệnh."""
+    """Build a classifier by name, so scripts can take it from the command line."""
     try:
         return _REGISTRY[name](**overrides)
     except KeyError:
         raise ValueError(
-            f"model không rõ: {name!r}. Có: {sorted(_REGISTRY)}") from None
+            f"unknown model: {name!r}. Available: {sorted(_REGISTRY)}") from None

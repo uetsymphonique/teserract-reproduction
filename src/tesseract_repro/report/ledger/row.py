@@ -1,8 +1,8 @@
-"""Đơn vị của sổ cái: một dòng, và vài hàm đọc kết quả dùng chung.
+"""The ledger's unit: one row, plus a few shared result-reading helpers.
 
-Tách khỏi `collectors.py` vì hai lý do đổi khác nhau: `Row` đổi khi ta đổi
-*cách ghi chép* (thêm cột, đổi dung sai), còn collector đổi khi ta đọc thêm
-một hiện vật của bài báo.
+Kept apart from `collectors.py` because the two change for different reasons:
+`Row` changes when we change *how we record* (a new column, a new tolerance),
+while a collector changes when we read one more artifact of the paper.
 """
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from tesseract_repro.core import config
+from tesseract_repro.core import io
 
 __all__ = ["Row", "TOL_AUT", "_res", "_load_json", "_load_csv", "_aut",
            "_missing"]
 
-TOL_AUT = 0.05          # cùng ngưỡng đã dùng cho Bảng 1
+TOL_AUT = 0.05          # the same tolerance already used for Table 1
 
 
 @dataclass
@@ -37,16 +37,16 @@ class Row:
         if self.status:
             return self
         if self.paper is None:
-            self.status = "khong_so"
+            self.status = "no_number"
         elif isinstance(self.ours, (int, float)) and isinstance(
                 self.paper, (int, float)):
             self.delta = round(float(self.ours) - float(self.paper), 4)
-            self.status = "khop" if abs(self.delta) <= TOL_AUT else "lech"
+            self.status = "match" if abs(self.delta) <= TOL_AUT else "mismatch"
         return self
 
 
 def _res(name: str) -> Path:
-    return config.RESULTS_DIR / name
+    return io.result_path(name)
 
 
 def _load_json(name: str):
@@ -66,5 +66,5 @@ def _aut(metrics: dict, metric: str = "f1") -> float:
 
 def _missing(artifact, model, quantity, source, command) -> Row:
     return Row(artifact, model, quantity, None, None, source, command,
-               status="thieu", note="chưa chạy")
+               status="missing", note="not run yet")
 

@@ -1,57 +1,62 @@
-"""Thuật toán 1 của P2 (§4.3) — dò tỉ lệ malware φ trong tập huấn luyện.
+"""P2's Algorithm 1 (§4.3) — searching for the training malware ratio phi.
 
-Bài toán tối ưu (P2, công thức 5):
+The optimisation problem (P2, equation 5):
 
-    maximise_φ {P}   với ràng buộc   E ≤ E_max
+    maximise_phi {P}   subject to   E <= E_max
 
-trong đó P ∈ {F1, Precision, Recall} của **lớp malware**, và mỗi mục tiêu có một
-định nghĩa sai số riêng (§4.3):
+where P is one of {F1, Precision, Recall} of the **malware class**, and each
+objective has its own error definition (§4.3):
 
-    P = F1        → E = 1 − Accuracy      (phạt cả FP lẫn FN)
-    P = Precision → E = FNR               (lỗi là mw bị bỏ sót)
-    P = Recall    → E = FPR               (lỗi là gw bị báo nhầm)
+    P = F1        -> E = 1 - Accuracy      (penalises both FP and FN)
+    P = Precision -> E = FNR               (the error is malware missed)
+    P = Recall    -> E = FPR               (the error is goodware flagged)
 
-`tesseract.metrics.error_rate` đã hiện thực đúng ba định nghĩa này, nên ta dùng lại.
+`tesseract.metrics.error_rate` already implements those three definitions, so
+we reuse it.
 
-TẠI SAO KHÔNG DÙNG `tesseract.spatial.search_optimal_train_ratio`
-------------------------------------------------------------------
-Mã nguồn tác giả phát hành có một hàm cùng mục đích, nhưng nó hiện thực **bản
-hội nghị (P1)** chứ không phải Thuật toán 1 như P2 mô tả. Năm điểm lệch, đã đối
-chiếu từng dòng:
+WHY NOT `tesseract.spatial.search_optimal_train_ratio`
+-------------------------------------------------------
+The released source has a function with the same purpose, but it implements
+the **conference version (P1)**, not Algorithm 1 as P2 describes it. Five
+divergences, compared line by line:
 
-1.  **Miền dò.** P2 §4.3 nói rõ: "we relax the constraint on line 6 from
-    (σ̂ ≤ φ ≤ 0.5) to a broader range of (µ ≤ φ ≤ 1.0)". Nhưng hàm phát hành để
-    mặc định `end_tr_rate=0.6`, và `tr_proportions = np.arange(start, end+step,
-    step)` → lưới dừng ở 0.60. **Với tham số mặc định, hàm này không thể tìm ra
-    φ*_Rec = 0.95 mà chính Bảng 3 của P2 công bố.**
+1.  **Search domain.** P2 §4.3 says explicitly: "we relax the constraint on
+    line 6 from (sigma-hat <= phi <= 0.5) to a broader range of
+    (mu <= phi <= 1.0)". But the released function defaults to
+    `end_tr_rate=0.6`, and `tr_proportions = np.arange(start, end+step, step)`
+    -> the grid stops at 0.60. **With its default arguments this function
+    cannot find the phi*_Rec = 0.95 that P2's own Table 3 publishes.**
 
-2.  **Ưu tiên điểm bất định.** P2 §4.3: "we prioritize the most uncertain points
-    (e.g., points close to the decision boundary of the SVM)" khi hạ mẫu goodware.
-    Nhưng `downsample_to_rate(y, ...)` chỉ nhận **mảng nhãn** — không có X, không
-    có bộ phân lớp. Nó *không thể* ưu tiên theo khoảng cách tới siêu phẳng. Thực
-    tế nó lấy mẫu đều ngẫu nhiên.
+2.  **Prioritising uncertain points.** P2 §4.3: "we prioritize the most
+    uncertain points (e.g., points close to the decision boundary of the SVM)"
+    when downsampling goodware. But `downsample_to_rate(y, ...)` only receives
+    the **label array** — no X, no classifier. It *cannot* prioritise by
+    distance to the hyperplane. In practice it samples uniformly at random.
 
-3.  **Không gian đặc trưng.** Hàm phát hành huấn luyện trên toàn bộ ~2,66 triệu
-    đặc trưng, trong khi §2.4 nói mọi thực nghiệm sau đó dùng top-10k.
+3.  **Feature space.** The released function trains on all ~2.66 million
+    features, whereas §2.4 says every subsequent experiment uses top-10k.
 
-4.  **RNG không gieo hạt.** Lấy mẫu bằng `random.sample` của Python, dòng
-    `random.seed(33)` bị comment ở `spatial.py:257`. Xem `tesseract_repro.sampling`.
+4.  **Unseeded RNG.** It samples with Python's `random.sample`, and the line
+    `random.seed(33)` is commented out at `spatial.py:257`. See
+    `tesseract_repro.ml.sampling`.
 
-5.  **Luật chọn.** `find_optimal_train_ratio` sắp xếp AUT giảm dần rồi trả về
-    điểm đầu tiên thoả sai số — nó bỏ qua bước khởi tạo φ* = σ̂ ở dòng 5 và điều
-    kiện "chỉ thay nếu *tốt hơn*" ở dòng 11 của Thuật toán 1.
+5.  **Selection rule.** `find_optimal_train_ratio` sorts AUT descending and
+    returns the first point meeting the error bound — it skips the
+    phi* = sigma-hat initialisation on line 5 and the "replace only if
+    *better*" condition on line 11 of Algorithm 1.
 
-Nên module này chép thẳng từ mã giả của Thuật toán 1, có gieo hạt, có top-k.
-Điểm 2 (ưu tiên điểm bất định) **chúng tôi cũng không hiện thực** — và nói rõ
-điều đó, vì bài báo không mô tả đủ chi tiết để tái lập: không nêu lấy khoảng
-cách từ bộ phân lớp nào, huấn luyện ở vòng nào, hay xử lý ra sao khi φ thay đổi
-làm siêu phẳng dịch. Ta dùng lấy mẫu đều, giống hệt mã phát hành.
+So this module transcribes Algorithm 1's pseudocode directly, with seeding and
+with top-k. Point 2 (prioritising uncertain points) **we do not implement
+either** — and we say so plainly, because the paper does not describe it in
+enough detail to reproduce: it does not say which classifier the distances
+come from, at which round it is trained, or what happens when a change in phi
+moves the hyperplane. We sample uniformly, exactly as the released code does.
 
-MỘT LƯỢT LƯỚI, BA CÂU TRẢ LỜI
-------------------------------
-Mã phát hành chạy lại toàn bộ lưới cho mỗi mục tiêu (3 × 19 lần huấn luyện).
-Không cần: với mỗi φ, một lần huấn luyện cho ra đủ tp/fp/tn/fn, từ đó suy ra cả
-ba AUT và cả ba sai số. Ta huấn luyện 19 lần thay vì 57.
+ONE GRID PASS, THREE ANSWERS
+-----------------------------
+The released code re-runs the whole grid for each objective (3 x 19 trainings).
+That is unnecessary: for each phi, one training yields tp/fp/tn/fn, from which
+all three AUTs and all three error rates follow. We train 19 times, not 57.
 """
 from __future__ import annotations
 
@@ -68,21 +73,21 @@ __all__ = ["TARGETS", "EMAX", "GridPoint", "search_phi", "pick_phi"]
 
 TARGETS = ("f1", "precision", "recall")
 
-# P2 §4.4: "Emax = 5% cho φ*_Rec, 10% cho φ*_F1, 15% cho φ*_Prec".
+# P2 §4.4: "Emax = 5% for phi*_Rec, 10% for phi*_F1, 15% for phi*_Prec".
 EMAX: dict[str, float] = {"f1": 0.10, "precision": 0.15, "recall": 0.05}
 
 
 @dataclass
 class GridPoint:
-    """Một điểm trên lưới φ, kèm cả ba chỉ số và cả ba sai số."""
-    phi: float                      # tỉ lệ mw yêu cầu
-    phi_actual: float               # tỉ lệ mw thực sự đạt được
+    """One point of the phi grid, with all three metrics and all three errors."""
+    phi: float                      # the mw ratio asked for
+    phi_actual: float               # the mw ratio actually achieved
     n_train: int
     n_mw: int
     n_gw: int
     aut: dict[str, float] = field(default_factory=dict)
     error: dict[str, float] = field(default_factory=dict)
-    is_baseline: bool = False       # True cho điểm khởi tạo φ = σ̂ (dòng 5)
+    is_baseline: bool = False       # True for the phi = sigma-hat start point (line 5)
 
     def row(self) -> dict:
         return {"phi": self.phi, "phi_actual": round(self.phi_actual, 4),
@@ -94,7 +99,7 @@ class GridPoint:
 
 def _evaluate(model: str, X_tr, y_tr, t_tr, X_vals, y_vals, t_vals,
               model_overrides: dict | None = None) -> tuple[dict, dict]:
-    """Huấn luyện một lần, trả về (AUT, sai số) cho cả ba mục tiêu."""
+    """Train once; return (AUT, error) for all three objectives."""
     from tesseract import evaluation, metrics as tm
 
     from tesseract_repro.ml import models
@@ -116,16 +121,18 @@ def search_phi(X, y, t, *, model: str,
                seed: int | None = None,
                model_overrides: dict | None = None,
                settings: Settings | None = None) -> list[GridPoint]:
-    """Pha khởi tạo + dò lưới của Thuật toán 1 (dòng 1–10).
+    """Algorithm 1's initialisation and grid search (lines 1-10).
 
-    `X, y, t` là **toàn bộ tập huấn luyện** Tr (ví dụ 12 tháng của 2014). Hàm tự
-    chia thành ProperTr (`proper_train_size` tháng đầu) và Val (phần còn lại, cắt
-    thành các lát `validation_size` tháng) — đúng dòng 1–2.
+    `X, y, t` is the **entire training set** Tr (for example the 12 months of
+    2014). The function splits it itself into ProperTr (the first
+    `proper_train_size` months) and Val (the rest, cut into slices of
+    `validation_size` months) — exactly lines 1-2.
 
-    Mặc định 8 + 4 tháng, khớp chú thích Hình 7 của P2: "the final four months of
-    data in the training set are utilized as the validation set".
+    The 8 + 4 month default matches P2's Figure 7 caption: "the final four
+    months of data in the training set are utilized as the validation set".
 
-    Trả về danh sách điểm lưới; phần tử đầu là điểm khởi tạo φ = σ̂ (dòng 5).
+    Returns the list of grid points; the first element is the
+    phi = sigma-hat start point (line 5).
     """
     from tesseract import temporal
 
@@ -139,33 +146,34 @@ def search_phi(X, y, t, *, model: str,
     if top_k is UNSET:
         top_k = st.top_k_features
 
-    # --- dòng 1–2: chia ProperTr / Val theo thời gian ---------------------
+    # --- lines 1-2: split ProperTr / Val along time ----------------------
     Xp, X_vals, yp, y_vals, tp, t_vals = temporal.time_aware_train_test_split(
         X, y, t, train_size=proper_train_size, test_size=validation_size,
         granularity=granularity)
 
     if not temporal.assert_train_test_temporal_consistency(tp, t_vals[0]):
-        raise AssertionError("vi phạm C1 giữa ProperTr và Val")
+        raise AssertionError("C1 violated between ProperTr and Val")
 
-    # --- dòng 1: ép δ = σ̂ trên Val (ràng buộc C3) -------------------------
-    # Tỉ lệ tự nhiên đã ~10% nên bước này thường là no-op, nhưng Thuật toán 1
-    # yêu cầu rõ ràng nên ta làm, và ghi lại nếu nó thực sự cắt mẫu.
+    # --- line 1: force delta = sigma-hat on Val (constraint C3) ----------
+    # The natural rate is already ~10%, so this is usually a no-op, but
+    # Algorithm 1 demands it explicitly, so we do it and log it if it bites.
     for i in range(len(y_vals)):
         before = len(y_vals[i])
         X_vals[i], y_vals[i], t_vals[i] = sampling.to_mw_rate(
             X_vals[i], y_vals[i], t_vals[i], st.malware_rate, seed=seed)
         if len(y_vals[i]) != before:
-            log.info("  Val[%d]: %d -> %d mẫu để đạt δ=σ̂", i, before,
+            log.info("  Val[%d]: %d -> %d samples to reach delta=sigma-hat", i, before,
                      len(y_vals[i]))
 
-    log.info("ProperTr=%d mẫu (mw %.1f%%) | Val=%d lát, %d mẫu (mw %.1f%%)",
+    log.info("ProperTr=%d samples (mw %.1f%%) | Val=%d slices, %d samples (mw %.1f%%)",
              len(yp), 100 * yp.mean(), len(y_vals),
              sum(len(v) for v in y_vals),
              100 * np.mean([v.mean() for v in y_vals]))
 
-    # --- chọn đặc trưng MỘT LẦN trên ProperTr -----------------------------
-    # Có chủ ý: nếu chọn lại cho từng φ thì φ thay đổi đồng thời cả không gian
-    # đặc trưng lẫn phân phối lớp, không còn tách được ảnh hưởng của φ.
+    # --- select features ONCE on ProperTr --------------------------------
+    # Deliberate: re-selecting per phi would make phi change the feature space
+    # and the class distribution at once, and its effect would no longer be
+    # separable.
     if top_k:
         idx = features.fit_selector(Xp, yp, top_k)
         Xp = Xp[:, idx]
@@ -173,25 +181,26 @@ def search_phi(X, y, t, *, model: str,
 
     points: list[GridPoint] = []
 
-    # --- dòng 3–5: khởi tạo bằng tỉ lệ tự nhiên σ̂ -------------------------
+    # --- lines 3-5: initialise with the natural ratio sigma-hat ----------
     aut, err = _evaluate(model, Xp, yp, tp, X_vals, y_vals, t_vals,
                          model_overrides)
     points.append(GridPoint(
         phi=float(yp.mean()), phi_actual=float(yp.mean()), n_train=len(yp),
         n_mw=int(yp.sum()), n_gw=int((yp == 0).sum()),
         aut=aut, error=err, is_baseline=True))
-    log.info("  σ̂ = %.3f -> AUT(F1)=%.4f  E(F1)=%.4f",
+    log.info("  sigma-hat = %.3f -> AUT(F1)=%.4f  E(F1)=%.4f",
              yp.mean(), aut["f1"], err["f1"])
 
-    # --- dòng 6–10: dò lưới ----------------------------------------------
+    # --- lines 6-10: grid search -----------------------------------------
     grid = np.arange(mu, phi_max, mu)
     for phi in grid:
         phi = round(float(phi), 10)
         Xg, yg, tg = sampling.to_mw_rate(Xp, yp, tp, phi, seed=seed)
         if int(yg.sum()) != int(yp.sum()):
-            # Thuật toán 1 dòng 7 chỉ hạ mẫu *goodware*. Nếu mw cũng bị cắt thì
-            # φ đã vượt quá khả năng của tập; ghi lại thay vì im lặng.
-            log.warning("  φ=%.2f: mw bị cắt %d -> %d (không chỉ hạ gw)",
+            # Algorithm 1 line 7 downsamples *goodware* only. If mw is cut
+            # too, phi has exceeded what the set can supply; log it rather
+            # than stay silent.
+            log.warning("  phi=%.2f: mw was cut %d -> %d (not gw alone)",
                         phi, int(yp.sum()), int(yg.sum()))
         aut, err = _evaluate(model, Xg, yg, tg, X_vals, y_vals, t_vals,
                              model_overrides)
@@ -199,7 +208,7 @@ def search_phi(X, y, t, *, model: str,
             phi=phi, phi_actual=float(yg.mean()), n_train=len(yg),
             n_mw=int(yg.sum()), n_gw=int((yg == 0).sum()),
             aut=aut, error=err))
-        log.info("  φ=%.2f (n=%6d, mw %.1f%%) -> AUT F1=%.4f Pr=%.4f Rec=%.4f"
+        log.info("  phi=%.2f (n=%6d, mw %.1f%%) -> AUT F1=%.4f Pr=%.4f Rec=%.4f"
                  " | E F1=%.4f Pr=%.4f Rec=%.4f", phi, len(yg),
                  100 * yg.mean(), aut["f1"], aut["precision"], aut["recall"],
                  err["f1"], err["precision"], err["recall"])
@@ -208,16 +217,17 @@ def search_phi(X, y, t, *, model: str,
 
 def pick_phi(points: list[GridPoint], target: str,
              emax: float | None = None) -> tuple[float, float, float]:
-    """Dòng 5 và 11–14 của Thuật toán 1: chọn φ* cho một mục tiêu.
+    """Lines 5 and 11-14 of Algorithm 1: choose phi* for one objective.
 
-    Khởi tạo bằng điểm σ̂, rồi chỉ thay khi điểm lưới **tốt hơn thật sự** và
-    thoả ràng buộc sai số. Đây là chỗ khác `find_optimal_train_ratio` của mã
-    phát hành, vốn chỉ sắp xếp AUT giảm dần rồi lấy điểm hợp lệ đầu tiên.
+    Start from the sigma-hat point and replace it only when a grid point is
+    **genuinely better** and meets the error bound. This is where we differ
+    from the released `find_optimal_train_ratio`, which merely sorts AUT
+    descending and takes the first admissible point.
 
-    Trả về (φ*, AUT tại φ*, sai số tại φ*).
+    Returns (phi*, the AUT at phi*, the error at phi*).
     """
     if target not in TARGETS:
-        raise ValueError(f"mục tiêu không hợp lệ: {target}")
+        raise ValueError(f"invalid objective: {target}")
     emax = EMAX[target] if emax is None else emax
 
     base = next(p for p in points if p.is_baseline)

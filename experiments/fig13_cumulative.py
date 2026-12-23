@@ -1,12 +1,14 @@
 #!/usr/bin/env python
-"""Hình 13 — ước lượng TÍCH LUỸ của suy giảm theo thời gian (P2 Phụ lục A.3).
+"""Figure 13 — the CUMULATIVE estimate of time decay (P2 Appendix A.3).
 
-Bản tích luỹ của Hình 6: giá trị tại kỳ k tính trên toàn bộ khoảng [W, W+k∆)
-thay vì riêng [W+(k−1)∆, W+k∆). P2 §4.2 nói rõ ước lượng điểm luôn được ưu
-tiên, còn tích luỹ "can be misleading if reported on their own".
+The cumulative version of Figure 6: the value at period k is computed over the
+whole interval [W, W+k*delta) instead of [W+(k-1)*delta, W+k*delta) alone. P2
+§4.2 states plainly that point estimates are always to be preferred, and that
+cumulative ones "can be misleading if reported on their own".
 
-Script này KHÔNG huấn luyện gì — nó đọc lại kết quả exp01 đã lưu, vì số đếm
-tích luỹ (`tp_cumu`, …) đã được `tesseract.metrics` ghi sẵn ở mỗi kỳ.
+This script trains NOTHING — it re-reads the stored exp01 results, because the
+cumulative counts (`tp_cumu`, …) are already written by `tesseract.metrics` at
+every period.
 
     python experiments/fig13_cumulative.py
 """
@@ -38,7 +40,7 @@ def main() -> None:
     for ax, model in zip(axes, args.models):
         path = io.result_path(f"{SOURCES[model]}.json")
         if not path.exists():
-            raise SystemExit(f"thiếu {path}; chạy exp01 cho {model} trước")
+            raise SystemExit(f"{path} is missing; run exp01 for {model} first")
         m = experiment.Results.load(path).metrics
         n = len(m["f1"])
         x = np.arange(1, n + 1)
@@ -56,26 +58,26 @@ def main() -> None:
                          "last_pnt": round(float(m[col][-1]), 4),
                          "last_cml": round(cml[-1], 4)})
 
-        ax.set_title(f"{model} — Tr 2014, Ts 2015–2018", fontsize=9.5)
-        ax.set_xlabel("Kỳ kiểm thử (tháng)")
+        ax.set_title(f"{model} — Tr 2014, Ts 2015-2018", fontsize=9.5)
+        ax.set_xlabel("Test period (months)")
         ax.set_ylim(0, 1.02)
 
-    axes[0].set_ylabel("Ước lượng tích luỹ")
+    axes[0].set_ylabel("Cumulative estimate")
     out = plotting.finish(
         fig, "fig13-cumulative", legend_from=axes[0],
-        title="Hình 13 — ước lượng tích luỹ (so với Hình 6 là ước lượng điểm)")
+        title="Figure 13 — cumulative estimate (Figure 6 is the point estimate)")
 
     df = pd.DataFrame(rows)
     reporting.emit(df, "fig13-cumulative", keys=["model", "metric"])
     print(f"-> {out}")
 
-    print("\n=== Vì sao P2 cảnh báo không nên báo cáo riêng ước lượng tích luỹ ===")
+    print("\n=== Why P2 warns against reporting cumulative estimates alone ===")
     for model in args.models:
         s = df[df.model == model]
         f1 = s[s.metric == "f1"].iloc[0]
         print(f"  {model:<11} AUT={f1['aut_pnt']:.4f}  AUT_cml={f1['aut_cml']:.4f}"
               f"  (+{f1['aut_cml'] - f1['aut_pnt']:.4f})"
-              f" | F1 kỳ cuối: điểm {f1['last_pnt']:.4f} vs tích luỹ"
+              f" | final-period F1: point {f1['last_pnt']:.4f} vs cumulative"
               f" {f1['last_cml']:.4f}")
 
 

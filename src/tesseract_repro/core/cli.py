@@ -1,9 +1,10 @@
-"""Tham số dòng lệnh dùng chung cho các script thực nghiệm.
+"""Command-line flags shared by the experiment scripts.
 
-Chỉ gom những cờ thực sự LẶP LẠI: trong 36 lần `add_argument` của
-`experiments/`, đúng 18 lần là bốn cờ dưới đây. Phần còn lại là tham số riêng
-của từng thực nghiệm (`--mu`, `--phi-max`, `--reject-rate`, `--folds`…) —
-chúng KHÔNG phải boilerplate và không được kéo vào đây.
+Only the flags that genuinely REPEAT are collected here: of the 36
+`add_argument` calls across `experiments/`, exactly 18 were the four flags
+below. The rest are each experiment's own parameters (`--mu`, `--phi-max`,
+`--reject-rate`, `--folds`, …) — those are not boilerplate and must not be
+dragged in here.
 """
 from __future__ import annotations
 
@@ -21,21 +22,21 @@ def standard_parser(doc: str | None = None, *, model: bool | list[str] = False,
                     top_k_default: int | None | Unset = UNSET,
                     settings: Settings | None = None
                     ) -> argparse.ArgumentParser:
-    """Dựng parser với các cờ chuẩn được bật theo yêu cầu.
+    """Build a parser with the standard flags switched on as requested.
 
-    `model=True` cho cả hai mô hình; truyền danh sách để hạn chế
-    (ví dụ `model=["drebin"]` khi thực nghiệm chỉ chạy được Drebin).
+    `model=True` offers both models; pass a list to restrict them (for example
+    `model=["drebin"]` when the experiment only runs for Drebin).
 
-    Mặc định của `--seed` và `--top-k` đọc từ `Settings` **lúc gọi hàm này**,
-    nên một script có thể dựng parser dưới một cấu hình khác mà không phải
-    sửa biến toàn cục.
+    The defaults of `--seed` and `--top-k` are read from `Settings` **when
+    this function is called**, so a script can build its parser under a
+    different configuration without touching any global.
 
-    `seed_default` / `top_k_default` theo đúng quy ước UNSET của dự án: để
-    nguyên UNSET là "lấy từ Settings", truyền `None` là "mặc định thật sự
-    bằng None". `fig06_decay_and_tau` cần `None`, vì ở đó `--seed`/`--top-k`
-    quyết định TÊN FILE kết quả (`exp01-drebin-top10000` so với
-    `…-seed0`), nên một mặc định 0/10000 sẽ đổi tên của chính đường cơ sở
-    mà bốn script khác nạp lại.
+    `seed_default` / `top_k_default` follow the project's UNSET convention:
+    leaving them UNSET means "take it from Settings", while passing `None`
+    means "the default really is None". `fig06_decay_and_tau` needs `None`,
+    because there those two flags decide the RESULT FILE NAME
+    (`exp01-drebin-top10000` versus `…-seed0`), so a default of 0/10000 would
+    rename the very baseline that four other scripts load back.
     """
     st = resolve(settings)
     ap = argparse.ArgumentParser(
@@ -50,8 +51,8 @@ def standard_parser(doc: str | None = None, *, model: bool | list[str] = False,
         ap.add_argument("--top-k", type=int,
                         default=(st.top_k_features if top_k_default is UNSET
                                  else top_k_default),
-                        help="giảm còn k đặc trưng theo |w| (P2 dùng 10000)")
+                        help="reduce to k features by |w| (P2 uses 10000)")
     if force:
         ap.add_argument("--force", action="store_true",
-                        help="chạy lại kể cả khi đã có kết quả trên đĩa")
+                        help="re-run even if a result already exists on disk")
     return ap

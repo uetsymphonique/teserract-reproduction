@@ -1398,3 +1398,86 @@ trong `experiments/`, không import `core.config`, không tự ghép đường d
 
 Lần đầu `experiments/` ngắn đi, nhưng tổng vẫn tăng: phần tăng nằm ở rào
 chắn và ở docstring giải thích *vì sao*.
+
+## Giai đoạn 7 — chuyển toàn bộ chú thích trong mã sang tiếng Anh
+
+Yêu cầu: comment, docstring, log message **trong mã** sang tiếng Anh. Tài liệu
+(`README.md`, `NOTES.md`, `src/vendor/VENDOR.md`, `vendor-reference/README.md`)
+giữ tiếng Việt — chúng là bài phân tích, không phải mã.
+
+Phạm vi đã chọn gồm cả **mức C**: những chuỗi tiếng Việt *chảy vào `results/`*
+cũng đổi. Đây là phần duy nhất chạm tới dữ liệu đã sinh, nên làm bằng cách di
+trú tại chỗ: **chỉ đổi dòng tiêu đề và các ô mô tả, không đụng một ô số nào.**
+
+| file kết quả | đổi |
+|---|---|
+| `exp10-drebin-compare.csv` | `nhanh,mo_ta,ky_test` → `arm,description,test_periods`; 3 ô mô tả dịch |
+| `exp10-timestamp-shift.csv` | `truc,nam,ty_le_mw` → `axis,year,mw_rate` |
+| `fig11-{drebin,deepdrebin}.csv` | `n_train_cuoi` → `n_train_final` |
+| `table4-phistar-drebin.csv` | `n_train_dau,n_train_cuoi` → `n_train_start,n_train_final` |
+
+Từ vựng sổ cái cũng đổi theo: `khop/lech/khong_so/thieu` →
+`match/mismatch/no_number/missing`, `Hình`/`Bảng`/`Phụ lục` →
+`Figure`/`Table`/`Appendix`. Việc đổi làm bằng regex có biên từ
+`(?<![A-Za-z_])…(?![A-Za-z_])` để không chạm vào `preprocessing`, `reproduce`…
+
+### Ký hiệu toán KHÔNG dịch
+
+`σ̂`, `φ*_F1`, `τ`, `E_max`, `µ` giữ nguyên ở cả mã lẫn `results/`. Chúng là ký
+hiệu của bài báo, không phải tiếng Việt; dịch chúng sẽ làm mất liên kết với
+Bảng 3 và Bảng 4.
+
+### Một lỗi do chính việc dịch gây ra
+
+Dịch thông điệp lỗi làm hỏng các khẳng định `pytest.raises(match=...)` còn trỏ
+vào chuỗi tiếng Việt. Năm chỗ, đều ở `tests/test_pipeline.py`:
+
+| `match=` cũ | mới |
+|---|---|
+| `"thiếu cột khoá"` | `"key columns"` |
+| `"model không rõ"` | `"unknown model"` |
+| `"không chia hết"` | `"not divisible"` |
+| `"không tìm thấy mảng JSON"` | `"no JSON array found"` |
+| `"không nằm trong kiểm kê"` | `"not in the inventory"` |
+
+Bài học nhỏ nhưng đúng chủ đề đồ án: **một chuỗi ký tự vừa là thông điệp cho
+người đọc vừa là khoá đối sánh của máy** thì mọi lần sửa chữ đều là sửa hợp
+đồng. Đây chính là lý do `tests/test_provenance.py` tồn tại cho cột `command`.
+
+### Nghiệm thu
+
+| phép kiểm | kết quả |
+|---|---|
+| `grep` dấu tiếng Việt trong `src/` + `experiments/` + `tests/` | **0 dòng** |
+| pyflakes `src/tesseract_repro` + `experiments` + `tests` | sạch |
+| pytest | **139/139** |
+| `--help` của cả 12 script | chạy được |
+| chạy lại `make_ledger` | 148 dòng, `match 81 / mismatch 26 / no_number 24 / missing 17` — **phân bố không đổi** |
+| chạy lại `fig01_dataset_overview` | mọi file trong `results/` **giống từng byte** |
+| chạy lại `probe_timestamp_axis --part probe` | `exp10-timestamp-shift.csv` **giống từng byte** sau khi đổi tên cột (phép gộp theo khoá `axis,year` hoạt động đúng) |
+
+### Hệ quả không lường: 15 file PNG
+
+Dịch nhãn trục và chú giải nghĩa là **mọi hình phải vẽ lại**, nếu không
+`results/` sẽ lẫn 1 hình tiếng Anh với 14 hình tiếng Việt. 10 hình vẽ lại được
+ngay vì script của chúng đọc kết quả đã cache (`run_cached`, hoặc chỉ đọc
+JSON).
+
+Bốn hình còn lại — `fig3-*`, `fig5-*` — thuộc về phép quét tốn hàng giờ, và
+`fig12-drebin` phải huấn luyện lại mô hình ICE. Cả hai script đều **đã ghi đủ
+số liệu ra CSV**; chỉ là không có đường nào vẽ lại từ đó. Đã thêm cờ
+`--replot` cho cả hai:
+
+```bash
+python experiments/fig03_05_spatial_bias.py --model drebin --replot
+python experiments/fig12_rejection.py --replot
+```
+
+Đây không phải tiện ích vặt. Không có nó thì **sửa một cái nhãn cũng buộc
+phải sinh lại con số**, mà lần sinh lại nào cũng có thể lệch (xem độ bất ổn
+của `φ*`). Tách "vẽ" khỏi "tính" là cách giữ cho hình và số không bao giờ đến
+từ hai lần chạy khác nhau — đúng Lỗi 3 mà đồ án này theo đuổi.
+
+Kiểm chứng: sau `--replot`, cả năm hình vẽ lại trong khi **không file CSV/JSON
+số liệu nào thay đổi**, và các xu hướng in ra trùng khít số đã ghi từ trước
+(Precision(mw) 0,692→0,995; F1(mw) 0,474→0,530; Recall(mw) 0,352→0,731).

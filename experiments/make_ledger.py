@@ -1,8 +1,9 @@
 #!/usr/bin/env python
-"""Sinh sổ cái kết quả: results/LEDGER.csv và results/LEDGER.md.
+"""Build the results ledger: results/LEDGER.csv and results/LEDGER.md.
 
-Đọc lại mọi thứ đã có trong results/ — không huấn luyện gì, chạy trong vài
-giây. Chạy lại bất cứ lúc nào để sổ cái bắt kịp các thực nghiệm mới xong.
+Re-reads whatever is already in results/ — it trains nothing and runs in a few
+seconds. Re-run it any time to bring the ledger up to date with experiments
+that have just finished.
 
     python experiments/make_ledger.py
 """
@@ -14,7 +15,7 @@ from tesseract_repro.report import ledger
 
 
 def main() -> None:
-    cli.standard_parser(__doc__).parse_args()   # để `--help` trả lời đồng nhất
+    cli.standard_parser(__doc__).parse_args()   # so `--help` answers uniformly
     tesseract_repro.setup_logging()
     df = ledger.collect()
 
@@ -24,26 +25,26 @@ def main() -> None:
     md.write_text(ledger.to_markdown(df), encoding="utf-8")
 
     have, total, missing = ledger.coverage_summary(df)
-    print(f"Độ phủ hiện vật: {have}/{total} hiện vật của P2 đã có số")
+    print(f"Artifact coverage: {have}/{total} of P2's artifacts have a number")
     if missing:
-        print(f"  chưa có: {', '.join(missing)}")
+        print(f"  still absent: {', '.join(missing)}")
     print()
 
     counts = df.status.value_counts()
-    print(f"{len(df)} dòng sổ cái")
-    for k in ("khop", "lech", "khong_so", "thieu"):
+    print(f"{len(df)} ledger rows")
+    for k in ("match", "mismatch", "no_number", "missing"):
         print(f"  {k:<10} {int(counts.get(k, 0)):>3}")
 
-    bad = df[df.status == "lech"]
+    bad = df[df.status == "mismatch"]
     if len(bad):
-        print("\nCác dòng LỆCH:")
+        print("\nMISMATCHED rows:")
         for _, r in bad.iterrows():
             print(f"  {r.artifact:<10} {r.model:<11} {r.quantity:<46} "
-                  f"ta={r.ours}  bài={r.paper}")
+                  f"ours={r.ours}  paper={r.paper}")
 
-    miss = df[df.status == "thieu"]
+    miss = df[df.status == "missing"]
     if len(miss):
-        print("\nChưa có:")
+        print("\nStill absent:")
         for _, r in miss.iterrows():
             print(f"  {r.artifact:<10} {r.model:<11} {r.note}")
 

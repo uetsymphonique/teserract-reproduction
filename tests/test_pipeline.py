@@ -1,6 +1,6 @@
-"""Kiểm thử nhanh, không đụng tới tập dữ liệu lớn.
+"""Fast tests that never touch the large dataset.
 
-Chạy: pytest -q
+Run with: pytest -q
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from tesseract_repro.ml import experiment, features, models
 
 # --- AUT ------------------------------------------------------------------
 def test_aut_matches_hypercube_implementation():
-    """AUT đã vá của tesseract phải trùng bản dùng np.trapezoid của hypercube."""
+    """tesseract's patched AUT must agree with hypercube's np.trapezoid version."""
     from datetime import date
 
     from hypercube.temporal_luck.aut import aut as h_aut
@@ -32,7 +32,7 @@ def test_aut_single_period_is_zero():
     assert tm.aut([0.9]) == 0
 
 
-# --- chọn đặc trưng -------------------------------------------------------
+# --- feature selection ----------------------------------------------------
 def test_top_k_indices_picks_largest_weights():
     class FakeClf:
         coef_ = np.array([[0.1, -5.0, 0.3, 4.0, -0.2]])
@@ -48,18 +48,18 @@ def test_top_k_larger_than_space_returns_all():
     assert sorted(features.top_k_indices(FakeClf(), 10)) == [0, 1]
 
 
-# --- mô hình --------------------------------------------------------------
+# --- models ---------------------------------------------------------------
 def test_drebin_uses_paper_hyperparameters():
     clf = models.drebin_svm()
     assert clf.C == 1.0 and clf.max_iter == 5000 and clf.dual == "auto"
 
 
 def test_build_rejects_unknown_model():
-    with pytest.raises(ValueError, match="model không rõ"):
+    with pytest.raises(ValueError, match="unknown model"):
         models.build("nope")
 
 
-# --- bộ chạy, trên dữ liệu mock ------------------------------------------
+# --- the runner, on mock data ---------------------------------------------
 @pytest.fixture(scope="module")
 def mock_dataset():
     from types import SimpleNamespace
@@ -90,13 +90,13 @@ def test_aut_windows_rejects_indivisible_tau(mock_dataset):
     cfg = experiment.RunConfig(name="unit-test-2", model="drebin",
                                train_months=12, test_months=1)
     res = experiment.run(mock_dataset, cfg, save=False)
-    with pytest.raises(ValueError, match="không chia hết"):
+    with pytest.raises(ValueError, match="not divisible"):
         res.aut_windows("f1", tau=res.n_test_periods + 1)
 
 
-# --- cấu hình -------------------------------------------------------------
+# --- configuration --------------------------------------------------------
 def test_paper_table2_shapes_are_consistent():
-    """Mỗi dòng τ phải có đúng 48/τ giá trị."""
+    """Each tau row must hold exactly 48/tau values."""
     for tau, models_ in reference.PAPER_TABLE2.items():
         for name, vals in models_.items():
             assert len(vals) == 48 // tau, f"τ={tau} {name}"
@@ -107,11 +107,12 @@ def test_data_directories_exist():
     assert (config.EMBER_DIR / "2017v2").is_dir()
 
 
-# --- hồi quy: nổ bộ nhớ khi nạp tên đặc trưng ----------------------------
+# --- regression: memory blow-up when loading feature names ----------------
 def test_read_feature_names_uses_object_dtype(tmp_path):
-    """Nếu để numpy tự suy dtype, một tên dài sẽ đệm MỌI tên lên cùng độ rộng.
+    """Letting numpy infer the dtype pads EVERY name to the longest one's width.
 
-    Thực tế: 2.657.297 tên × 12.036 ký tự × 4 byte = 119 GB. Đã đo 120 GB RSS.
+    In practice: 2,657,297 names x 12,036 chars x 4 bytes = 119 GB. We measured
+    120 GB RSS.
     """
     import gzip
     import json
@@ -123,13 +124,13 @@ def test_read_feature_names_uses_object_dtype(tmp_path):
         json.dump(["short", "x" * 5000], f)
 
     names = _read_feature_names(p)
-    assert names.dtype == object, "dtype rộng cố định sẽ làm nổ bộ nhớ"
-    assert names.nbytes < 1000, f"cấp phát quá lớn: {names.nbytes} byte"
+    assert names.dtype == object, "a fixed-width dtype blows up memory"
+    assert names.nbytes < 1000, f"allocation too large: {names.nbytes} bytes"
     assert list(names) == ["short", "x" * 5000]
 
 
 def test_dataset_does_not_load_names_eagerly(tmp_path):
-    """Dataset nạp từ cache phải chưa đụng tới tên đặc trưng."""
+    """A Dataset loaded from cache must not have touched the feature names."""
     import numpy as np
     import scipy.sparse as sp
 
@@ -138,13 +139,13 @@ def test_dataset_does_not_load_names_eagerly(tmp_path):
     ds = Dataset(X=sp.csr_matrix((2, 3), dtype=np.float32),
                  y=np.array([0, 1], dtype=np.int8),
                  t=np.empty(2, dtype=object),
-                 _names_path=tmp_path / "khong-ton-tai.json.gz")
+                 _names_path=tmp_path / "does-not-exist.json.gz")
     assert ds._names is None
     with pytest.raises(FileNotFoundError):
-        _ = ds.feature_names          # chỉ lúc này mới chạm đĩa
+        _ = ds.feature_names          # only now does it touch the disk
 
 
-# --- parse JSON theo luồng -----------------------------------------------
+# --- streaming JSON parse -------------------------------------------------
 def _write(tmp_path, text):
     p = tmp_path / "a.json"
     p.write_text(text, encoding="utf-8")
@@ -164,7 +165,7 @@ def test_iter_json_array_empty(tmp_path):
 
 @pytest.mark.parametrize("chunk", [1, 2, 3, 7, 16, 64])
 def test_iter_json_array_any_chunk_size(tmp_path, chunk):
-    """Kết quả phải độc lập với chỗ buffer bị cắt — kể cả giữa một chuỗi."""
+    """The result must not depend on where the buffer is cut — even mid-string."""
     from tesseract_repro.ml.datasets.android import iter_json_array
     records = [{"urls::http://x/%d" % i: 1, "perm::P%d" % i: 1}
                for i in range(25)]
@@ -174,7 +175,7 @@ def test_iter_json_array_any_chunk_size(tmp_path, chunk):
 
 def test_iter_json_array_handles_pretty_printing_and_unicode(tmp_path):
     from tesseract_repro.ml.datasets.android import iter_json_array
-    recs = [{"tên::日本語 🙂": 1}, {"x": 2}]
+    recs = [{"name::日本語 🙂": 1}, {"x": 2}]
     p = _write(tmp_path, json.dumps(recs, indent=4, ensure_ascii=False))
     assert list(iter_json_array(p, chunk_size=5)) == recs
 
@@ -188,12 +189,12 @@ def test_iter_json_array_rejects_truncated_file(tmp_path):
 
 def test_iter_json_array_rejects_non_array(tmp_path):
     from tesseract_repro.ml.datasets.android import iter_json_array
-    with pytest.raises(ValueError, match="không tìm thấy mảng JSON"):
+    with pytest.raises(ValueError, match="no JSON array found"):
         list(iter_json_array(_write(tmp_path, '{"a":1}')))
 
 
 def test_stream_vectorize_matches_dictvectorizer(tmp_path):
-    """Bất biến then chốt: phải trùng khít DictVectorizer(sort=True)."""
+    """The key invariant: it must match DictVectorizer(sort=True) exactly."""
     import numpy as np
     from sklearn.feature_extraction import DictVectorizer
 
@@ -216,9 +217,10 @@ def test_stream_vectorize_matches_dictvectorizer(tmp_path):
 
 
 def test_write_cache_overwrites_existing(tmp_path):
-    """Hồi quy: Path.rename không ghi đè thư mục không rỗng (OSError 39).
+    """Regression: Path.rename will not overwrite a non-empty directory
+    (OSError 39).
 
-    Đây là lý do --rebuild-cache từng hỏng khi cache đã tồn tại.
+    This is why --rebuild-cache used to fail whenever a cache already existed.
     """
     import numpy as np
     import scipy.sparse as sp
@@ -235,17 +237,17 @@ def test_write_cache_overwrites_existing(tmp_path):
 
     cache = tmp_path / "c"
     _write_cache(make(0), cache)
-    _write_cache(make(1), cache)          # trước đây ném OSError ở đây
+    _write_cache(make(1), cache)          # used to raise OSError here
 
     again = _read_cache(cache)
-    assert again.y.tolist() == [1], "cache cũ không bị thay thế"
+    assert again.y.tolist() == [1], "the old cache was not replaced"
     assert not (tmp_path / "c.tmp").exists()
     assert not (tmp_path / "c.old").exists()
 
 
 def test_to_mw_rate_is_deterministic():
-    """Hồi quy: downsample_to_rate dùng random.sample của Python, không phải
-    numpy. Gieo thiếu RNG nào cũng làm kết quả hết tái lập."""
+    """Regression: downsample_to_rate uses Python's random.sample, not
+    numpy's. Failing to seed either RNG makes the results irreproducible."""
     import numpy as np
     import scipy.sparse as sp
 
@@ -260,12 +262,13 @@ def test_to_mw_rate_is_deterministic():
     assert all(np.array_equal(runs[0], r) for r in runs[1:])
 
     other = sampling.to_mw_rate(X, y, t, 0.1, seed=99)[1]
-    assert len(other) == len(runs[0])        # cùng cỡ…
+    assert len(other) == len(runs[0])        # same size...
 
 
-# --- Thuật toán 1 (tesseract_repro.tuning) ---------------------------------------------
+# --- Algorithm 1 (tesseract_repro.ml.tuning) ------------------------------
 def _toy_training_year(n_per_month=240, mw_rate=0.10, seed=0):
-    """12 tháng dữ liệu giả, tín hiệu tách được, đủ để chạy Thuật toán 1."""
+    """12 months of synthetic data with separable signal, enough to run
+    Algorithm 1."""
     import scipy.sparse as sp
     from datetime import datetime
     rng = np.random.default_rng(seed)
@@ -273,19 +276,19 @@ def _toy_training_year(n_per_month=240, mw_rate=0.10, seed=0):
     for month in range(1, 13):
         n_mw = int(round(n_per_month * mw_rate))
         y = np.r_[np.ones(n_mw, int), np.zeros(n_per_month - n_mw, int)]
-        # 20 đặc trưng; malware bật các cột đầu nhiều hơn goodware
+        # 20 features; malware sets the leading columns more often than goodware
         base = rng.random((n_per_month, 20)) < 0.08
         base[y == 1, :4] |= rng.random((n_mw, 4)) < 0.75
         Xs.append(sp.csr_matrix(base.astype(np.float32)))
         ys.append(y)
         ts.append([datetime(2014, month, 15)] * n_per_month)
-    t = np.empty(sum(len(x) for x in ts), dtype=object)   # như android.load()
+    t = np.empty(sum(len(x) for x in ts), dtype=object)   # as android.load() does
     t[:] = [d for chunk in ts for d in chunk]
     return sp.vstack(Xs).tocsr(), np.concatenate(ys), t
 
 
 def test_pick_phi_initialises_at_sigma_and_only_improves():
-    """Dòng 5 và 11 của Thuật toán 1: khởi tạo ở σ̂, chỉ thay khi TỐT HƠN."""
+    """Algorithm 1 lines 5 and 11: start at sigma-hat, replace only if BETTER."""
     from tesseract_repro.ml import tuning
 
     def pt(phi, aut_f1, err_f1, baseline=False):
@@ -295,31 +298,33 @@ def test_pick_phi_initialises_at_sigma_and_only_improves():
             error={"f1": err_f1, "precision": 0.0, "recall": 0.0},
             is_baseline=baseline)
 
-    # không điểm nào tốt hơn baseline -> giữ nguyên σ̂
+    # no point beats the baseline -> keep sigma-hat
     pts = [pt(0.10, 0.60, 0.05, baseline=True), pt(0.5, 0.55, 0.01)]
     assert tuning.pick_phi(pts, "f1")[0] == 0.10
 
-    # tốt hơn nhưng vi phạm E_max -> vẫn giữ σ̂
+    # better but violates E_max -> still keep sigma-hat
     pts = [pt(0.10, 0.60, 0.05, baseline=True), pt(0.5, 0.90, 0.99)]
     assert tuning.pick_phi(pts, "f1")[0] == 0.10
 
-    # tốt hơn và hợp lệ -> thay
+    # better and admissible -> replace
     pts = [pt(0.10, 0.60, 0.05, baseline=True), pt(0.5, 0.70, 0.02)]
     phi, aut, err = tuning.pick_phi(pts, "f1")
     assert (phi, aut, err) == (0.5, 0.70, 0.02)
 
 
 def test_emax_matches_paper():
-    """P2 §4.4: E_max = 5% cho Recall, 10% cho F1, 15% cho Precision."""
+    """P2 §4.4: E_max = 5% for Recall, 10% for F1, 15% for Precision."""
     from tesseract_repro.ml import tuning
     assert tuning.EMAX == {"f1": 0.10, "precision": 0.15, "recall": 0.05}
 
 
 def test_search_phi_grid_reaches_above_half():
-    """Hồi quy: lưới phải chạy tới gần 1.0, không dừng ở 0.6 như mã phát hành.
+    """Regression: the grid must reach near 1.0, not stop at 0.6 as the
+    released code does.
 
-    Bảng 3 của P2 báo cáo φ*_Rec = 0.95; với end_tr_rate=0.6 mặc định của
-    `spatial.search_optimal_train_ratio` thì giá trị đó nằm ngoài lưới.
+    P2's Table 3 reports phi*_Rec = 0.95; with
+    `spatial.search_optimal_train_ratio`'s default end_tr_rate=0.6 that value
+    is outside the grid.
     """
     from tesseract_repro.ml import tuning
     X, y, t = _toy_training_year()
@@ -341,19 +346,20 @@ def test_search_phi_is_deterministic_and_hits_target_rates():
     for p in a:
         if not p.is_baseline:
             assert p.phi_actual == pytest.approx(p.phi, abs=0.02)
-            # dòng 7 chỉ hạ mẫu goodware: số malware phải giữ nguyên
+            # line 7 downsamples goodware only: the malware count must not change
             assert p.n_mw == a[0].n_mw
 
 
 def test_run_config_train_mw_rate_defaults_to_none():
-    """Thêm trường mới không được làm hỏng các RunConfig đã lưu."""
+    """Adding a new field must not break RunConfigs already on disk."""
     cfg = experiment.RunConfig(name="x", model="drebin")
     assert cfg.train_mw_rate is None and cfg.seed == config.SEED
 
 
-# --- ước lượng tích luỹ (Hình 13) -----------------------------------------
+# --- cumulative estimates (Figure 13) -------------------------------------
 def test_cumulative_first_period_equals_point_estimate():
-    """Kỳ đầu tiên: khoảng tích luỹ [W, W+∆) trùng khoảng điểm, phải bằng nhau."""
+    """First period: the cumulative window [W, W+delta) is the point window,
+    so the two must agree."""
     from tesseract_repro.report import reporting
     m = {"tp_cumu": [8, 15], "fp_cumu": [2, 5],
          "tn_cumu": [85, 170], "fn_cumu": [5, 10]}
@@ -364,7 +370,7 @@ def test_cumulative_first_period_equals_point_estimate():
 def test_cumulative_goodware_swaps_the_classes():
     from tesseract_repro.report import reporting
     m = {"tp_cumu": [8], "fp_cumu": [2], "tn_cumu": [85], "fn_cumu": [5]}
-    # với lớp gw: tp<->tn, fp<->fn  =>  precision_n = tn/(tn+fn) = 85/90
+    # for the gw class: tp<->tn, fp<->fn  =>  precision_n = tn/(tn+fn) = 85/90
     assert reporting.cumulative(m, "precision_n")[0] == pytest.approx(85 / 90)
     assert reporting.cumulative(m, "recall_n")[0] == pytest.approx(85 / 87)
 
@@ -376,9 +382,10 @@ def test_cumulative_rejects_unknown_metric():
                               "tn_cumu": [1], "fn_cumu": [1]}, "accuracy")
 
 
-# --- ICE / từ chối bảo giác (Hình 12) -------------------------------------
+# --- ICE / conformal rejection (Figure 12) --------------------------------
 def test_svm_ncm_matches_vendored_implementation():
-    """Bản vector hoá phải cho ĐÚNG giá trị như vòng lặp gốc, từng phần tử."""
+    """The vectorised version must give EXACTLY the original loop's values,
+    element by element."""
     from tesseract import transcendent as tr
 
     from tesseract_repro.ml import conformal
@@ -387,7 +394,7 @@ def test_svm_ncm_matches_vendored_implementation():
     dec = rng.normal(size=200)
     y = rng.integers(0, 2, size=200)
 
-    # decision_function giả: tra cứu theo chỉ số được gói trong "x"
+    # fake decision_function: a lookup by the index packed into "x"
     mine = conformal.svm_ncm(dec, y)
     theirs = np.array([tr.get_single_svm_ncm(lambda i: dec[int(i)], i, yi)
                        for i, yi in enumerate(y)])
@@ -402,7 +409,7 @@ def test_cred_p_values_match_vendored_implementation():
     rng = np.random.default_rng(1)
     cal_ncms = rng.normal(size=300)
     cal_y = rng.integers(0, 2, size=300)
-    if len(set(cal_y.tolist())) != 2:                 # an toàn
+    if len(set(cal_y.tolist())) != 2:                 # safety net
         cal_y[0], cal_y[1] = 0, 1
     test_ncms = rng.normal(size=50)
     test_y = rng.integers(0, 2, size=50)
@@ -411,16 +418,17 @@ def test_cred_p_values_match_vendored_implementation():
     theirs = np.array([
         tr.compute_single_cred_p_value(cal_ncms, cal_y, n, yy)
         for n, yy in zip(test_ncms, test_y)])
-    assert np.allclose(mine, theirs, atol=0, rtol=0)   # phải khớp tuyệt đối
+    assert np.allclose(mine, theirs, atol=0, rtol=0)   # must match exactly
 
 
 def test_cred_p_value_uses_greater_or_equal_not_strictly_greater():
-    """Bản gốc dùng `>=`: điểm test trùng NCM với điểm hiệu chuẩn vẫn được tính."""
+    """The original uses `>=`: a test point whose NCM ties a calibration
+    point still counts."""
     from tesseract_repro.ml import conformal
     cal_ncms = np.array([1.0, 2.0, 3.0, 9.0])
     cal_y = np.array([1, 1, 1, 0])
     p = conformal.cred_p_values(cal_ncms, cal_y, np.array([2.0]), np.array([1]))
-    assert p[0] == pytest.approx(2 / 3)       # {2.0, 3.0} >= 2.0, trên 3 mẫu mw
+    assert p[0] == pytest.approx(2 / 3)       # {2.0, 3.0} >= 2.0, out of 3 mw
 
 
 def test_quantile_threshold_rejects_the_requested_share():
@@ -432,7 +440,7 @@ def test_quantile_threshold_rejects_the_requested_share():
     kept = conformal.keep_mask(cal_p, cal_y, thr)
     assert kept.mean() == pytest.approx(0.80, abs=0.02)
 
-    # reject_rate = 0 thì không được loại ai
+    # reject_rate = 0 must reject nobody
     thr0 = conformal.quantile_thresholds(cal_p, cal_y, 0.0)
     assert conformal.keep_mask(cal_p, cal_y, thr0).all()
 
@@ -441,13 +449,13 @@ def test_keep_mask_picks_threshold_by_predicted_class():
     from tesseract_repro.ml import conformal
     thr = {"mw": 0.5, "gw": 0.1}
     p = np.array([0.4, 0.4])
-    labels = np.array([1, 0])                  # cùng p, khác lớp dự đoán
+    labels = np.array([1, 0])                  # same p, different predicted class
     assert conformal.keep_mask(p, labels, thr).tolist() == [False, True]
 
 
-# --- exp10: hai trục thời gian -------------------------------------------
+# --- exp10: the two time axes ---------------------------------------------
 def _exp10():
-    """Nạp script exp10 như một module (nó nằm trong experiments/, không phải gói)."""
+    """Load the exp10 script as a module (it lives in experiments/, not a package)."""
     import importlib.util
     from pathlib import Path
     p = Path(__file__).resolve().parents[1] / "experiments" / "probe_timestamp_axis.py"
@@ -458,9 +466,10 @@ def _exp10():
 
 
 def test_parse_vt_handles_both_schema_halves():
-    """`vt_scan_date` là int epoch ở nửa 2019 và chuỗi ISO ở nửa mới. Một
-    phân tích chỉ xử lý được một dạng sẽ lặng lẽ bỏ qua nửa tập dữ liệu —
-    đúng điều đã xảy ra với các số về độ trễ gán nhãn ghi trong §5.5."""
+    """`vt_scan_date` is an epoch int in the 2019 half and an ISO string in
+    the newer half. An analysis that handles only one form silently drops half
+    the dataset — exactly what happened to the labelling-delay numbers quoted
+    in §5.5."""
     from datetime import datetime
     ex = _exp10()
     assert ex._parse_vt(1466004404) == datetime(2016, 6, 15, 15, 26, 44)
@@ -469,8 +478,8 @@ def test_parse_vt_handles_both_schema_halves():
 
 
 def test_stratified_control_matches_target_size_and_rate():
-    """Nhánh đối chứng phải khớp CẢ cỡ lẫn tỉ lệ malware của cửa sổ train
-    trên trục vts, và không được đụng tới một mẫu test nào."""
+    """The control arm must match BOTH the size and the malware ratio of the
+    vts axis's training window, and must not touch a single test sample."""
     import numpy as np
     import scipy.sparse as sp
     from datetime import datetime
@@ -479,7 +488,7 @@ def test_stratified_control_matches_target_size_and_rate():
 
     rng = np.random.default_rng(0)
     n = 4000
-    # dex: 24 tháng từ 2014-01; vts: cùng mẫu nhưng trễ 0–11 tháng
+    # dex: 24 months from 2014-01; vts: the same samples, 0-11 months later
     months = rng.integers(0, 24, n)
     t_dex = np.empty(n, dtype=object)
     t_vts = np.empty(n, dtype=object)
@@ -501,13 +510,13 @@ def test_stratified_control_matches_target_size_and_rate():
     in_tr = np.array([ym(d) < cut_dex for d in sub.t])
     assert in_tr.sum() == tgt.sum()
     assert sub.y[in_tr].sum() == y[tgt].sum()
-    # mọi mẫu ngoài cửa sổ train của trục dex phải còn nguyên
-    n_test_goc = int((~np.array([ym(d) < cut_dex for d in t_dex])).sum())
-    assert int((~in_tr).sum()) == n_test_goc
+    # every sample outside the dex axis's training window must be untouched
+    n_test_orig = int((~np.array([ym(d) < cut_dex for d in t_dex])).sum())
+    assert int((~in_tr).sum()) == n_test_orig
 
 
 def test_stratified_control_is_deterministic():
-    """Cùng seed phải cho cùng tập con, nếu không nhánh đối chứng vô nghĩa."""
+    """The same seed must give the same subset, or the control arm is meaningless."""
     import numpy as np
     import scipy.sparse as sp
     from datetime import datetime
@@ -532,10 +541,10 @@ def test_stratified_control_is_deterministic():
     assert [str(x) for x in a.t] == [str(x) for x in b.t]
 
 
-# --- batch dự đoán theo ngân sách bộ nhớ (chặn cho Hình 2c) ---------------
+# --- memory-budgeted prediction batches (the guard for Figure 2c) ---------
 def test_predict_batch_size_keeps_4096_for_topk_runs():
-    """Mọi thực nghiệm top-k đã chạy phải giữ nguyên batch 4096, nếu không
-    kết quả cũ không còn tái lập được."""
+    """Every top-k experiment already run must keep a batch of 4096, or the
+    old results stop reproducing."""
     from tesseract_repro.ml.models import DeepDrebin
     m = DeepDrebin()
     assert m._predict_batch_size(10_000) == 4096
@@ -543,7 +552,7 @@ def test_predict_batch_size_keeps_4096_for_topk_runs():
 
 
 def test_predict_batch_size_shrinks_for_full_feature_space():
-    """Hình 2c: 2.657.297 đặc trưng. 4096 hàng ở đó là 43,5 GB một lượt."""
+    """Figure 2c: 2,657,297 features. 4096 rows there is 43.5 GB per batch."""
     from tesseract_repro.ml.models import DeepDrebin
     m = DeepDrebin()
     n = 2_657_297
@@ -553,14 +562,15 @@ def test_predict_batch_size_shrinks_for_full_feature_space():
 
 
 def test_predict_batch_size_never_zero():
-    """Số đặc trưng lớn đến mấy cũng phải còn chạy được, dù chậm."""
+    """However many features there are it must still run, however slowly."""
     from tesseract_repro.ml.models import DeepDrebin
     assert DeepDrebin()._predict_batch_size(10**9) >= 8
 
 
 def test_logits_are_batch_size_invariant():
-    """Dense + Dropout(training=False) độc lập theo hàng, nên đổi cỡ batch
-    không được đổi dự đoán — điều kiện để bản vá trên là vô hại."""
+    """Dense + Dropout(training=False) are row-independent, so changing the
+    batch size must not change the predictions — the condition that makes the
+    patch above harmless."""
     import numpy as np
     import scipy.sparse as sp
     from tesseract_repro.ml.models import DeepDrebin
@@ -571,21 +581,22 @@ def test_logits_are_batch_size_invariant():
     m = DeepDrebin(epochs=1, hidden_units=(8,), seed=0).fit(X, y)
 
     a = m._logits(X)
-    m.PREDICT_BUDGET_BYTES = 40 * 4 * 10       # ép batch còn 10 hàng
-    assert m._predict_batch_size(40) == 10      # 10 > sàn 8, nên không bị kẹp
+    m.PREDICT_BUDGET_BYTES = 40 * 4 * 10       # force the batch down to 10 rows
+    assert m._predict_batch_size(40) == 10      # 10 > the floor of 8, so not clamped
     b = m._logits(X)
     np.testing.assert_allclose(a, b, rtol=1e-5, atol=1e-6)
 
 
 # ======================================================================
-#  Refactor 22/12: giao diện tập dữ liệu dùng chung + kiểm độ phủ sổ cái
+#  Refactor 2026-12-22: a shared dataset interface + ledger coverage checks
 # ======================================================================
 
 def test_both_datasets_satisfy_the_protocol():
-    """`Dataset` và `EmberData` phải cùng thoả một hợp đồng.
+    """`Dataset` and `EmberData` must satisfy the same contract.
 
-    Trước refactor chúng là hai lớp rời, `experiment.run` nhận cả hai chỉ nhờ
-    duck typing. Test này biến hợp đồng ngầm thành hợp đồng kiểm được.
+    Before the refactor they were two unrelated classes and `experiment.run`
+    accepted both purely by duck typing. This test turns that implicit
+    contract into a checkable one.
     """
     import numpy as np
     import scipy.sparse as sp
@@ -602,7 +613,7 @@ def test_both_datasets_satisfy_the_protocol():
 
 
 def test_subset_keeps_feature_names_and_type():
-    """Cắt theo HÀNG không được đánh rơi tên đặc trưng (chúng theo CỘT)."""
+    """Slicing ROWS must not drop the feature names (those belong to COLUMNS)."""
     import numpy as np
     import scipy.sparse as sp
     from tesseract_repro.ml.datasets import base, android
@@ -633,60 +644,61 @@ def test_with_timestamps_rejects_wrong_length():
 
 
 def test_subset_works_on_ember_without_name_field():
-    """`EmberData.name` là property, không phải field — không được nổ."""
+    """`EmberData.name` is a property, not a field — this must not blow up."""
     import numpy as np
     from tesseract_repro.ml.datasets import base, ember
 
     em = ember.EmberData(X=np.eye(4, 2), y=np.array([0, 1, 0, 1], np.int8),
                          t=np.arange(4), release="2018")
-    sub = base.subset(em, np.array([0, 2]), suffix="bo-qua")
+    sub = base.subset(em, np.array([0, 2]), suffix="ignored")
     assert type(sub) is ember.EmberData
     assert len(sub) == 2 and sub.name == "ember-2018"
 
 
 def test_coverage_check_catches_a_missing_artifact():
-    """Đây là phép kiểm đã bắt được Bảng 4 bị bỏ sót và Hình 9 bị gộp."""
+    """This is the check that caught the missing Table 4 and the folded-in Figure 9."""
     import pandas as pd
     import pytest
     from tesseract_repro.report import ledger
 
     full = pd.DataFrame({"artifact": list(ledger.INVENTORY),
-                         "status": ["khop"] * len(ledger.INVENTORY)})
-    ledger.check_coverage(full)                      # đủ -> không nổ
+                         "status": ["match"] * len(ledger.INVENTORY)})
+    ledger.check_coverage(full)                      # complete -> no error
 
-    with pytest.raises(AssertionError, match="Bảng 4"):
-        ledger.check_coverage(full[full.artifact != "Bảng 4"])
+    with pytest.raises(AssertionError, match="Table 4"):
+        ledger.check_coverage(full[full.artifact != "Table 4"])
 
-    with pytest.raises(AssertionError, match="không nằm trong kiểm kê"):
+    with pytest.raises(AssertionError, match="not in the inventory"):
         ledger.check_coverage(pd.concat([full, pd.DataFrame(
-            {"artifact": ["Bảng 99"], "status": ["khop"]})]))
+            {"artifact": ["Table 99"], "status": ["match"]})]))
 
 
 def test_inventory_matches_paper_structure():
-    """P2 có đúng 13 hình + 4 bảng. Bảng 4 từng bị bỏ sót khỏi con số này."""
+    """P2 has exactly 13 figures + 4 tables. Table 4 was once missing from this count."""
     from tesseract_repro.report import ledger
 
-    figs = [k for k in ledger.INVENTORY if k.startswith("Hình")]
-    tabs = [k for k in ledger.INVENTORY if k.startswith("Bảng")]
+    figs = [k for k in ledger.INVENTORY if k.startswith("Figure")]
+    tabs = [k for k in ledger.INVENTORY if k.startswith("Table")]
     assert len(figs) == 13, figs
     assert len(tabs) == 4, tabs
-    assert "Hình 14" in ledger.EXTRA_ARTIFACTS      # của ta, không của P2
-    assert "Hình 14" not in ledger.INVENTORY
+    assert "Figure 14" in ledger.EXTRA_ARTIFACTS      # ours, not P2's
+    assert "Figure 14" not in ledger.INVENTORY
 
 
 def test_panel_names_fold_into_parent_artifact():
     from tesseract_repro.report.ledger import _artifact_key
-    assert _artifact_key("Hình 2c") == "Hình 2"
-    assert _artifact_key("Bảng 4") == "Bảng 4"
+    assert _artifact_key("Figure 2c") == "Figure 2"
+    assert _artifact_key("Table 4") == "Table 4"
 
 
-# --- Rào tĩnh: tên chưa định nghĩa ----------------------------------------
-# Lý do tồn tại: bản refactor tách `config` -> `config`/`theme` đã viết nhầm
-# `from tesseract_repro import config  # noqa: E402, theme` — `theme` rơi vào phần CHÚ THÍCH
-# chứ không phải danh sách import. `plotting.base_style()` và 6 script hình do
-# đó NameError. Cả 53 test lẫn phép so md5 sổ cái đều không thấy, vì không test
-# nào gọi hàm vẽ và sổ cái chỉ đọc JSON/CSV đã nằm sẵn trên đĩa.
-# Lỗi kiểu này là lỗi TĨNH; bắt nó bằng công cụ tĩnh, đừng bắt bằng mắt.
+# --- Static guard: undefined names ----------------------------------------
+# Why this exists: the refactor that split `config` -> `config`/`theme`
+# mistakenly wrote `from tesseract_repro import config  # noqa: E402, theme` —
+# `theme` landed in the COMMENT, not in the import list. `plotting.base_style()`
+# and 6 figure scripts therefore raised NameError. Neither the 53 tests nor the
+# ledger md5 comparison noticed, because no test called a plotting function and
+# the ledger only reads JSON/CSV already on disk.
+# This class of bug is STATIC; catch it with a static tool, not by eye.
 def test_no_undefined_names_in_source():
     import subprocess
     import sys
@@ -698,11 +710,11 @@ def test_no_undefined_names_in_source():
         cwd=root, capture_output=True, text=True).stdout
 
     bad = [ln for ln in out.splitlines() if "undefined name" in ln]
-    assert not bad, "tên chưa định nghĩa:\n" + "\n".join(bad)
+    assert not bad, "undefined names:\n" + "\n".join(bad)
 
 
 def test_plotting_entry_points_actually_run():
-    """`base_style`/`save` phải CHẠY được, không chỉ import được."""
+    """`base_style`/`save` must RUN, not merely import."""
     import matplotlib.pyplot as plt
 
     from tesseract_repro.core import config, plotting
@@ -715,17 +727,17 @@ def test_plotting_entry_points_actually_run():
         out.unlink(missing_ok=True)
 
 
-# --- io.write_csv: gộp thay vì xoá trắng ----------------------------------
+# --- io.write_csv: merge instead of wiping --------------------------------
 def _grid(seed, phi, v):
     import pandas as pd
     return pd.DataFrame({"seed": [seed], "phi": [phi], "v": [v]})
 
 
 def test_write_csv_keeps_rows_the_new_frame_does_not_cover(tmp_path):
-    """Chạy lại 1 seed KHÔNG được xoá kết quả của các seed khác.
+    """Re-running one seed must NOT erase the other seeds' results.
 
-    Đây là lỗi đã thật sự xảy ra: `exp05 --seeds 0 1 2` sinh 60 dòng, rồi một
-    lần chạy mặc định (seed 0) xoá còn 20.
+    This bug really happened: `exp05 --seeds 0 1 2` produced 60 rows, then one
+    default run (seed 0) cut it to 20.
     """
     import pandas as pd
 
@@ -738,22 +750,22 @@ def test_write_csv_keeps_rows_the_new_frame_does_not_cover(tmp_path):
 
     got = pd.read_csv(out).sort_values("seed")
     assert list(got.seed) == [0, 1, 2]
-    assert list(got.v) == [99, 1, 2]        # seed 0 bị thay, 1 và 2 còn nguyên
+    assert list(got.v) == [99, 1, 2]        # seed 0 replaced, 1 and 2 intact
 
 
 def test_write_csv_matches_float_keys_exactly(tmp_path):
-    """Khoá gộp là số thực; đọc lại phải round-trip, nếu không sẽ sinh dòng trùng."""
+    """The merge key is a float; the re-read must round-trip or it duplicates rows."""
     import pandas as pd
 
     from tesseract_repro.core import io
 
-    sigma = 0.10222747059368344          # σ̂ thật của lát 2014
+    sigma = 0.10222747059368344          # the real sigma-hat of the 2014 slice
     out = tmp_path / "g.csv"
     io.write_csv(_grid(0, sigma, 1), out, keys=["seed", "phi"])
     io.write_csv(_grid(0, sigma, 2), out, keys=["seed", "phi"])
 
     got = pd.read_csv(out, float_precision="round_trip")
-    assert len(got) == 1, "khoá float không khớp -> dòng trùng"
+    assert len(got) == 1, "float key did not match -> duplicate row"
     assert got.phi[0] == sigma
     assert got.v[0] == 2
 
@@ -765,13 +777,13 @@ def test_write_csv_refuses_a_key_that_is_not_there(tmp_path):
 
     out = tmp_path / "g.csv"
     io.write_csv(_grid(0, 0.3, 1), out, keys=["seed", "phi"])
-    with pytest.raises(ValueError, match="thiếu cột khoá"):
+    with pytest.raises(ValueError, match="key columns"):
         io.write_csv(pd.DataFrame({"seed": [1], "v": [2]}), out,
                      keys=["seed", "phi"])
 
 
 def test_write_csv_without_keys_still_overwrites(tmp_path):
-    """Không có khoá = người gọi khẳng định đây là toàn bộ bảng."""
+    """No keys = the caller asserts this is the whole table."""
     import pandas as pd
 
     from tesseract_repro.core import io
@@ -796,7 +808,7 @@ def test_standard_parser_only_adds_what_was_asked_for():
 
 
 def test_standard_parser_can_restrict_the_model_choices():
-    """exp08 chỉ chạy được Drebin; parser phải từ chối deepdrebin."""
+    """exp08 only runs Drebin; the parser must refuse deepdrebin."""
     from tesseract_repro.core import cli
 
     ap = cli.standard_parser("x", model=["drebin"])

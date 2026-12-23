@@ -1,13 +1,15 @@
-"""Cưỡng chế các quy ước của `experiments/`.
+"""Enforces the conventions of `experiments/`.
 
-Ba lỗi đã thực sự xảy ra trong dự án này và test ở đây là rào chắn cho từng
-cái:
+Three bugs actually happened in this project, and the tests here are the
+guard rail for each one:
 
-1. `--top-k` từng mang HAI nghĩa ở hai script, vì mỗi script tự dựng parser.
-2. Quy tắc đặt tên file kết quả bị chép tay ở 20 chỗ, nên không nơi nào trả
-   lời được "kết quả này do lượt chạy nào sinh ra" (Lỗi 3).
-3. `core/config.py` là lớp tương thích tạm — nó chụp đường dẫn **lúc import**,
-   nên `settings.set_defaults(...)` không có tác dụng với ai còn dùng nó.
+1. `--top-k` once meant TWO different things in two scripts, because each
+   script built its own parser.
+2. The result-file naming rule was hand-copied in 20 places, so nothing could
+   answer "which run produced this result" (Error 3).
+3. `core/config.py` is a temporary compatibility layer — it snapshots paths
+   **at import time**, so `settings.set_defaults(...)` has no effect on
+   anyone still using it.
 """
 from __future__ import annotations
 
@@ -30,10 +32,10 @@ def test_there_are_scripts_to_check():
 
 @pytest.mark.parametrize("path", SCRIPTS, ids=lambda p: p.name)
 def test_script_builds_its_parser_through_cli(path):
-    """Không script nào được gọi thẳng `argparse.ArgumentParser(...)`.
+    """No script may call `argparse.ArgumentParser(...)` directly.
 
-    Cờ dùng chung phải đến từ `cli.standard_parser`, nếu không `--seed`,
-    `--top-k`, `--force` lại trôi về mỗi nơi một nghĩa.
+    Shared flags must come from `cli.standard_parser`, otherwise `--seed`,
+    `--top-k` and `--force` drift into a different meaning in each place.
     """
     bad = [
         n.lineno for n in ast.walk(_tree(path))
@@ -42,13 +44,13 @@ def test_script_builds_its_parser_through_cli(path):
         and n.func.attr == "ArgumentParser"
     ]
     assert not bad, (
-        f"{path.name} tự dựng argparse.ArgumentParser ở dòng {bad} — "
-        "dùng `cli.standard_parser(__doc__, …)` rồi thêm cờ riêng vào đó.")
+        f"{path.name} builds its own argparse.ArgumentParser at line {bad} — "
+        "use `cli.standard_parser(__doc__, ...)` and add its own flags to that.")
 
 
 @pytest.mark.parametrize("path", SCRIPTS, ids=lambda p: p.name)
 def test_script_does_not_use_the_compat_config_module(path):
-    """`core.config` chụp đường dẫn lúc import — script phải đọc `settings`."""
+    """`core.config` snapshots paths at import — scripts must read `settings`."""
     hits = []
     for n in ast.walk(_tree(path)):
         if isinstance(n, ast.ImportFrom) and n.module:
@@ -58,14 +60,14 @@ def test_script_does_not_use_the_compat_config_module(path):
             if n.module.endswith("core.config"):
                 hits.append(n.lineno)
     assert not hits, (
-        f"{path.name} import `core.config` ở dòng {hits} — dùng "
-        "`settings.defaults()`, `io.result_path()` hoặc `paper.grids`.")
+        f"{path.name} imports `core.config` at line {hits} — use "
+        "`settings.defaults()`, `io.result_path()` or `paper.grids`.")
 
 
 @pytest.mark.parametrize("path", SCRIPTS, ids=lambda p: p.name)
 def test_script_does_not_hand_build_a_results_path(path):
-    """Đường dẫn `results/…` chỉ được sinh từ `io.result_path`."""
+    """A `results/...` path may only come from `io.result_path`."""
     src = path.read_text(encoding="utf-8")
     assert "RESULTS_DIR" not in src, (
-        f"{path.name} còn ghép đường dẫn kết quả bằng tay — "
-        "dùng `io.result_path(...)` hoặc `experiment.result_path(...)`.")
+        f"{path.name} still hand-builds a results path — "
+        "use `io.result_path(...)` or `experiment.result_path(...)`.")

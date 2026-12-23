@@ -1,4 +1,4 @@
-rate,f1,precision,recall,n_train_cuoi
+rate,f1,precision,recall,n_train_final
 0%,0.4922,0.7706,0.378,57740
 1%,0.6646,0.8427,0.5726,59724
 5%,0.7412,0.8817,0.656,67747

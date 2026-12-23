@@ -1,25 +1,26 @@
-"""Token trình bày cho mọi hình — tách khỏi `config` vì đây là tài sản thiết kế.
+"""Presentation tokens for every figure — kept out of `config` on purpose.
 
-`config` lẽ ra chỉ trả lời "chạy thí nghiệm thế nào". Bảng màu trả lời "vẽ ra
-trông thế nào". Trộn chung thì mỗi lần đổi một hue phải sờ vào file chứa cả
-`SEED` lẫn `TRAIN_MONTHS`, và ngược lại.
+`config` should only answer "how is the experiment run". A palette answers
+"what does it look like". Mixing them means every hue change touches the file
+that also holds `SEED` and `TRAIN_MONTHS`, and vice versa.
 
-Ba hue phân loại đã qua `validate_palette.js` trên nền sáng #ffffff. Lớp mw/gw
-phân biệt bằng **kiểu nét**, không bằng màu, nên danh tính không bao giờ chỉ
-dựa vào màu — điều kiện bắt buộc cho người mù màu và cho bản in đen trắng.
+The three categorical hues passed `validate_palette.js` against the light
+surface #ffffff. The mw/gw distinction is carried by **line style**, not by
+colour, so identity is never colour-alone — a hard requirement for colour-blind
+readers and for black-and-white print.
 """
 from __future__ import annotations
 
 __all__ = ["SERIES_COLORS", "TUNING_COLORS", "INK", "GRID", "SURFACE"]
 
-# Ba hue phân loại, gán theo thứ tự cố định — không bao giờ xoay vòng.
+# Three categorical hues, assigned in a fixed order — never cycled.
 SERIES_COLORS = {"f1": "#257de0", "recall": "#f47230", "precision": "#00b894"}
 
-# Hình 7 dùng mã hoá riêng: xám = trước tinh chỉnh, xanh = sau tinh chỉnh.
-# Cặp này KHÔNG đạt sàn chroma của validator — đó là ngoại lệ "xám ngữ cảnh"
-# đã ghi trong tài liệu: xám ở đây là đường nền lùi lại, không phải một chuỗi
-# ngang hàng.
+# Figure 7 uses its own encoding: grey = before tuning, blue = after tuning.
+# This pair does NOT meet the validator's chroma floor — it is the documented
+# "contextual grey" exception: the grey here is a baseline that recedes, not a
+# peer series.
 TUNING_COLORS = {"baseline": "#6f6f6f", "tuned": "#257de0"}
 
-# Mực chữ, lưới, nền. Chữ luôn mang token chữ, không bao giờ mang màu chuỗi.
+# Text ink, grid, surface. Text always wears a text token, never a series colour.
 INK, GRID, SURFACE = "#191919", "#d8d8d8", "#ffffff"

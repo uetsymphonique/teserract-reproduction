@@ -1,14 +1,16 @@
 #!/usr/bin/env python
-"""Hình 3 & Hình 5 — thiên lệch không gian trong kiểm thử và trong huấn luyện.
+"""Figure 3 & Figure 5 — spatial bias in testing and in training.
 
-Hình 3: cố định tập train (2014, tỉ lệ mw tự nhiên), quét %mw của tập **test**.
-        P2: tăng %mw trong test làm Precision(mw) tăng giả tạo → F1 phồng lên.
+Figure 3: the training set is fixed (2014, natural mw ratio) and the **test**
+          %mw is swept. P2: raising %mw in test inflates Precision(mw)
+          artificially, which inflates F1.
 
-Hình 5: quét %mw của tập **train**, đo ở hai điều kiện test (10% và 90% mw).
-        P2: tăng %mw trong train làm Recall(mw) tăng, Precision(mw) giảm.
+Figure 5: the **training** %mw is swept, measured under two test conditions
+          (10% and 90% mw). P2: raising %mw in train raises Recall(mw) and
+          lowers Precision(mw).
 
-Cả hai đều train trên 2014 và test trên 2015–2018, dùng không gian đặc trưng
-top-10k (§2.4 nói mọi thực nghiệm sau đó đều dùng bản rút gọn này).
+Both train on 2014 and test on 2015-2018 in the top-10k feature space (§2.4
+says every subsequent experiment uses that reduced space).
 
     python experiments/fig03_05_spatial_bias.py --model drebin
 """
@@ -26,7 +28,7 @@ TEST_YEARS = [2015, 2016, 2017, 2018]
 
 
 def figure3(ds, model: str) -> pd.DataFrame:
-    """Train cố định; quét %mw trong test."""
+    """Training set fixed; sweep %mw in the test set."""
     Xtr, ytr, ttr = sampling.slice_years(ds, TRAIN_YEARS)
     Xte, yte, tte = sampling.slice_years(ds, TEST_YEARS)
     print(f"  train: {sampling.describe(ytr)}")
@@ -36,14 +38,14 @@ def figure3(ds, model: str) -> pd.DataFrame:
         Xs, ys, _ = sampling.to_mw_rate(Xte, yte, tte, rate)
         m = experiment.run_static(model, Xtr, ytr, Xs, ys)
         rows.append({"mw_rate_test": rate, "n_test": len(ys), **m})
-        print(f"    test %mw={rate:>4.0%} ({len(ys):>7,} mẫu) -> "
+        print(f"    test %mw={rate:>4.0%} ({len(ys):>7,} samples) -> "
               f"F1(mw)={m['f1']:.3f}  P(mw)={m['precision']:.3f}  "
               f"R(mw)={m['recall']:.3f}  F1(gw)={m['f1_n']:.3f}")
     return pd.DataFrame(rows)
 
 
 def figure5(ds, model: str) -> pd.DataFrame:
-    """Quét %mw trong train; đo ở test 10% và test 90%."""
+    """Sweep %mw in the training set; measure at test 10% and test 90%."""
     Xtr0, ytr0, ttr0 = sampling.slice_years(ds, TRAIN_YEARS)
     Xte0, yte0, tte0 = sampling.slice_years(ds, TEST_YEARS)
 
@@ -82,56 +84,69 @@ def _plot(df, xcol, title, name, panels=None):
         ax.set_ylim(0, 1.02)
         if key is not None:
             ax.set_title(f"test %mw = {key:.0%}", fontsize=9.5)
-    axes[0].set_ylabel("Điểm số")
+    axes[0].set_ylabel("Score")
     axes[0].legend(ncols=3, fontsize=7.5, loc="lower left")
     return plotting.finish(fig, name, title=title)
 
 
 def main() -> None:
     ap = cli.standard_parser(__doc__, model=True)
+    ap.add_argument("--replot", action="store_true",
+                    help="redraw both figures from the saved CSVs, without "
+                         "refitting anything")
     args = ap.parse_args()
     tesseract_repro.setup_logging()
 
-    ds = android.load()
-    print(ds.summary(), end="\n\n")
+    # The sweep costs hours; the CSVs it writes hold every number the figures
+    # show. Redrawing from them is how a label or a colour gets fixed without
+    # putting a second set of numbers into `results/`.
+    if args.replot:
+        f3 = pd.read_csv(io.result_path(f"fig3-{args.model}.csv"),
+                         float_precision="round_trip")
+        f5 = pd.read_csv(io.result_path(f"fig5-{args.model}.csv"),
+                         float_precision="round_trip")
+    else:
+        ds = android.load()
+        print(ds.summary(), end="\n\n")
 
-    print("Hình 3 — thiên lệch không gian trong KIỂM THỬ")
-    f3 = figure3(ds, args.model)
-    io.write_csv(f3, io.result_path(f"fig3-{args.model}.csv"),
-                 keys=["mw_rate_test"])
+        print("Figure 3 — spatial bias in TESTING")
+        f3 = figure3(ds, args.model)
+        io.write_csv(f3, io.result_path(f"fig3-{args.model}.csv"),
+                     keys=["mw_rate_test"])
+
+        print("Figure 5 — spatial bias in TRAINING")
+        f5 = figure5(ds, args.model)
+        io.write_csv(f5, io.result_path(f"fig5-{args.model}.csv"),
+                     keys=["mw_rate_train", "mw_rate_test"])
+
     p = _plot(f3, "mw_rate_test",
-              f"Hình 3 — {args.model}: quét %mw trong tập test",
+              f"Figure 3 — {args.model}: sweeping %mw in the test set",
               f"fig3-{args.model}")
-    print(f"  -> {p}\n")
-
-    print("Hình 5 — thiên lệch không gian trong HUẤN LUYỆN")
-    f5 = figure5(ds, args.model)
-    io.write_csv(f5, io.result_path(f"fig5-{args.model}.csv"),
-                 keys=["mw_rate_train", "mw_rate_test"])
+    print(f"  -> {p}")
     p = _plot(f5, "mw_rate_train",
-              f"Hình 5 — {args.model}: quét %mw trong tập train",
+              f"Figure 5 — {args.model}: sweeping %mw in the training set",
               f"fig5-{args.model}", panels="mw_rate_test")
     print(f"  -> {p}")
 
-    # --- kiểm chứng xu hướng mà P2 khẳng định ---
-    print("\n=== Kiểm chứng xu hướng P2 tuyên bố ===")
+    # --- check the trends P2 asserts ---
+    print("\n=== Checking the trends P2 claims ===")
     a = f3.sort_values("mw_rate_test")
-    print(f"Hình 3: %mw test 10%->90%  Precision(mw) {a['precision'].iloc[0]:.3f}"
+    print(f"Figure 3: %mw test 10%->90%  Precision(mw) {a['precision'].iloc[0]:.3f}"
           f" -> {a['precision'].iloc[-1]:.3f}  "
-          f"{'TĂNG ✔' if a['precision'].iloc[-1] > a['precision'].iloc[0] else 'KHÔNG tăng ✘'}")
+          f"{'RISES ✔' if a['precision'].iloc[-1] > a['precision'].iloc[0] else 'does NOT rise ✘'}")
     print(f"        F1(mw) {a['f1'].iloc[0]:.3f} -> {a['f1'].iloc[-1]:.3f}  "
-          f"{'phồng lên ✔' if a['f1'].iloc[-1] > a['f1'].iloc[0] else 'KHÔNG ✘'}")
+          f"{'inflates ✔' if a['f1'].iloc[-1] > a['f1'].iloc[0] else 'NO ✘'}")
     print(f"        Precision(gw) {a['precision_n'].iloc[0]:.3f} -> "
           f"{a['precision_n'].iloc[-1]:.3f}  "
-          f"{'GIẢM ✔' if a['precision_n'].iloc[-1] < a['precision_n'].iloc[0] else 'KHÔNG ✘'}")
+          f"{'FALLS ✔' if a['precision_n'].iloc[-1] < a['precision_n'].iloc[0] else 'NO ✘'}")
     for ts, sub in f5.groupby("mw_rate_test"):
         sub = sub.sort_values("mw_rate_train")
-        print(f"Hình 5 (test {ts:.0%}): %mw train 10%->90%  "
+        print(f"Figure 5 (test {ts:.0%}): %mw train 10%->90%  "
               f"Recall(mw) {sub['recall'].iloc[0]:.3f}->{sub['recall'].iloc[-1]:.3f} "
-              f"{'TĂNG ✔' if sub['recall'].iloc[-1] > sub['recall'].iloc[0] else '✘'}"
+              f"{'RISES ✔' if sub['recall'].iloc[-1] > sub['recall'].iloc[0] else '✘'}"
               f" | Precision(mw) {sub['precision'].iloc[0]:.3f}->"
               f"{sub['precision'].iloc[-1]:.3f} "
-              f"{'GIẢM ✔' if sub['precision'].iloc[-1] < sub['precision'].iloc[0] else '✘'}")
+              f"{'FALLS ✔' if sub['precision'].iloc[-1] < sub['precision'].iloc[0] else '✘'}")
 
 
 if __name__ == "__main__":

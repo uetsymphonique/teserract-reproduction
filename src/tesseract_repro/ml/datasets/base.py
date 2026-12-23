@@ -1,19 +1,21 @@
-"""Giao diện chung cho mọi tập dữ liệu nhận biết thời gian.
+"""The common interface of every time-aware dataset.
 
-Vì sao cần file này. Trước đây `android.Dataset` và `ember.EmberData` là hai
-lớp **rời nhau** cùng mang bộ ba `(X, y, t)`. `experiment.run()` nhận được cả
-hai chỉ nhờ duck typing — không có gì bảo đảm điều đó còn đúng sau một lần
-sửa, và không có chỗ nào ghi lại rằng đó là một hợp đồng.
+Why this file exists. `android.Dataset` and `ember.EmberData` used to be two
+**unrelated** classes that both happened to carry an `(X, y, t)` triple.
+`experiment.run()` accepted both only through duck typing — nothing guaranteed
+that would still hold after an edit, and nowhere was it written down that this
+was a contract.
 
-Hậu quả đo được: trong exp10 tôi phải tự viết `dataclasses.replace(ds, t=…)`
-và một hàm cắt tập con ngay trong script thực nghiệm. Cả hai **chỉ chạy được
-với `Dataset`**. Hai thao tác ấy (`subset`, `with_timestamps`) là nguyên thuỷ
-chung của mọi tập dữ liệu theo thời gian, nên chúng thuộc về đây.
+A measurable consequence: in exp10 I had to write `dataclasses.replace(ds,
+t=…)` and a subset helper inside the experiment script itself. Both worked
+**only with `Dataset`**. Those two operations (`subset`, `with_timestamps`)
+are primitives of any time-ordered dataset, so they belong here.
 
-`TimeAwareDataset` là `Protocol`, không phải lớp cơ sở: các tập dữ liệu không
-nên bị buộc kế thừa, chỉ cần thoả hợp đồng. Nhờ vậy `ember.EmberData` thoả mà
-không phải sửa cây kế thừa, và một tập của P3 (MaMaDroid, MalScan, RAMDA) chỉ
-cần có đúng bốn thuộc tính là dùng được ngay với `experiment.run`.
+`TimeAwareDataset` is a `Protocol`, not a base class: datasets should not be
+forced to inherit, only to satisfy the contract. That lets `ember.EmberData`
+satisfy it without touching its class hierarchy, and lets a P3 dataset
+(MaMaDroid, MalScan, RAMDA) work with `experiment.run` as soon as it has the
+four attributes.
 """
 from __future__ import annotations
 
@@ -27,12 +29,12 @@ __all__ = ["TimeAwareDataset", "subset", "with_timestamps", "time_order"]
 
 @runtime_checkable
 class TimeAwareDataset(Protocol):
-    """Hợp đồng tối thiểu để `experiment.run` chạy được trên một tập dữ liệu.
+    """The minimum contract for `experiment.run` to work on a dataset.
 
-    `X` ma trận đặc trưng (thưa hoặc đặc), `y` nhãn nhị phân, `t` dấu thời
-    gian cùng độ dài với `y`. `name` chỉ dùng để ghi nhật ký và đặt tên file
-    kết quả — nó là một phần của hợp đồng vì mọi tạo tác truy xuất nguồn gốc
-    đều cần biết dữ liệu đến từ đâu.
+    `X` the feature matrix (sparse or dense), `y` binary labels, `t`
+    timestamps the same length as `y`. `name` is used only for logging and for
+    naming result files — it is part of the contract because every provenance
+    artifact needs to know where the data came from.
     """
 
     X: object
@@ -47,11 +49,11 @@ D = TypeVar("D")
 
 
 def _rename(ds, changes: dict, suffix: str | None) -> None:
-    """Đặt lại `name`, nhưng chỉ khi nó là field thật của dataclass.
+    """Rename `name`, but only when it is a real dataclass field.
 
-    `ember.EmberData` phơi `name` qua property (dẫn xuất từ `release`), nên
-    `dataclasses.replace` sẽ báo lỗi nếu truyền vào. Im lặng bỏ qua ở đây là
-    đúng: tên dẫn xuất tự khớp theo trường gốc.
+    `ember.EmberData` exposes `name` as a property (derived from `release`),
+    so `dataclasses.replace` would raise if given it. Silently skipping is
+    correct here: a derived name follows its source field by itself.
     """
     if not suffix:
         return
@@ -61,14 +63,15 @@ def _rename(ds, changes: dict, suffix: str | None) -> None:
 
 
 def subset(ds: D, idx, *, suffix: str | None = None) -> D:
-    """Cắt theo HÀNG, trả về cùng kiểu với `ds`.
+    """Slice by ROW, returning the same type as `ds`.
 
-    `idx` là mặt nạ boolean hoặc mảng chỉ số. Tên đặc trưng được **giữ
-    nguyên**: cắt hàng không đụng tới cột, nên đánh rơi chúng là sai (và tốn
-    một lần đọc lại 2,66 triệu chuỗi nếu sau đó có ai hỏi tới).
+    `idx` is a boolean mask or an index array. Feature names are **kept**:
+    slicing rows does not touch columns, so dropping them would be wrong (and
+    would cost a re-read of 2.66 million strings if anyone asked for them
+    later).
     """
     if not dataclasses.is_dataclass(ds):
-        raise TypeError(f"subset cần một dataclass, nhận {type(ds).__name__}")
+        raise TypeError(f"subset needs a dataclass, got {type(ds).__name__}")
     idx = np.asarray(idx)
     changes = {"X": ds.X[idx], "y": ds.y[idx], "t": ds.t[idx]}
     _rename(ds, changes, suffix)
@@ -76,21 +79,22 @@ def subset(ds: D, idx, *, suffix: str | None = None) -> D:
 
 
 def with_timestamps(ds: D, t: np.ndarray, *, suffix: str | None = None) -> D:
-    """Thay trục thời gian, giữ nguyên X và y.
+    """Swap the time axis, keeping X and y as they are.
 
-    Đây là thao tác trung tâm của exp10: cùng một tập mẫu, hai cột thời gian
-    khác nhau (`dex_date` và `vt_scan_date`), cả hai đều thoả C1.
+    This is the central operation of exp10: the same set of samples, two
+    different timestamp columns (`dex_date` and `vt_scan_date`), both of which
+    satisfy C1.
     """
     if not dataclasses.is_dataclass(ds):
-        raise TypeError(f"with_timestamps cần dataclass, nhận {type(ds).__name__}")
+        raise TypeError(f"with_timestamps needs a dataclass, got {type(ds).__name__}")
     t = np.asarray(t)
     if len(t) != len(ds.y):
-        raise ValueError(f"t dài {len(t)} nhưng y dài {len(ds.y)}")
+        raise ValueError(f"t has length {len(t)} but y has length {len(ds.y)}")
     changes = {"t": t}
     _rename(ds, changes, suffix)
     return dataclasses.replace(ds, **changes)
 
 
 def time_order(ds: TimeAwareDataset) -> np.ndarray:
-    """Chỉ số sắp xếp mẫu theo thời gian tăng dần (ổn định)."""
+    """Indices that order the samples by ascending time (stable sort)."""
     return np.argsort(ds.t, kind="stable")

@@ -1,26 +1,29 @@
 #!/usr/bin/env python
-"""Bảng 4 — so sánh hiệu năng/chi phí các phương pháp trì hoãn (P2 tr.21).
+"""Table 4 — performance/cost comparison of the delay methods (P2 p.21).
 
-Bảng 4 BỊ BỎ SÓT trong kiểm kê hiện vật đầu tiên. Hệ quả nghiêm trọng hơn một
-con số đếm sai: suốt nhiều báo cáo tôi khẳng định "Hình 11 bài báo không công
-bố số". Sai. Bảng 4 công bố đúng những số đó, cộng thêm chi phí Lc/Qc và một
-cột AUT ở τ = 24 tháng mà không hình nào có.
+Table 4 was MISSED in the first artifact inventory. The consequence was worse
+than a wrong count: across several reports I asserted "the paper publishes no
+numbers for Figure 11". Wrong. Table 4 publishes exactly those numbers, plus
+the Lc/Qc costs and an AUT column at tau = 24 months that no figure carries.
 
-Nửa σ̂ của bảng đã có sẵn từ exp07/exp08 — không cần tính lại, chỉ cần đọc
-lại dưới τ = 24. Script này lo hai phần CÒN THIẾU:
+The table's sigma-hat half already exists from exp07/exp08 — nothing to
+recompute, only to re-read under tau = 24. This script covers the two MISSING
+parts:
 
-  --part phistar   (A) 12 ô cột "φ = φ*_F1". Đây là luận điểm trung tâm của
-                   Bảng 4: *"The training ratios with φ*_F1 exhibit better
-                   results for both classifiers without incurring additional
-                   costs"*. Kiểm được vì Lc không đổi theo φ.
+  --part phistar   (A) the 12 cells of the "phi = phi*_F1" column. This is
+                   Table 4's central claim: *"The training ratios with phi*_F1
+                   exhibit better results for both classifiers without
+                   incurring additional costs"*. Checkable because Lc does not
+                   depend on phi.
 
-  --part rejection (C) dựng lại baseline cho hai dòng Rejection. exp08 huấn
-                   luyện bộ phân lớp triển khai trên 8 tháng (4 tháng còn lại
-                   để hiệu chuẩn ICE), nên baseline không-từ-chối của nó chỉ
-                   0,4054 trong khi "No update" của bài là 0,496. Chênh lệch
-                   ấy lớn hơn chính hiệu ứng đang đo, nên AUT hai bên KHÔNG
-                   so sánh được. Ở đây dùng hiệu chuẩn chéo (CCE) để bộ phân
-                   lớp triển khai thấy trọn 12 tháng.
+  --part rejection (C) rebuilds the baseline for the two Rejection rows.
+                   exp08 trains the deployed classifier on 8 months (the other
+                   4 calibrate ICE), so its no-rejection baseline is only
+                   0.4054 while the paper's "No update" is 0.496. That gap is
+                   larger than the effect being measured, so the two AUT
+                   columns are NOT comparable. Here cross-conformal
+                   calibration (CCE) lets the deployed classifier see all 12
+                   months.
 
     python experiments/tab04_costs.py --part phistar   --model drebin
     python experiments/tab04_costs.py --part rejection --model drebin
@@ -40,7 +43,7 @@ from tesseract_repro.report import reporting
 from tesseract_repro.ml.datasets import android
 from tesseract_repro.settings import defaults
 
-# φ*_F1 cho kịch bản huấn luyện 2014 — chính là cột Bảng 3 mà Bảng 4 trích.
+# phi*_F1 for the 2014 training scenario — the Table 3 column Table 4 quotes.
 PHI_STAR_F1 = {m: reference.PAPER_PHI_STAR[m][2014] for m in ("drebin", "deepdrebin")}
 
 TAUS = (48, 24)
@@ -50,28 +53,30 @@ METHODS = [("noupdate", None), ("al1", "al:1%"), ("al5", "al:5%"),
 T4_NAME = {"noupdate": "No update", "al1": "AL: 1%", "al5": "AL: 5%",
            "al10": "AL: 10%", "al25": "AL: 25%", "incremental": "Inc. retrain"}
 
-# Số fold cho hiệu chuẩn chéo. 4 fold => mỗi mô hình hiệu chuẩn thấy 9/12
-# tháng, gần mô hình triển khai (12/12) hơn hẳn mức 8/12 của ICE trong exp08.
+# Folds for cross-conformal calibration. 4 folds => each calibration model
+# sees 9/12 months, far closer to the deployed model (12/12) than ICE's 8/12
+# in exp08.
 CCE_FOLDS = 4
 
 
 def aut_tau(metrics: dict, tau: int, metric: str = "f1") -> float:
-    """AUT(P, τ) — tích phân trên τ kỳ ĐẦU TIÊN (§4.2).
+    """AUT(P, tau) — integrate over the FIRST tau periods (§4.2).
 
-    `tesseract.metrics.aut` luôn lấy trọn chuỗi nên không dùng lại được;
-    cắt trước rồi tích phân mới đúng định nghĩa cửa sổ quan sát τ.
+    `tesseract.metrics.aut` always takes the whole series, so it cannot be
+    reused; truncating first and then integrating is what the observation
+    window tau actually means.
     """
     a = np.asarray(metrics[metric][:tau], dtype=float)
     if len(a) < 2:
-        raise ValueError(f"cần ≥2 kỳ, có {len(a)}")
+        raise ValueError(f"need >=2 periods, got {len(a)}")
     return float(np.trapezoid(a, dx=1) / (len(a) - 1))
 
 
-# ===================================================== (A) cột φ = φ*_F1
+# ================================================= (A) the phi = phi*_F1 column
 def part_phistar(ds, model: str, force: bool) -> pd.DataFrame:
     phi = PHI_STAR_F1[model]
-    print(f"\n### (A) Bảng 4, cột φ = φ*_F1 — {model}, φ = {phi:.2f}")
-    print(f"    (Bảng 3 cho φ*_F1 = {phi:.2f} ở kịch bản huấn luyện 2014)")
+    print(f"\n### (A) Table 4, phi = phi*_F1 column — {model}, phi = {phi:.2f}")
+    print(f"    (Table 3 gives phi*_F1 = {phi:.2f} for the 2014 training scenario)")
 
     rows = []
     for tag, strategy in METHODS:
@@ -89,20 +94,20 @@ def part_phistar(ds, model: str, force: bool) -> pd.DataFrame:
 
         meth = T4_NAME[tag]
         row = {"method": meth, "phi": phi,
-               "n_train_dau": int(res.metrics["train_tot"][0]),
-               "n_train_cuoi": int(res.metrics["train_tot"][-1])}
+               "n_train_start": int(res.metrics["train_tot"][0]),
+               "n_train_final": int(res.metrics["train_tot"][-1])}
         for tau in TAUS:
             ours = aut_tau(res.metrics, tau)
             paper = reference.PAPER_TABLE4[meth]["aut"].get((model, tau, "phistar"))
             row[f"aut{tau}"] = round(ours, 4)
             row[f"aut{tau}_paper"] = paper
             row[f"aut{tau}_delta"] = round(ours - paper, 4) if paper else None
-        # Lc không đổi theo φ — bài báo nói thế, và ta kiểm được điều đó.
-        row["Lc"] = row["n_train_cuoi"] - row["n_train_dau"]
+        # Lc does not depend on phi — the paper says so, and we can check it.
+        row["Lc"] = row["n_train_final"] - row["n_train_start"]
         rows.append(row)
-        print(f"  {meth:13s} AUT48={row['aut48']:.4f} (bài {row['aut48_paper']})"
-              f"  AUT24={row['aut24']:.4f} (bài {row['aut24_paper']})"
-              f"  n_train {row['n_train_dau']:,}→{row['n_train_cuoi']:,}")
+        print(f"  {meth:13s} AUT48={row['aut48']:.4f} (paper {row['aut48_paper']})"
+              f"  AUT24={row['aut24']:.4f} (paper {row['aut24_paper']})"
+              f"  n_train {row['n_train_start']:,}→{row['n_train_final']:,}")
 
     df = pd.DataFrame(rows)
     reporting.emit(df, f"table4-phistar-{model}", keys=["method"], show=False)
@@ -114,10 +119,11 @@ def _report_phistar(df: pd.DataFrame, model: str) -> None:
     ok = sum(abs(d) <= 0.02 for d in df.aut48_delta.dropna())
     ok += sum(abs(d) <= 0.02 for d in df.aut24_delta.dropna())
     n = df.aut48_delta.notna().sum() + df.aut24_delta.notna().sum()
-    print(f"\n  khớp {ok}/{n} ô trong dung sai ±0,02")
+    print(f"\n  {ok}/{n} cells match within +/-0.02")
 
-    # Luận điểm của bài: φ* tốt hơn σ̂ mà KHÔNG tốn thêm chi phí. Kiểm cả hai vế.
-    print("\n  Kiểm luận điểm \"φ* tốt hơn mà không tốn thêm\":")
+    # The paper's claim: phi* is better than sigma-hat at NO extra cost. We
+    # check both halves of that.
+    print("\n  Checking the claim \"phi* is better at no extra cost\":")
     sig = {T4_NAME[t]: f"exp07-{model}-{t}" if t != "noupdate"
            else f"exp01-{model}-top10000" for t, _ in METHODS}
     n_better = n_tot = 0
@@ -132,20 +138,21 @@ def _report_phistar(df: pd.DataFrame, model: str) -> None:
             n_better += a_phi > a_sig
             print(f"    {r.method:13s} τ={tau}m  σ̂={a_sig:.4f}  "
                   f"φ*={a_phi:.4f}  {a_phi - a_sig:+.4f}"
-                  f"  {'✔ tốt hơn' if a_phi > a_sig else '✘ KÉM HƠN'}")
+                  f"  {'✔ better' if a_phi > a_sig else '✘ WORSE'}")
     if n_tot:
-        print(f"\n    -> φ* tốt hơn ở {n_better}/{n_tot} ô. "
-              f"Bài báo khẳng định tốt hơn ở TẤT CẢ.")
+        print(f"\n    -> phi* is better in {n_better}/{n_tot} cells. "
+              f"The paper claims it is better in ALL of them.")
 
 
-# ============================================ (C) baseline cho Rejection
+# ======================================== (C) the baseline for Rejection
 def _cce_calibrate(X_tr, y_tr, t_tr, model: str):
-    """Hiệu chuẩn chéo: mỗi fold thời gian được chấm bởi mô hình không thấy nó.
+    """Cross-conformal calibration: each time fold is scored by a model that
+    never saw it.
 
-    Khác ICE của exp08 ở chỗ *mô hình triển khai* vẫn được huấn luyện trên
-    trọn 12 tháng; chỉ điểm hiệu chuẩn mới đến từ các mô hình con. Nhờ vậy
-    baseline không-từ-chối trùng với "No update" của Bảng 4 và hai cột AUT
-    mới so sánh được với nhau.
+    This differs from exp08's ICE in that the *deployed model* is still
+    trained on all 12 months; only the calibration scores come from the
+    sub-models. That makes the no-rejection baseline agree with Table 4's
+    "No update" and the two AUT columns comparable with each other.
     """
     months = np.array([(d.year, d.month) for d in t_tr])
     uniq = sorted({tuple(m) for m in months})
@@ -164,7 +171,7 @@ def _cce_calibrate(X_tr, y_tr, t_tr, model: str):
         cal_ncms.append(conformal.svm_ncm(clf.decision_function(X_tr[held]), yh))
         cal_y.append(yh)
         print(f"    fold {k}/{CCE_FOLDS}: train {(~held).sum():,} | "
-              f"hiệu chuẩn {held.sum():,}")
+              f"calibration {held.sum():,}")
     cal_ncms = np.concatenate(cal_ncms)
     cal_y = np.concatenate(cal_y)
     return cal_ncms, cal_y, conformal.cred_p_values(cal_ncms, cal_y,
@@ -178,7 +185,7 @@ def part_rejection(ds, model: str, phi_mode: str, sweep, force: bool):
 
     phi = PHI_STAR_F1[model] if phi_mode == "phistar" else None
     label = "φ*_F1" if phi_mode == "phistar" else "σ̂"
-    print(f"\n### (C) Bảng 4, dòng Rejection — {model}, φ = {label}")
+    print(f"\n### (C) Table 4, Rejection rows — {model}, phi = {label}")
 
     X_tr, X_tests, y_tr, y_tests, t_tr, t_tests = \
         temporal.time_aware_train_test_split(
@@ -187,17 +194,17 @@ def part_rejection(ds, model: str, phi_mode: str, sweep, force: bool):
     if phi is not None:
         X_tr, y_tr, t_tr = sampling.to_mw_rate(X_tr, y_tr, t_tr, phi,
                                                seed=defaults().seed)
-        print(f"  hạ xuống φ={phi:.2f}: {len(y_tr):,} mẫu "
+        print(f"  downsampled to phi={phi:.2f}: {len(y_tr):,} samples "
               f"(mw {100*y_tr.mean():.1f}%)")
 
     idx = features.fit_selector(X_tr, y_tr, defaults().top_k_features)
     X_tr = X_tr[:, idx]
     X_tests = [x[:, idx] for x in X_tests]
 
-    print(f"  hiệu chuẩn chéo {CCE_FOLDS} fold trên {len(y_tr):,} mẫu:")
+    print(f"  {CCE_FOLDS}-fold cross-conformal calibration on {len(y_tr):,} samples:")
     cal_ncms, cal_y, cal_p = _cce_calibrate(X_tr, y_tr, t_tr, model)
 
-    # Mô hình TRIỂN KHAI thấy trọn 12 tháng -> baseline khớp "No update".
+    # The DEPLOYED model sees all 12 months -> the baseline matches "No update".
     clf = models.build(model)
     clf.fit(X_tr, y_tr)
 
@@ -205,10 +212,10 @@ def part_rejection(ds, model: str, phi_mode: str, sweep, force: bool):
     base_f1 = [f1_score(yt, yp, zero_division=0) for yt, (yp, _) in zip(y_tests, pre)]
     base48 = aut_tau({"f1": base_f1}, 48)
     paper_base = reference.PAPER_TABLE4["No update"]["aut"][(model, 48, phi_mode)]
-    print(f"\n  baseline không-từ-chối AUT(F1,48m) = {base48:.4f}"
-          f"   (Bảng 4 'No update' = {paper_base})   lệch {base48-paper_base:+.4f}")
+    print(f"\n  no-rejection baseline AUT(F1,48m) = {base48:.4f}"
+          f"   (Table 4 'No update' = {paper_base})   delta {base48-paper_base:+.4f}")
     if abs(base48 - paper_base) > 0.05:
-        print("  ⚠ baseline vẫn lệch >0,05 — AUT dòng Rejection sẽ KHÔNG so được")
+        print("  ⚠ baseline still off by >0.05 — the Rejection AUT will NOT be comparable")
 
     rows = []
     for rate in sweep:
@@ -225,7 +232,7 @@ def part_rejection(ds, model: str, phi_mode: str, sweep, force: bool):
              "aut24_keep": round(aut_tau({"f1": f1k}, 24), 4),
              "aut48_norej": round(base48, 4)}
         rows.append(r)
-        print(f"  reject {rate:>5.0%}: thực tế {r['actual_reject']:.2%}  "
+        print(f"  reject {rate:>5.0%}: actual {r['actual_reject']:.2%}  "
               f"Qc={nrej:,}  AUT48={r['aut48_keep']:.4f}  "
               f"AUT24={r['aut24_keep']:.4f}")
 
@@ -236,10 +243,10 @@ def part_rejection(ds, model: str, phi_mode: str, sweep, force: bool):
     key = "Rejection (sigma)" if phi_mode == "sigma" else "Rejection (phistar)"
     tgt = reference.PAPER_TABLE4[key]["qc"][model]
     best = df.iloc[(df.Qc - tgt).abs().argmin()]
-    print(f"\n  Bảng 4 '{key}': Qc={tgt:,}  "
+    print(f"\n  Table 4 '{key}': Qc={tgt:,}  "
           f"AUT48={reference.PAPER_TABLE4[key]['aut'].get((model,48,phi_mode))}  "
           f"AUT24={reference.PAPER_TABLE4[key]['aut'].get((model,24,phi_mode))}")
-    print(f"  điểm vận hành gần nhất của ta: Qc={int(best.Qc):,} "
+    print(f"  our nearest operating point: Qc={int(best.Qc):,} "
           f"({best.Qc/tgt-1:+.1%})  AUT48={best.aut48_keep}  AUT24={best.aut24_keep}")
     return df
 
@@ -250,7 +257,7 @@ def main() -> None:
                     choices=["phistar", "rejection"])
     ap.add_argument("--phi-mode", nargs="+", default=["sigma", "phistar"],
                     choices=["sigma", "phistar"],
-                    help="chỉ dùng cho --part rejection")
+                    help="only used with --part rejection")
     ap.add_argument("--sweep", nargs="*", type=float,
                     default=[0.05, 0.10, 0.15, 0.20, 0.30])
     a = ap.parse_args()

@@ -1,29 +1,32 @@
 #!/usr/bin/env python
-"""Hình 12 — phân lớp có TỪ CHỐI bằng TRANSCENDENT/ICE (P2 §6.1).
+"""Figure 12 — classification with REJECTION via TRANSCENDENT/ICE (P2 §6.1).
 
-Thay vì buộc phải quyết định mọi mẫu, bộ phân lớp đưa các dự đoán "ít tin cậy"
-vào khu cách ly chờ người xem xét. Ngưỡng tin cậy được đặt bằng lý thuyết đánh
-giá bảo giác: bộ đánh giá bảo giác quy nạp (ICE).
+Instead of being forced to decide on every sample, the classifier sends its
+"low confidence" predictions to a quarantine for human review. The confidence
+threshold is set by conformal evaluation theory: the inductive conformal
+evaluator (ICE).
 
-Các chuỗi trong Hình 12 của P2:
-  * F1 (no rejection) — không từ chối ai
-  * F1 (keep)         — F1 trên phần GIỮ LẠI
-  * F1 (rejection)    — F1 trên phần BỊ TỪ CHỐI
-  * Rate of drifting malware / goodware — tỉ lệ mỗi lớp bị cách ly
-  * (nền) số mẫu bị cách ly mỗi tháng
+The series in P2's Figure 12:
+  * F1 (no rejection) — nothing is rejected
+  * F1 (keep)         — F1 over the KEPT portion
+  * F1 (rejection)    — F1 over the REJECTED portion
+  * Rate of drifting malware / goodware — the share of each class quarantined
+  * (background) number of samples quarantined per month
 
-HAI ĐIỂM KHÁC BÀI BÁO, CÓ CHỦ Ý
---------------------------------
-1. **Ngưỡng bằng phân vị, không bằng tìm kiếm ngẫu nhiên.** P2 không công bố
-   con số ngưỡng. Mã phát hành tìm ngưỡng bằng random search gieo hạt từ
-   `os.urandom` (transcendent.py:1127) — không tái lập được *theo thiết kế*.
-   Ta dùng phân vị trên p-value của tập hiệu chuẩn: một tham số duy nhất là
-   tỉ lệ từ chối mục tiêu, tất định, và quét được. `--sweep` quét nhiều mức.
+TWO DELIBERATE DEPARTURES FROM THE PAPER
+-----------------------------------------
+1. **Quantile thresholds, not a random search.** P2 publishes no threshold
+   value. The released code finds thresholds by a random search seeded from
+   `os.urandom` (transcendent.py:1127) — irreproducible *by construction*. We
+   use a quantile over the calibration p-values: a single parameter, the
+   target rejection rate, deterministic and sweepable. `--sweep` tries
+   several levels.
 
-2. **Đường cơ sở lấy từ CÙNG mô hình ICE.** ICE phải cắt một phần tập train
-   ra làm tập hiệu chuẩn, nên mô hình yếu hơn mô hình của Hình 6 (vốn dùng cả
-   12 tháng). So "có từ chối" với Hình 6 là so hai mô hình khác nhau. Ta in cả
-   hai để thấy rõ khoảng cách đó.
+2. **The baseline comes from the SAME ICE model.** ICE has to carve a
+   calibration set out of the training data, so its model is weaker than
+   Figure 6's (which uses all 12 months). Comparing "with rejection" against
+   Figure 6 compares two different models. We print both so the gap is
+   visible.
 
     python experiments/fig12_rejection.py --model drebin --sweep 0.05 0.1 0.2 0.3
 """
@@ -37,7 +40,7 @@ from tesseract_repro.ml import conformal, experiment, features, models
 from tesseract_repro.ml.datasets import android
 from tesseract_repro.settings import defaults
 
-TRAIN_YEAR, PROPER_MONTHS = 2014, 8        # 8 tháng train + 4 tháng hiệu chuẩn
+TRAIN_YEAR, PROPER_MONTHS = 2014, 8        # 8 months train + 4 months calibration
 
 
 def _f1(y_true, y_pred) -> float:
@@ -48,7 +51,7 @@ def _f1(y_true, y_pred) -> float:
 
 
 def build_ice(ds, model: str, top_k: int | None):
-    """Chia ICE, huấn luyện, trả về mô hình + điểm bảo giác của tập hiệu chuẩn."""
+    """Make the ICE split, fit, and return the model plus calibration scores."""
     from tesseract import temporal
 
     X_tr, X_tests, y_tr, y_tests, t_tr, t_tests = \
@@ -61,19 +64,19 @@ def build_ice(ds, model: str, top_k: int | None):
         X_tr = X_tr[:, idx]
         X_tests = [x[:, idx] for x in X_tests]
 
-    # chia ProperTr / Cal theo THỜI GIAN (giữ C1), không phải ngẫu nhiên
+    # split ProperTr / Cal by TIME (preserving C1), not at random
     Xp, Xc, yp, yc, tp, tc = temporal.time_aware_train_test_split(
         X_tr, y_tr, t_tr, train_size=PROPER_MONTHS,
         test_size=defaults().train_months - PROPER_MONTHS,
         granularity=defaults().granularity)
     Xc, yc, tc = Xc[0], yc[0], tc[0]
-    print(f"  ICE: ProperTr={len(yp):,} mẫu (mw {100*yp.mean():.1f}%) | "
-          f"Cal={len(yc):,} mẫu (mw {100*yc.mean():.1f}%)")
+    print(f"  ICE: ProperTr={len(yp):,} samples (mw {100*yp.mean():.1f}%) | "
+          f"Cal={len(yc):,} samples (mw {100*yc.mean():.1f}%)")
 
     clf = models.build(model)
     clf.fit(Xp, yp)
 
-    # Hiệu chuẩn: NCM dùng nhãn THẬT; p-value của tập hiệu chuẩn so với chính nó
+    # Calibration: the NCM uses TRUE labels; calibration p-values are against itself
     cal_ncms = conformal.svm_ncm(clf.decision_function(Xc), yc)
     cal_p = conformal.cred_p_values(cal_ncms, yc, cal_ncms, yc)
     return clf, (cal_ncms, yc, cal_p), (X_tests, y_tests, t_tests)
@@ -87,7 +90,7 @@ def run_rejection(clf, cal, tests, reject_rate: float) -> pd.DataFrame:
     rows = []
     for i, (Xt, yt) in enumerate(zip(X_tests, y_tests), start=1):
         y_pred = clf.predict(Xt)
-        # NCM lúc test dùng nhãn DỰ ĐOÁN — nhãn thật chưa biết
+        # at test time the NCM uses the PREDICTED label — the truth is unknown
         ncms = conformal.svm_ncm(clf.decision_function(Xt), y_pred)
         p = conformal.cred_p_values(cal_ncms, cal_y, ncms, y_pred)
         keep = conformal.keep_mask(p, y_pred, thr)
@@ -101,7 +104,7 @@ def run_rejection(clf, cal, tests, reject_rate: float) -> pd.DataFrame:
             "f1_rej": _f1(yt[~keep], y_pred[~keep]),
             "n_rejected": n_rej,
             "reject_frac": n_rej / len(yt),
-            # "tỉ lệ trôi dạt": phần mỗi lớp (nhãn thật) bị cách ly
+            # "drift rate": the share of each (true-label) class quarantined
             "drift_mw": float((~keep)[mw].mean()) if mw.any() else np.nan,
             "drift_gw": float((~keep)[gw].mean()) if gw.any() else np.nan,
         })
@@ -110,12 +113,12 @@ def run_rejection(clf, cal, tests, reject_rate: float) -> pd.DataFrame:
 
 def _plot(df: pd.DataFrame, model: str, reject_rate: float):
     fig, (ax,) = plotting.panel(1, width=8.2, height=3.8, sharey=False)
-    # nền: số mẫu bị cách ly mỗi tháng (trục phải — ĐẾM, không phải tỉ lệ, nên
-    # không vi phạm quy tắc "một trục": đây là histogram nền, không phải chuỗi
-    # cùng thang với các đường tỉ lệ)
+    # background: samples quarantined per month (right axis — a COUNT, not a
+    # rate, so it does not break the "one axis" rule: this is a background
+    # histogram, not a series on the same scale as the rate curves)
     bg = ax.twinx()
     bg.bar(df.period, df.n_rejected, color=theme.GRID, width=0.85, zorder=0)
-    bg.set_ylabel("Số mẫu bị cách ly / tháng", color="#8a8a8a", fontsize=8.5)
+    bg.set_ylabel("Samples quarantined / month", color="#8a8a8a", fontsize=8.5)
     bg.tick_params(colors="#8a8a8a", labelsize=8)
     bg.grid(False)
     bg.set_zorder(0)
@@ -123,40 +126,51 @@ def _plot(df: pd.DataFrame, model: str, reject_rate: float):
     ax.patch.set_visible(False)
 
     ax.plot(df.period, df.f1_norej, color="#6f6f6f", lw=2,
-            label="F1 — không từ chối")
+            label="F1 — no rejection")
     ax.plot(df.period, df.f1_keep, color="#257de0", lw=2,
-            label="F1 — phần giữ lại")
+            label="F1 — kept portion")
     ax.plot(df.period, df.f1_rej, color="#00b894", lw=1.6, ls="--",
-            label="F1 — phần bị từ chối")
+            label="F1 — rejected portion")
     ax.plot(df.period, df.drift_mw, color="#f47230", lw=0, marker="x",
-            ms=5, label="tỉ lệ mw bị cách ly")
+            ms=5, label="mw quarantine rate")
     ax.plot(df.period, df.drift_gw, color="#f47230", lw=0, marker="o",
-            ms=4, mfc="none", label="tỉ lệ gw bị cách ly")
-    ax.set_xlabel("Kỳ kiểm thử (tháng)")
-    ax.set_ylabel("Điểm số / tỉ lệ")
+            ms=4, mfc="none", label="gw quarantine rate")
+    ax.set_xlabel("Test period (months)")
+    ax.set_ylabel("Score / rate")
     ax.set_ylim(0, 1.02)
     ax.legend(ncols=3, fontsize=7.5, loc="upper center")
-    fig.suptitle(f"Hình 12 — {model}: từ chối bằng ICE "
-                 f"(ngưỡng phân vị {reject_rate:.0%} trên tập hiệu chuẩn)",
+    fig.suptitle(f"Figure 12 — {model}: rejection via ICE "
+                 f"({reject_rate:.0%} quantile threshold on the calibration set)",
                  x=0.01, ha="left", fontsize=10.5)
     return plotting.save(fig, f"fig12-{model}")
 
 
 def main() -> None:
-    # DeepDrebin cần NCM dựa trên SoftMax, chưa hiện thực -> chỉ Drebin.
+    # DeepDrebin needs a SoftMax-based NCM, not implemented -> Drebin only.
     ap = cli.standard_parser(__doc__, model=["drebin"], top_k=True)
     ap.add_argument("--reject-rate", type=float, default=0.10,
-                    help="tỉ lệ từ chối mục tiêu, đặt trên TẬP HIỆU CHUẨN")
+                    help="target rejection rate, set on the CALIBRATION set")
     ap.add_argument("--sweep", nargs="*", type=float,
                     default=[0.05, 0.10, 0.20, 0.30])
+    ap.add_argument("--replot", action="store_true",
+                    help="redraw the figure from the saved CSV, without "
+                         "refitting the ICE model")
     args = ap.parse_args()
     tesseract_repro.setup_logging()
 
     from tesseract import metrics as tm
 
+    # Same reasoning as fig03_05: the per-period CSV holds every number the
+    # figure draws, so a cosmetic fix must not trigger a refit.
+    if args.replot:
+        df = pd.read_csv(io.result_path(f"fig12-{args.model}.csv"),
+                         float_precision="round_trip")
+        print(f"  -> {_plot(df, args.model, args.reject_rate)}")
+        return
+
     ds = android.load()
     print(ds.summary())
-    print(f"\n### Hình 12 — từ chối bảo giác ({args.model})")
+    print(f"\n### Figure 12 — conformal rejection ({args.model})")
 
     clf, cal, tests = build_ice(ds, args.model, args.top_k)
 
@@ -165,9 +179,9 @@ def main() -> None:
                  keys=["period"])
     print(f"  -> {_plot(main_df, args.model, args.reject_rate)}")
 
-    # --- quét tỉ lệ từ chối: đánh đổi hiệu năng / chi phí cách ly ---------
-    print(f"\n  {'từ chối':>9} {'AUT F1 giữ lại':>16} {'AUT F1 gốc':>12} "
-          f"{'% thực loại':>12} {'mw bị loại':>11} {'gw bị loại':>11}")
+    # --- sweep the rejection rate: performance vs quarantine cost --------
+    print(f"\n  {'reject':>9} {'AUT F1 kept':>16} {'AUT F1 base':>12} "
+          f"{'% actual':>12} {'mw rejected':>11} {'gw rejected':>11}")
     rows = []
     for q in sorted(set(args.sweep) | {args.reject_rate}):
         d = main_df if q == args.reject_rate else run_rejection(clf, cal, tests, q)
@@ -186,16 +200,16 @@ def main() -> None:
                  io.result_path(f"fig12-{args.model}-sweep.csv"),
                  keys=["reject_rate"])
 
-    # --- so với Hình 6 (mô hình dùng CẢ 12 tháng, không cắt hiệu chuẩn) ---
+    # --- against Figure 6 (a model using ALL 12 months, no calibration cut) ---
     ref = experiment.Results.load(
         io.result_path("exp01-drebin-top10000.json"))
-    print("\n  Đường cơ sở:")
-    print(f"    mô hình ICE (8 tháng train):  AUT(F1,48m) = "
+    print("\n  Baselines:")
+    print(f"    ICE model (8 months train):  AUT(F1,48m) = "
           f"{float(tm.aut(list(main_df.f1_norej), 'f1')):.4f}")
-    print(f"    Hình 6 (12 tháng train):      AUT(F1,48m) = "
+    print(f"    Figure 6 (12 months train):  AUT(F1,48m) = "
           f"{ref.aut('f1'):.4f}")
-    print("    (chênh lệch là CÁI GIÁ của việc cắt tập hiệu chuẩn, "
-          "không phải tác dụng của từ chối)")
+    print("    (the gap is the PRICE of carving out a calibration set, "
+          "not an effect of rejection)")
 
 
 if __name__ == "__main__":

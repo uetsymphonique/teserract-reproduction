@@ -1,12 +1,14 @@
-"""Một hàm thu thập cho mỗi hiện vật của P2 — đây là *kiến thức về bài báo*.
+"""One collector function per P2 artifact — this is the *knowledge of the paper*.
 
-515 dòng này từng nằm chung file với bộ máy sổ cái. Chúng đổi vì lý do hoàn
-toàn khác: bộ máy đổi khi ta đổi cách chấm điểm, còn các hàm dưới đây đổi khi
-ta đọc thêm một hình hoặc phát hiện mình đọc sai một bảng.
+These 515 lines used to share a file with the ledger engine. The two change
+for entirely different reasons: the engine changes when we change how we
+score, while the functions below change when we read one more figure, or
+discover we had misread a table.
 
-Mỗi hàm trả về `list[Row]` và **không** tự quyết định trạng thái — `Row.finish()`
-làm việc đó. Ở cuối file, `COLLECTORS` khai báo hiện vật nào do hàm nào lo;
-`engine.collect()` duyệt bảng khai báo ấy thay vì gọi tay từng hàm.
+Each function returns `list[Row]` and does **not** decide the status itself —
+`Row.finish()` does that. At the end of the file, `COLLECTORS` declares which
+artifact is handled by which function; `engine.collect()` walks that
+declaration table instead of calling each function by hand.
 """
 from __future__ import annotations
 
@@ -16,25 +18,25 @@ from tesseract_repro.paper import reference
 from tesseract_repro.report.ledger.row import TOL_AUT, Row, _aut, _load_csv, _load_json, _missing
 
 # ======================================================================
-#  Từng hiện vật một. Mỗi hàm trả về list[Row].
+#  One artifact at a time. Each function returns list[Row].
 # ======================================================================
 def _fig1() -> list[Row]:
     cmd = "experiments/fig01_dataset_overview.py"
     d = _load_csv("fig1-distribution.csv")
     if d is None:
-        return [_missing("Hình 1", "—", "thành phần tập dữ liệu",
+        return [_missing("Figure 1", "—", "dataset composition",
                          "fig1-distribution.csv", cmd)]
     src = "fig1-distribution.csv"
     return [
-        Row("Hình 1", "—", "tổng số mẫu", int(d.total.sum()),
+        Row("Figure 1", "—", "total samples", int(d.total.sum()),
             reference.EXPECTED_N_SAMPLES, src, cmd),
-        Row("Hình 1", "—", "số malware", int(d.malware.sum()),
+        Row("Figure 1", "—", "malware count", int(d.malware.sum()),
             reference.EXPECTED_N_MALWARE, src, cmd),
-        Row("Hình 1", "—", "số goodware", int(d.goodware.sum()),
+        Row("Figure 1", "—", "goodware count", int(d.goodware.sum()),
             reference.EXPECTED_N_GOODWARE, src, cmd),
-        Row("Hình 1", "—", "tỉ lệ mw trung bình/tháng",
+        Row("Figure 1", "—", "mean monthly mw rate",
             round(float(d.mw_rate.mean()), 4), 0.10, src, cmd),
-        Row("Hình 1", "—", "số tháng", len(d), 60, src, cmd),
+        Row("Figure 1", "—", "months covered", len(d), 60, src, cmd),
     ]
 
 
@@ -46,49 +48,49 @@ def _fig2() -> list[Row]:
     if full and topk:
         a_full, a_top = _aut(full["metrics"]), _aut(topk["metrics"])
         rows += [
-            Row("Hình 2a", "drebin", "AUT(F1,48m) toàn bộ đặc trưng",
+            Row("Figure 2a", "drebin", "AUT(F1,48m) all features",
                 round(a_full, 4), None, "exp01-drebin-full.json", cmd,
-                note="bài không tách riêng AUT cho panel này"),
-            Row("Hình 2b", "drebin", "AUT(F1,48m) top-10k",
+                note="the paper reports no separate AUT for this panel"),
+            Row("Figure 2b", "drebin", "AUT(F1,48m) top-10k",
                 round(a_top, 4), reference.PAPER_AUT_F1_48M["drebin"],
                 "exp01-drebin-top10000.json", cmd),
-            Row("Hình 2", "drebin", "chênh lệch do chọn top-10k",
-                round(a_top - a_full, 4), None, "— (dẫn xuất)", cmd,
-                note="PHÁT HIỆN 1: chú thích hình không nói đã chọn đặc trưng"),
+            Row("Figure 2", "drebin", "delta from top-10k selection",
+                round(a_top - a_full, 4), None, "— (derived)", cmd,
+                note="FINDING 1: the caption does not say features were selected"),
         ]
     dd = _load_json("exp01-deepdrebin-top10000.json")
     ddf = _load_json("exp01-deepdrebin-full.json")
     if ddf:
-        rows.append(Row("Hình 2c", "deepdrebin", "AUT(F1,48m) toàn bộ đặc trưng",
+        rows.append(Row("Figure 2c", "deepdrebin", "AUT(F1,48m) all features",
                         round(_aut(ddf["metrics"]), 4), None,
                         "exp01-deepdrebin-full.json", cmd,
-                        note="lớp đầu 531.459.400 tham số; chạy CPU 16 luồng, 2h18"))
+                        note="first layer 531,459,400 parameters; CPU 16 threads, 2h18"))
     else:
-        rows.append(Row("Hình 2c", "deepdrebin", "AUT(F1,48m) toàn bộ đặc trưng",
-                        None, None, "—", cmd, status="thieu",
-                        note="lớp đầu 531 triệu tham số; chưa chạy"))
+        rows.append(Row("Figure 2c", "deepdrebin", "AUT(F1,48m) all features",
+                        None, None, "—", cmd, status="missing",
+                        note="first layer 531 million parameters; not run yet"))
     if dd:
-        rows.append(Row("Hình 2d", "deepdrebin", "AUT(F1,48m) top-10k",
+        rows.append(Row("Figure 2d", "deepdrebin", "AUT(F1,48m) top-10k",
                         round(_aut(dd["metrics"]), 4),
                         reference.PAPER_AUT_F1_48M["deepdrebin"],
                         "exp01-deepdrebin-top10000.json", cmd))
     if dd and ddf:
-        rows.append(Row("Hình 2", "deepdrebin", "chênh lệch do chọn top-10k",
+        rows.append(Row("Figure 2", "deepdrebin", "delta from top-10k selection",
                         round(_aut(dd["metrics"]) - _aut(ddf["metrics"]), 4), None,
-                        "— (dẫn xuất)", cmd,
-                        note="PHÁT HIỆN 1 (mạnh hơn ở deepdrebin): gấp 3x mức của drebin"))
+                        "— (derived)", cmd,
+                        note="FINDING 1 (stronger for deepdrebin): 3x the drebin effect"))
     return rows
 
 
 def _trend_rows(artifact, model, csv, cmd, checks) -> list[Row]:
     d = _load_csv(csv)
     if d is None:
-        return [_missing(artifact, model, "xu hướng", csv, cmd)]
+        return [_missing(artifact, model, "trend", csv, cmd)]
     out = []
     for label, ok in checks(d):
-        out.append(Row(artifact, model, label, "đúng" if ok else "SAI",
-                       "đúng", csv, cmd,
-                       status="khop" if ok else "lech"))
+        out.append(Row(artifact, model, label, "yes" if ok else "NO",
+                       "yes", csv, cmd,
+                       status="match" if ok else "mismatch"))
     return out
 
 
@@ -97,18 +99,20 @@ def _fig3(model) -> list[Row]:
 
     def checks(d):
         d = d.sort_values("mw_rate_test")
-        yield "Precision(mw) tăng theo %mw test", d.precision.iloc[-1] > d.precision.iloc[0]
-        yield "F1(mw) phồng theo %mw test", d.f1.iloc[-1] > d.f1.iloc[0]
-        yield "Precision(gw) giảm theo %mw test", d.precision_n.iloc[-1] < d.precision_n.iloc[0]
-        # Recall KHÔNG phụ thuộc số mẫu âm, nên phải bất biến — nhưng chỉ
-        # trong nhóm các tỉ lệ giữ NGUYÊN tập dương. Ép test về đúng 10% buộc
-        # phải bỏ bớt cả malware (tỉ lệ tự nhiên đã ~10,0%), nên mốc 10% có
-        # tập dương khác và recall lệch 0,0004. So cả 5 mốc là so sai.
+        yield "Precision(mw) rises with %mw test", d.precision.iloc[-1] > d.precision.iloc[0]
+        yield "F1(mw) inflates with %mw test", d.f1.iloc[-1] > d.f1.iloc[0]
+        yield "Precision(gw) falls with %mw test", d.precision_n.iloc[-1] < d.precision_n.iloc[0]
+        # Recall does NOT depend on the number of negatives, so it must be
+        # invariant — but only within the group of rates that keep the SAME
+        # positive set. Forcing the test set to exactly 10% also drops some
+        # malware (the natural rate is already ~10.0%), so the 10% point has a
+        # different positive set and its recall differs by 0.0004. Comparing
+        # all five points would be comparing the wrong thing.
         for n_pos, grp in d.groupby("p"):
             if len(grp) > 1:
-                yield (f"Recall(mw) bất biến khi giữ nguyên {int(n_pos):,} mw "
-                       f"({len(grp)} mốc)", grp.recall.std() == 0.0)
-    return _trend_rows("Hình 3", model, f"fig3-{model}.csv", cmd, checks)
+                yield (f"Recall(mw) invariant while holding {int(n_pos):,} mw "
+                       f"({len(grp)} points)", grp.recall.std() == 0.0)
+    return _trend_rows("Figure 3", model, f"fig3-{model}.csv", cmd, checks)
 
 
 def _fig4() -> list[Row]:
@@ -116,9 +120,9 @@ def _fig4() -> list[Row]:
 
     def checks(d):
         d = d.sort_values("mw_rate_train")
-        yield "Recall(mw) tăng theo %mw train", d.recall_mw.iloc[-1] > d.recall_mw.iloc[0]
-        yield "Precision(mw) giảm theo %mw train", d.precision_mw.iloc[-1] < d.precision_mw.iloc[0]
-    return _trend_rows("Hình 4", "svm-2d", "fig4-motivating.csv", cmd, checks)
+        yield "Recall(mw) rises with %mw train", d.recall_mw.iloc[-1] > d.recall_mw.iloc[0]
+        yield "Precision(mw) falls with %mw train", d.precision_mw.iloc[-1] < d.precision_mw.iloc[0]
+    return _trend_rows("Figure 4", "svm-2d", "fig4-motivating.csv", cmd, checks)
 
 
 def _fig5(model) -> list[Row]:
@@ -127,11 +131,11 @@ def _fig5(model) -> list[Row]:
     def checks(d):
         for ts, sub in d.groupby("mw_rate_test"):
             sub = sub.sort_values("mw_rate_train")
-            yield (f"Recall(mw) tăng theo %mw train (test {ts:.0%})",
+            yield (f"Recall(mw) rises with %mw train (test {ts:.0%})",
                    sub.recall.iloc[-1] > sub.recall.iloc[0])
-            yield (f"Precision(mw) giảm theo %mw train (test {ts:.0%})",
+            yield (f"Precision(mw) falls with %mw train (test {ts:.0%})",
                    sub.precision.iloc[-1] < sub.precision.iloc[0])
-    return _trend_rows("Hình 5", model, f"fig5-{model}.csv", cmd, checks)
+    return _trend_rows("Figure 5", model, f"fig5-{model}.csv", cmd, checks)
 
 
 def _table2(model) -> list[Row]:
@@ -139,7 +143,7 @@ def _table2(model) -> list[Row]:
     src = f"exp01-{model}-top10000.json"
     d = _load_json(src)
     if d is None:
-        return [_missing("Bảng 2", model, "AUT theo τ", src, cmd)]
+        return [_missing("Table 2", model, "AUT by tau", src, cmd)]
     from tesseract import metrics as tm
     hits = tot = 0
     for tau, ref in reference.PAPER_TABLE2.items():
@@ -147,10 +151,10 @@ def _table2(model) -> list[Row]:
         for a, b in zip(got, ref[model]):
             tot += 1
             hits += abs(float(a) - b) <= 0.02
-    rows = [Row("Bảng 2", model, "số ô khớp (±0,02)", f"{hits}/{tot}",
+    rows = [Row("Table 2", model, "cells matching (+/-0.02)", f"{hits}/{tot}",
                 f"{tot}/{tot}", src, cmd,
-                status="khop" if hits == tot else "lech")]
-    rows.append(Row("Hình 6", model, "AUT(F1,48m)", round(_aut(d["metrics"]), 4),
+                status="match" if hits == tot else "mismatch")]
+    rows.append(Row("Figure 6", model, "AUT(F1,48m)", round(_aut(d["metrics"]), 4),
                     reference.PAPER_AUT_F1_48M[model], src, cmd))
     return rows
 
@@ -160,19 +164,19 @@ def _table1(model) -> list[Row]:
     src = f"table1-{model}.csv"
     d = _load_csv(src)
     if d is None:
-        return [_missing("Bảng 1", model, "F1 lớp malware", src, cmd)]
+        return [_missing("Table 1", model, "malware-class F1", src, cmd)]
     rows = []
     for setting, sub in d.groupby("setting"):
         ok = int((sub["diff"].abs() <= TOL_AUT).sum())
-        rows.append(Row("Bảng 1", model, f"ô khớp — {setting}",
+        rows.append(Row("Table 1", model, f"cells matching — {setting}",
                         f"{ok}/{len(sub)}", f"{len(sub)}/{len(sub)}", src, cmd,
-                        status="khop" if ok == len(sub) else "lech"))
+                        status="match" if ok == len(sub) else "mismatch"))
     ok = int((d["diff"].abs() <= TOL_AUT).sum())
-    rows.append(Row("Bảng 1", model, "ô khớp — TỔNG", f"{ok}/{len(d)}",
+    rows.append(Row("Table 1", model, "cells matching — TOTAL", f"{ok}/{len(d)}",
                     f"{len(d)}/{len(d)}", src, cmd,
-                    status="khop" if ok == len(d) else "lech",
-                    note="ô Ts90/Tr90 temporally_inconsistent: PHÁT HIỆN 3, "
-                         "nhiều khả năng lỗi in trong bài"))
+                    status="match" if ok == len(d) else "mismatch",
+                    note="cell Ts90/Tr90 temporally_inconsistent: FINDING 3, "
+                         "most likely a typo in the paper"))
     return rows
 
 
@@ -181,15 +185,15 @@ def _table3_fig7(model) -> list[Row]:
     src = f"table3-{model}.csv"
     d = _load_csv(src)
     if d is None:
-        return [_missing("Bảng 3", model, "AUT sau tinh chỉnh", src, cmd)]
+        return [_missing("Table 3", model, "AUT after tuning", src, cmd)]
     rows = []
     for _, r in d.iterrows():
-        rows.append(Row("Bảng 3", model, f"AUT(F1,48m) @ {r['label']}",
+        rows.append(Row("Table 3", model, f"AUT(F1,48m) @ {r['label']}",
                         r["f1_48"], r["f1_48_paper"], src, cmd))
-    rows.append(Row("Bảng 3", model, "n_train @ φ*_F1", int(
+    rows.append(Row("Table 3", model, "n_train @ φ*_F1", int(
         d[d.label == "φ*_F1"].n_train.iloc[0]), None, src, cmd,
-        note="PHÁT HIỆN 7: Bảng 3 của P2 không có cột n_train"))
-    # Hình 7: trước/sau cho từng kịch bản
+        note="FINDING 7: P2's Table 3 has no n_train column"))
+    # Figure 7: before/after for each scenario
     for year, panel in ((2014, "a/d"), (2015, "b/e"), (2016, "c/f")):
         b = _load_json(f"exp05-{model}-tr{year}-sigma.json")
         t = _load_json(f"exp05-{model}-tr{year}-phi_f1.json")
@@ -198,10 +202,10 @@ def _table3_fig7(model) -> list[Row]:
         n = 48 if year == 2014 else 24
         sl = lambda m: {k: list(v)[:n] for k, v in m.items()}
         gain = _aut(sl(t["metrics"])) - _aut(sl(b["metrics"]))
-        rows.append(Row(f"Hình 7{panel}", model,
-                        f"ΔAUT(F1,{n}m) sau tinh chỉnh", round(gain, 4),
+        rows.append(Row(f"Figure 7{panel}", model,
+                        f"delta AUT(F1,{n}m) after tuning", round(gain, 4),
                         None, f"exp05-{model}-tr{year}-*.json", cmd,
-                        note="P2 nói cả 6 panel đều cải thiện"))
+                        note="P2 claims all 6 panels improve"))
     return rows
 
 
@@ -210,30 +214,31 @@ def _fig10_11(model) -> list[Row]:
     rows = []
     inc = _load_json(f"exp07-{model}-incremental.json")
     if inc:
-        rows.append(Row("Hình 10", model, "AUT(F1,48m) huấn luyện lại hằng tháng",
+        rows.append(Row("Figure 10", model, "AUT(F1,48m) monthly retraining",
                         round(_aut(inc["metrics"]), 4),
                         reference.PAPER_AUT_INCREMENTAL[model],
                         f"exp07-{model}-incremental.json", cmd))
     else:
-        rows.append(_missing("Hình 10", model, "AUT(F1,48m)",
+        rows.append(_missing("Figure 10", model, "AUT(F1,48m)",
                              f"exp07-{model}-incremental.json", cmd))
     d = _load_csv(f"fig11-{model}.csv")
     if d is None:
-        rows.append(_missing("Hình 11", model, "AUT theo % gán nhãn",
+        rows.append(_missing("Figure 11", model, "AUT by labelling budget",
                              f"fig11-{model}.csv", cmd))
     else:
-        # Chú thích Hình 11 không in số, nhưng BẢNG 4 in — đây là cùng một
-        # thực nghiệm dưới hai cách trình bày. Lần kiểm kê đầu bỏ sót Bảng 4
-        # nên mười dòng này từng bị gán sai là `khong_so`.
+        # Figure 11's caption prints no numbers, but TABLE 4 does — they are
+        # the same experiment under two presentations. The first inventory
+        # missed Table 4, so these ten rows were once wrongly marked
+        # `no_number`.
         _T4_KEY = {"0%": "No update", "1%": "AL: 1%", "5%": "AL: 5%",
                    "10%": "AL: 10%", "25%": "AL: 25%"}
         for _, r in d.iterrows():
             key = _T4_KEY.get(str(r["rate"]))
             paper = (reference.PAPER_TABLE4[key]["aut"].get((model, 48, "sigma"))
                      if key else None)
-            rows.append(Row("Hình 11", model, f"AUT(F1,48m) @ {r['rate']}/tháng",
+            rows.append(Row("Figure 11", model, f"AUT(F1,48m) @ {r['rate']}/month",
                             r["f1"], paper, f"fig11-{model}.csv", cmd,
-                            note="số bài báo lấy từ Bảng 4 (hình không in số)"))
+                            note="paper value taken from Table 4 (the figure prints none)"))
     return rows
 
 
@@ -241,17 +246,17 @@ def _fig12() -> list[Row]:
     cmd = "experiments/fig12_rejection.py --model drebin"
     d = _load_csv("fig12-drebin-sweep.csv")
     if d is None:
-        return [_missing("Hình 12", "drebin", "AUT khi từ chối",
+        return [_missing("Figure 12", "drebin", "AUT under rejection",
                          "fig12-drebin-sweep.csv", cmd)]
     rows = []
     for _, r in d.iterrows():
-        rows.append(Row("Hình 12", "drebin",
-                        f"AUT(F1) phần giữ lại @ từ chối {r['reject_rate']:.0%}",
+        rows.append(Row("Figure 12", "drebin",
+                        f"AUT(F1) on kept @ rejection {r['reject_rate']:.0%}",
                         r["aut_f1_keep"], None, "fig12-drebin-sweep.csv", cmd,
-                        note="P2 không công bố ngưỡng; ta dùng phân vị"))
-    rows.append(Row("Hình 12", "deepdrebin", "AUT(F1) phần giữ lại", None, None,
-                    "—", cmd, status="thieu",
-                    note="cần NCM từ SoftMax; P2 không nêu công thức"))
+                        note="P2 publishes no threshold; we use a quantile"))
+    rows.append(Row("Figure 12", "deepdrebin", "AUT(F1) on kept", None, None,
+                    "—", cmd, status="missing",
+                    note="needs a SoftMax NCM; P2 states no formula"))
     return rows
 
 
@@ -259,85 +264,88 @@ def _fig13() -> list[Row]:
     cmd = "experiments/fig13_cumulative.py"
     d = _load_csv("fig13-cumulative.csv")
     if d is None:
-        return [_missing("Hình 13", "—", "AUT_cml", "fig13-cumulative.csv", cmd)]
+        return [_missing("Figure 13", "—", "AUT_cml", "fig13-cumulative.csv", cmd)]
     rows = []
     for _, r in d[d.metric == "f1"].iterrows():
-        rows.append(Row("Hình 13", r["model"], "AUT_cml(F1,48m)", r["aut_cml"],
+        rows.append(Row("Figure 13", r["model"], "AUT_cml(F1,48m)", r["aut_cml"],
                         None, "fig13-cumulative.csv", cmd,
-                        note=f"ước lượng điểm {r['aut_pnt']:.4f}; "
-                             f"PHÁT HIỆN 8: hàm này bị comment trong mã gốc"))
+                        note=f"point estimate {r['aut_pnt']:.4f}; "
+                             f"FINDING 8: this function is commented out upstream"))
     return rows
 
 
 def _ember() -> list[Row]:
-    """Hai hình EMBER. Tách thành HAI dòng, không gộp "Hình 8/9".
+    """The two EMBER figures. Kept as TWO rows, never merged into "Figure 8/9".
 
-    Gộp lại thì `check_coverage` thấy một hiện vật thay vì hai, và tỉ lệ tái
-    lập âm thầm tốt lên một bậc. Mỗi hiện vật của bài phải có dòng của riêng
-    nó, kể cả khi lý do thiếu là chung.
+    Merging them would make `check_coverage` see one artifact instead of two,
+    and the reproduction rate would quietly improve by a notch. Every artifact
+    of the paper must have its own row, even when the reason it is missing is
+    shared.
     """
-    why = ("P2 dùng 255.499 gw / 148.231 mw; lọc theo năm cho 725.652 / "
-           "800.000. Bài không nêu công thức lấy mẫu con")
-    return [Row("Hình 8", "ember", "AUT(F1) — suy giảm theo thời gian",
-                None, None, "—", "— (không chạy được)",
-                status="thieu", note=why),
-            Row("Hình 9", "ember", "AUT(F1) — ước lượng tích luỹ",
-                None, None, "—", "— (không chạy được)",
-                status="thieu", note=why)]
+    why = ("P2 uses 255,499 gw / 148,231 mw; filtering by year gives 725,652 / "
+           "800,000. The paper states no subsetting recipe")
+    return [Row("Figure 8", "ember", "AUT(F1) — time decay",
+                None, None, "—", "— (cannot be run)",
+                status="missing", note=why),
+            Row("Figure 9", "ember", "AUT(F1) — cumulative estimate",
+                None, None, "—", "— (cannot be run)",
+                status="missing", note=why)]
 
 
 def _exp10() -> list[Row]:
-    """Hình 14 — thực nghiệm mở rộng, không có đối ứng trong P2.
+    """Figure 14 — our own extension, with no counterpart in P2.
 
-    Mọi dòng ở đây là `khong_so` theo đúng nghĩa: bài báo không đo thứ này,
-    nên không có con số để đối chiếu. Đó chính là nội dung của phát hiện.
+    Every row here is `no_number` in the literal sense: the paper does not
+    measure this, so there is no number to compare against. That absence is
+    the finding.
     """
     cmd = "experiments/probe_timestamp_axis.py --part probe runs"
     d = _load_csv("exp10-drebin-compare.csv")
     if d is None:
-        return [_missing("Hình 14", "drebin", "AUT theo trục thời gian",
+        return [_missing("Figure 14", "drebin", "AUT by timestamp axis",
                          "exp10-drebin-compare.csv", cmd)]
-    desc = {"dex": "trục dex_date (lựa chọn của P2)",
-            "vts": "trục vt_scan_date (thời điểm quan sát)",
-            "dexctl": "trục dex_date, train hạ mẫu khớp vts"}
-    rows, by = [], {r["nhanh"]: r for _, r in d.iterrows()}
+    desc = {"dex": "dex_date axis (P2's choice)",
+            "vts": "vt_scan_date axis (time of observation)",
+            "dexctl": "dex_date axis, train downsampled to match vts"}
+    rows, by = [], {r["arm"]: r for _, r in d.iterrows()}
     for k, r in by.items():
-        rows.append(Row("Hình 14", "drebin", f"AUT(F1,48m) — {k}",
+        rows.append(Row("Figure 14", "drebin", f"AUT(F1,48m) — {k}",
                         float(r["aut_f1"]), None, "exp10-drebin-compare.csv",
                         cmd, note=f"{desc[k]}; train {int(r['n_train']):,} "
-                                  f"mẫu, mw {float(r['mw_train']):.1%}"))
+                                  f"samples, mw {float(r['mw_train']):.1%}"))
     if {"dex", "vts", "dexctl"} <= by.keys():
         tot = float(by["vts"]["aut_f1"]) - float(by["dex"]["aut_f1"])
         size = float(by["dexctl"]["aut_f1"]) - float(by["dex"]["aut_f1"])
         axis = float(by["vts"]["aut_f1"]) - float(by["dexctl"]["aut_f1"])
-        rows.append(Row("Hình 14", "drebin", "ΔAUT tổng (dex -> vts)",
+        rows.append(Row("Figure 14", "drebin", "total delta AUT (dex -> vts)",
                         round(tot, 4), None, "exp10-drebin-compare.csv", cmd,
-                        note="cả hai trục đều THOẢ C1"))
-        rows.append(Row("Hình 14", "drebin", "ΔAUT do cỡ tập train",
+                        note="both axes SATISFY C1"))
+        rows.append(Row("Figure 14", "drebin", "delta AUT from train-set size",
                         round(size, 4), None, "exp10-drebin-compare.csv", cmd,
-                        note=f"{size / tot:.1%} tổng lệch"))
-        rows.append(Row("Hình 14", "drebin", "ΔAUT do RIÊNG trục thời gian",
+                        note=f"{size / tot:.1%} of the total gap"))
+        rows.append(Row("Figure 14", "drebin", "delta AUT from the time axis ALONE",
                         round(axis, 4), None, "exp10-drebin-compare.csv", cmd,
-                        note=f"{axis / tot:.1%} tổng lệch; đã khử cỡ train và "
-                             f"tỉ lệ mw. PHÁT HIỆN 10: C1 không xác định duy "
-                             f"nhất một phép chia"))
+                        note=f"{axis / tot:.1%} of the total gap; train size and "
+                             f"mw rate controlled for. FINDING 10: C1 does not "
+                             f"determine a unique split"))
     return rows
 
 
 # ----------------------------------------------------------------------
-#  Bảng 4 — so sánh hiệu năng/chi phí các phương pháp trì hoãn suy giảm.
+#  Table 4 — performance-cost comparison of the decay-delay methods.
 #
-#  Bảng này bị bỏ sót trong kiểm kê đầu (đếm 3 bảng thay vì 4). Hệ quả: 10
-#  dòng của Hình 11 từng bị gán `khong_so` với ghi chú "bài không công bố
-#  số" — SAI, Bảng 4 công bố đúng những số đó. Collector này sửa lại.
+#  This table was missed in the first inventory (3 tables counted instead of
+#  4). The consequence: 10 Figure 11 rows were marked `no_number` with the
+#  note "the paper publishes no value" — WRONG, Table 4 publishes exactly
+#  those values. This collector sets that right.
 #
-#  Ba nhóm dòng, mỗi nhóm kiểm một thứ khác nhau:
-#    AUT — hiệu năng, ở hai cửa sổ τ (48m và 24m) × hai chế độ φ
-#    Lc  — chi phí gán nhãn; kiểm được chính xác vì nó chỉ là phép đếm
-#    Qc  — chi phí cách ly
+#  Three groups of rows, each checking something different:
+#    AUT — performance, at two windows tau (48m and 24m) x two phi modes
+#    Lc  — labelling cost; checkable exactly, because it is only a count
+#    Qc  — quarantine cost
 # ----------------------------------------------------------------------
 
-# Phương pháp -> tên file kết quả (chỗ {m} là mô hình, {phi} là chế độ).
+# Method -> result file name ({m} is the model, {phi} is the mode).
 _T4_FILES = {
     "No update":    "exp01-{m}-top10000",
     "AL: 1%":       "exp07-{m}-al1",
@@ -346,7 +354,7 @@ _T4_FILES = {
     "AL: 25%":      "exp07-{m}-al25",
     "Inc. retrain": "exp07-{m}-incremental",
 }
-# Nhánh φ* chạy bởi exp11; tên file khác hẳn nên tách bảng riêng.
+# The phi* branch is run by exp11; its file names differ, hence a separate table.
 _T4_FILES_PHISTAR = {
     "No update":    "exp11-{m}-phistar-noupdate",
     "AL: 1%":       "exp11-{m}-phistar-al1",
@@ -358,10 +366,11 @@ _T4_FILES_PHISTAR = {
 
 
 def _aut_tau(metrics: dict, tau: int) -> float | None:
-    """AUT(F1, tau tháng) — tích phân trên tau kỳ ĐẦU TIÊN.
+    """AUT(F1, tau months) — integrated over the FIRST tau periods.
 
-    Không gọi `tesseract.metrics.aut` được vì hàm đó luôn lấy trọn chuỗi.
-    Cắt rồi tích phân là đúng định nghĩa §4.2 của AUT có cửa sổ quan sát τ.
+    `tesseract.metrics.aut` cannot be used because it always takes the whole
+    series. Truncating and then integrating is exactly §4.2's definition of
+    AUT with an observation window tau.
     """
     f1 = metrics.get("f1")
     if not f1 or len(f1) < tau:
@@ -378,7 +387,7 @@ def _table4() -> list[Row]:
     for meth, spec in reference.PAPER_TABLE4.items():
         for phi, files, cmd in (("sigma", _T4_FILES, cmd_sig),
                                 ("phistar", _T4_FILES_PHISTAR, cmd_phi)):
-            if meth not in files:          # hai dòng Rejection xử lý riêng
+            if meth not in files:          # the two Rejection rows are handled apart
                 continue
             for m in ("drebin", "deepdrebin"):
                 fname = files[meth].format(m=m) + ".json"
@@ -389,41 +398,43 @@ def _table4() -> list[Row]:
                         continue
                     q = f"{meth} — AUT(F1,{tau}m) @ φ={'σ̂' if phi=='sigma' else 'φ*_F1'}"
                     if d is None:
-                        rows.append(Row("Bảng 4", m, q, None, paper,
-                                        "—", cmd.format(m=m), status="thieu",
-                                        note="chưa chạy"))
+                        rows.append(Row("Table 4", m, q, None, paper,
+                                        "—", cmd.format(m=m), status="missing",
+                                        note="not run yet"))
                         continue
                     v = _aut_tau(d["metrics"], tau)
-                    rows.append(Row("Bảng 4", m, q, round(v, 4) if v is not None else None,
+                    rows.append(Row("Table 4", m, q, round(v, 4) if v is not None else None,
                                     paper, fname, cmd.format(m=m)))
 
-        # --- Lc: chi phí gán nhãn. Chỉ kiểm ở nhánh σ̂ (nhãn không đổi theo φ).
+        # --- Lc: labelling cost. Checked on the sigma-hat branch only (labels
+        # --- do not change with phi).
         if meth in _T4_FILES and spec["lc"]["drebin"]:
             d = _load_json(_T4_FILES[meth].format(m="drebin") + ".json")
             if d:
                 tt = d["metrics"]["train_tot"]
                 lc = int(round(tt[-1] - tt[0]))
                 paper_lc = spec["lc"]["drebin"]
-                rows.append(Row("Bảng 4", "drebin", f"{meth} — Lc(48m) số nhãn",
+                rows.append(Row("Table 4", "drebin", f"{meth} — Lc(48m) labels",
                                 lc, paper_lc, _T4_FILES[meth].format(m="drebin") + ".json",
                                 cmd_sig,
-                                note="PHÁT HIỆN 11: bài tính cả nhãn của kỳ 48, "
-                                     "vốn không có kỳ sau để dùng"))
+                                note="FINDING 11: the paper counts period 48's "
+                                     "labels too, though no later period can use them"))
     return rows
 
 
 def _table4_rejection() -> list[Row]:
-    """Hai dòng Rejection của Bảng 4, sau khi exp11 --part rejection sửa baseline.
+    """Table 4's two Rejection rows, after exp11 --part rejection fixed the baseline.
 
-    exp08 huấn luyện bộ phân lớp triển khai trên 8 tháng (4 tháng còn lại để
-    hiệu chuẩn ICE) nên baseline không-từ-chối chỉ 0,4054 trong khi "No update"
-    của Bảng 4 là 0,496 — lệch 0,09, LỚN HƠN chính hiệu ứng đang đo. exp11 dùng
-    hiệu chuẩn chéo 4 fold: mô hình triển khai thấy trọn 12 tháng, baseline về
-    0,4962. Chỉ sau đó cột AUT mới có nghĩa khi đặt cạnh bài báo.
+    exp08 trained the deployed classifier on 8 months (the other 4 going to
+    ICE calibration), so its no-rejection baseline was only 0.4054 while Table
+    4's "No update" is 0.496 — a gap of 0.09, LARGER than the effect being
+    measured. exp11 uses 4-fold cross-calibration: the deployed model sees all
+    12 months and the baseline returns to 0.4962. Only then does the AUT
+    column mean anything next to the paper's.
 
-    Qc của ta không rơi đúng Qc bài báo (ngưỡng p-value là bậc thang), nên AUT
-    được NỘI SUY tuyến tính theo Qc. Nếu Qc mục tiêu nằm ngoài lưới quét thì
-    bỏ qua, không ngoại suy.
+    Our Qc values do not land exactly on the paper's Qc (the p-value threshold
+    is a step function), so AUT is LINEARLY INTERPOLATED over Qc. If the
+    target Qc falls outside the swept grid we skip it rather than extrapolate.
     """
     rows: list[Row] = []
     cmd = "experiments/tab04_costs.py --part rejection --model drebin"
@@ -432,21 +443,21 @@ def _table4_rejection() -> list[Row]:
         src = f"table4-rejection-drebin-{mode}.csv"
         d = _load_csv(src)
         if d is None:
-            rows.append(_missing("Bảng 4", "drebin", f"{key} — AUT @ Qc bài báo",
+            rows.append(_missing("Table 4", "drebin", f"{key} — AUT @ the paper's Qc",
                                  src, cmd))
             continue
         d = d.sort_values("Qc")
         tgt = reference.PAPER_TABLE4[key]["qc"]["drebin"]
         base = float(d.aut48_norej.iloc[0])
         paper_base = reference.PAPER_TABLE4["No update"]["aut"][("drebin", 48, mode)]
-        rows.append(Row("Bảng 4", "drebin",
-                        f"{key} — baseline không-từ-chối AUT(F1,48m)",
+        rows.append(Row("Table 4", "drebin",
+                        f"{key} — no-rejection baseline AUT(F1,48m)",
                         round(base, 4), paper_base, src, cmd,
-                        note="mốc để biết dòng Rejection có so được hay không"))
+                        note="the reference point that says whether the Rejection row is comparable at all"))
         if not (d.Qc.min() <= tgt <= d.Qc.max()):
-            rows.append(Row("Bảng 4", "drebin", f"{key} — AUT @ Qc={tgt:,}",
-                            None, None, src, cmd, status="thieu",
-                            note=f"Qc mục tiêu ngoài lưới quét "
+            rows.append(Row("Table 4", "drebin", f"{key} — AUT @ Qc={tgt:,}",
+                            None, None, src, cmd, status="missing",
+                            note=f"target Qc outside the swept grid "
                                  f"({int(d.Qc.min()):,}..{int(d.Qc.max()):,})"))
             continue
         for tau in (48, 24):
@@ -454,13 +465,13 @@ def _table4_rejection() -> list[Row]:
             if paper is None:
                 continue
             v = float(np.interp(tgt, d.Qc, d[f"aut{tau}_keep"]))
-            rows.append(Row("Bảng 4", "drebin",
+            rows.append(Row("Table 4", "drebin",
                             f"{key} — AUT(F1,{tau}m) @ Qc={tgt:,}",
                             round(v, 4), paper, src, cmd,
-                            note="nội suy tuyến tính theo Qc"))
+                            note="linearly interpolated over Qc"))
 
-    # Luận điểm văn bản tr.21: φ* cho phép cách ly ÍT HƠN hai phần ba mà vẫn
-    # cải thiện. Đây là một mệnh đề so sánh, kiểm được bằng hai đường cong.
+    # The prose claim on p.21: phi* quarantines two thirds LESS while still
+    # improving. That is a comparative claim, checkable from the two curves.
     ds_ = _load_csv("table4-rejection-drebin-sigma.csv")
     df_ = _load_csv("table4-rejection-drebin-phistar.csv")
     if ds_ is not None and df_ is not None:
@@ -470,53 +481,55 @@ def _table4_rejection() -> list[Row]:
         if ds_.Qc.min() <= qs <= ds_.Qc.max() and df_.Qc.min() <= qf <= df_.Qc.max():
             a_s = float(np.interp(qs, ds_.Qc, ds_.aut48_keep))
             a_f = float(np.interp(qf, df_.Qc, df_.aut48_keep))
-            rows.append(Row("Bảng 4", "drebin",
-                            "ΔAUT khi chuyển σ̂→φ* ở dòng Rejection (Qc −63%)",
+            rows.append(Row("Table 4", "drebin",
+                            "delta AUT moving sigma-hat -> phi* on the Rejection row (Qc -63%)",
                             round(a_f - a_s, 4), 0.021,
                             "table4-rejection-drebin-{sigma,phistar}.csv", cmd,
-                            note="PHÁT HIỆN 13: bài nói φ* cách ly ít hơn 2/3 mà "
-                                 "VẪN tốt hơn (+0,021); ta đo được KÉM hơn"))
+                            note="FINDING 13: the paper claims phi* quarantines "
+                                 "two thirds less and is STILL better (+0.021); "
+                                 "we measure it as WORSE"))
 
     for m, key in (("deepdrebin", "Rejection (sigma)"),
                    ("deepdrebin", "Rejection (phistar)")):
-        rows.append(Row("Bảng 4", m, f"{key} — AUT/Qc", None,
+        rows.append(Row("Table 4", m, f"{key} — AUT/Qc", None,
                         reference.PAPER_TABLE4[key]["qc"][m], "—", cmd,
-                        status="thieu",
-                        note="cần NCM từ SoftMax; P2 không nêu công thức"))
+                        status="missing",
+                        note="needs a SoftMax NCM; P2 states no formula"))
     return rows
 
 
 
 
 # ======================================================================
-#  Bảng khai báo: hiện vật -> hàm thu thập
+#  Declaration table: artifact -> collector function
 #
-#  Trước đây `collect()` gọi tay một chuỗi hàm. Hệ quả: một hiện vật không có
-#  hàm thu thập thì lặng lẽ biến mất khỏi sổ cái — đúng cách Bảng 4 bị bỏ sót
-#  suốt nhiều lượt. Khai báo ở đây đặt hai danh sách cạnh nhau để
-#  `engine.check_coverage` so được.
+#  `collect()` used to call a hand-written chain of functions. The
+#  consequence: an artifact with no collector quietly vanished from the
+#  ledger — exactly how Table 4 was missed round after round. Declaring it
+#  here puts the two lists side by side so `engine.check_coverage` can compare
+#  them.
 #
-#  Giá trị là hàm không tham số; collector phụ thuộc mô hình được gói sẵn.
+#  Values are zero-argument callables; model-dependent collectors are wrapped.
 # ======================================================================
 def _both(fn):
-    """Gói một collector nhận `model` thành hàm không tham số, chạy cả hai."""
+    """Wrap a collector that takes `model` into a no-arg call over both models."""
     return lambda: [r for m in ("drebin", "deepdrebin") for r in fn(m)]
 
 
 COLLECTORS: dict[str, callable] = {
-    "Hình 1":   _fig1,
-    "Hình 2":   _fig2,
-    "Hình 3":   _both(_fig3),
-    "Hình 4":   _fig4,
-    "Hình 5":   _both(_fig5),
-    "Hình 6":   _both(_table2),      # Bảng 2 và Hình 6 cùng một lần chạy
-    "Hình 7":   _both(_table3_fig7),
-    "Hình 8/9": _ember,
-    "Hình 10":  _both(_fig10_11),
-    "Hình 12":  _fig12,
-    "Hình 13":  _fig13,
-    "Bảng 1":   _both(_table1),
-    "Bảng 4":   _table4,
-    "Bảng 4r":  _table4_rejection,
-    "Hình 14":  _exp10,
+    "Figure 1":   _fig1,
+    "Figure 2":   _fig2,
+    "Figure 3":   _both(_fig3),
+    "Figure 4":   _fig4,
+    "Figure 5":   _both(_fig5),
+    "Figure 6":   _both(_table2),      # Table 2 and Figure 6 come from one run
+    "Figure 7":   _both(_table3_fig7),
+    "Figure 8/9": _ember,
+    "Figure 10":  _both(_fig10_11),
+    "Figure 12":  _fig12,
+    "Figure 13":  _fig13,
+    "Table 1":   _both(_table1),
+    "Table 4":   _table4,
+    "Table 4r":  _table4_rejection,
+    "Figure 14":  _exp10,
 }

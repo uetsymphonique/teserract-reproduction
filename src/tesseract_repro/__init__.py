@@ -1,20 +1,24 @@
-"""Tái lập thực nghiệm của TESSERACT (Extended Version) — arXiv:2402.01359v2.
+"""Reproduction of the TESSERACT (Extended Version) experiments — arXiv:2402.01359v2.
 
-Bố cục — bốn tầng, chỉ phụ thuộc xuống dưới
--------------------------------------------
-    tesseract_repro.settings     tầng 0  Settings: cấu hình TRUYỀN ĐƯỢC, phân giải lúc gọi
-    tesseract_repro.paper        tầng 0  reference (số bài báo công bố), grids (lưới quét)
-    tesseract_repro.core         tầng 1  config, io, cli, theme, plotting
-    tesseract_repro.ml           tầng 2  models, features, sampling, experiment, tuning,
-                            conformal, datasets/
-    tesseract_repro.report       tầng 3  reporting, ledger/
+Layout — four layers, dependencies may only point downwards
+-----------------------------------------------------------
+    tesseract_repro.settings   layer 0  Settings: configuration you can PASS AROUND,
+                                        resolved at call time
+    tesseract_repro.paper      layer 0  reference (numbers the paper prints),
+                                        grids (sweep layouts)
+    tesseract_repro.core       layer 1  config, io, cli, theme, plotting
+    tesseract_repro.ml         layer 2  models, features, sampling, experiment,
+                                        tuning, conformal, datasets/
+    tesseract_repro.report     layer 3  reporting, ledger/
 
-`tests/test_layering.py` đọc AST từng file và đổ nếu có phụ thuộc đi ngược
-lên tầng trên. Thư mục chỉ là gợi ý; test mới là ràng buộc.
+`tests/test_layering.py` parses every file's AST and fails on any dependency
+that points up a layer. The directory tree is only a hint; the test is the
+constraint.
 
-Thư viện gốc của nhóm tác giả nằm ở `src/vendor/` (tesseract, transcend, ember)
-— chép nguyên trạng, xem `src/vendor/VENDOR.md`. Gói `tesseract_repro` này **không sửa** hành vi của
-chúng; nó chỉ cung cấp cấu hình, cache và tầng đối chiếu ở trên.
+The authors' original libraries live under `src/vendor/` (tesseract, ember) —
+copied verbatim, see `src/vendor/VENDOR.md`. This `tesseract_repro` package
+does **not** change their behaviour; it only supplies configuration, caching
+and the comparison layer on top.
 """
 from __future__ import annotations
 
@@ -24,7 +28,7 @@ __version__ = "0.1.0"
 
 
 def setup_logging(level: int = logging.INFO) -> None:
-    """Bật log gọn cho script thực nghiệm."""
+    """Turn on compact logging for the experiment scripts."""
     logging.basicConfig(
         level=level,
         format="%(asctime)s %(levelname)-7s %(name)-18s %(message)s",

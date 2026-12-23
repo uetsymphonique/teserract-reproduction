@@ -1,4 +1,4 @@
-nhanh,mo_ta,n_train,mw_train,ky_test,aut_f1,aut_pr,aut_rec
-dex,dex_date (lựa chọn của P2),57740,0.0987,48,0.4962,0.7459,0.3883
-vts,vt_scan_date (thời điểm quan sát),38979,0.0985,50,0.3429,0.5388,0.2846
-dexctl,"dex_date, train hạ mẫu khớp vts",38925,0.0986,48,0.405,0.6552,0.3082
+arm,description,n_train,mw_train,test_periods,aut_f1,aut_pr,aut_rec
+dex,dex_date (P2's choice),57740,0.0987,48,0.4962,0.7459,0.3883
+vts,vt_scan_date (time of observation),38979,0.0985,50,0.3429,0.5388,0.2846
+dexctl,"dex_date, train downsampled to match vts",38925,0.0986,48,0.405,0.6552,0.3082

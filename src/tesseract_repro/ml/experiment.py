@@ -1,11 +1,12 @@
-"""Bộ chạy thực nghiệm nhận biết thời gian.
+"""The time-aware experiment runner.
 
-Gói trọn chuỗi: chia theo thời gian → (chọn đặc trưng) → huấn luyện/dự đoán cuốn
-chiếu → tính AUT → ghi kết quả, kèm đủ siêu dữ liệu để biết kết quả đó sinh ra
-từ đâu.
+It wraps the whole chain: split by time -> (feature selection) -> rolling
+train/predict -> compute AUT -> write the result, with enough metadata to know
+where that result came from.
 
-Mọi lần chạy đều ghi ra `results/<tên>.json` gồm cả cấu hình lẫn phiên bản thư
-viện — không có file này thì một con số AUT chỉ là con số không truy nguyên được.
+Every run writes `results/<name>.json` holding both the configuration and the
+library versions — without that file an AUT number is just a number with no
+provenance.
 """
 from __future__ import annotations
 
@@ -28,13 +29,14 @@ log = logging.getLogger(__name__)
 # --------------------------------------------------------------------------
 @dataclass
 class RunConfig:
-    """Mô tả đầy đủ MỘT lần chạy, đủ để tái tạo lại nó.
+    """A complete description of ONE run, enough to recreate it.
 
-    Mọi trường để `None`/`UNSET` đều được `__post_init__` phân giải thành giá
-    trị cụ thể **ngay lúc tạo**, nên đối tượng này không bao giờ mang một ẩn
-    số. Điều đó quan trọng vì nó được ghi thẳng vào `results/<name>.json`:
-    một cấu hình ghi lại "mặc định" thì không truy nguyên được, vì mặc định
-    có thể đã đổi từ lúc chạy đến lúc đọc.
+    Every field left as `None`/`UNSET` is resolved to a concrete value by
+    `__post_init__` **at construction**, so this object never carries an
+    unknown. That matters because it is written straight into
+    `results/<name>.json`: a configuration that records "the default" is not
+    traceable, since the default may have changed between the run and the
+    reading.
     """
 
     name: str
@@ -42,19 +44,20 @@ class RunConfig:
     train_months: int | None = None
     test_months: int | None = None
     granularity: str | None = None
-    # UNSET -> lấy §2.4 (10.000). None -> KHÔNG chọn đặc trưng, do người gọi
-    # cố ý (nhánh "all features" của Hình 2). Xem `tesseract_repro.settings.Unset`.
+    # UNSET -> take §2.4 (10,000). None -> NO feature selection, chosen
+    # deliberately by the caller (the "all features" arm of Figure 2). See
+    # `tesseract_repro.settings.Unset`.
     top_k_features: int | None | Unset = UNSET
     start_date: str | None = None
     model_overrides: dict[str, Any] = field(default_factory=dict)
-    # Thuật toán 1 (§4.3): ép tỉ lệ mw của tập train về φ trước khi huấn luyện.
-    # None = giữ tỉ lệ tự nhiên σ̂.
+    # Algorithm 1 (§4.3): force the training mw ratio to phi before fitting.
+    # None = keep the natural ratio sigma-hat.
     train_mw_rate: float | None = None
     seed: int | None = None
-    # Chiến lược trì hoãn suy giảm (§6.1). None = không huấn luyện lại (Hình 6);
-    # "full_retrain" = Hình 10; "al:1%" … "al:25%" = Hình 11.
+    # Decay-delay strategy (§6.1). None = no retraining (Figure 6);
+    # "full_retrain" = Figure 10; "al:1%" … "al:25%" = Figure 11.
     strategy: str | None = None
-    # Không serialise: cấu hình nguồn dùng để phân giải các trường trên.
+    # Not serialised: the source configuration used to resolve the fields above.
     settings: InitVar[Settings | None] = None
 
     def __post_init__(self, settings: Settings | None) -> None:
@@ -82,22 +85,22 @@ class Results:
     environment: dict[str, str]
     created: str
 
-    # -- dẫn xuất ----------------------------------------------------------
+    # -- derived -----------------------------------------------------------
     def aut(self, metric: str = "f1") -> float:
         from tesseract import metrics as tm
         return float(tm.aut(self.metrics, metric))
 
     def aut_windows(self, metric: str = "f1", tau: int = 12) -> list[float]:
-        """AUT theo cửa sổ quan sát τ — chính là các dòng của Bảng 2 trong P2."""
+        """AUT by observation window tau — exactly the rows of P2's Table 2."""
         from tesseract import metrics as tm
         n = len(self.metrics[metric])
         if n % tau:
             raise ValueError(
-                f"số kỳ test ({n}) không chia hết cho τ={tau}")
+                f"the number of test periods ({n}) is not divisible by tau={tau}")
         return [float(v) for v in
                 tm.aut_with_observation_window(self.metrics, metric, tau)]
 
-    # -- lưu trữ -----------------------------------------------------------
+    # -- persistence -------------------------------------------------------
     def save(self, path: Path | None = None) -> Path:
         from tesseract_repro.core import io
         path = io._ensure_parent(
@@ -105,7 +108,7 @@ class Results:
         payload = {**asdict(self), "run": asdict(self.run)}
         path.write_text(json.dumps(payload, indent=2, default=_jsonable),
                         encoding="utf-8")
-        log.info("đã ghi %s", path)
+        log.info("wrote %s", path)
         return path
 
     @classmethod
@@ -122,7 +125,7 @@ def _jsonable(o):
         return float(o)
     if isinstance(o, np.ndarray):
         return o.tolist()
-    raise TypeError(f"không serialise được: {type(o)}")
+    raise TypeError(f"not serialisable: {type(o)}")
 
 
 def _environment() -> dict[str, str]:
@@ -135,40 +138,40 @@ def _environment() -> dict[str, str]:
     try:
         import tensorflow as tf
         mods["tensorflow"] = tf.__version__
-    except Exception:          # TF là tuỳ chọn với Drebin SVM
+    except Exception:          # TF is optional when only Drebin SVM is used
         pass
     return mods
 
 
 # --------------------------------------------------------------------------
 def build_selectors(strategy: str | None) -> list:
-    """Dịch tên chiến lược thành các Selector của tesseract.
+    """Translate a strategy name into tesseract Selector objects.
 
-    Giữ ở dạng chuỗi (thay vì truyền thẳng object) để RunConfig còn
-    serialise được vào JSON — một lần chạy không ghi lại được chiến lược của
-    chính nó thì con số AUT mất nghĩa.
+    Kept as a string (rather than passing objects through) so that RunConfig
+    stays JSON-serialisable — a run that cannot record its own strategy makes
+    its AUT number meaningless.
     """
     if not strategy:
         return []
     from tesseract import selection
 
     if strategy == "full_retrain":
-        # Hình 10: mỗi tháng gắn TOÀN BỘ dữ liệu test của tháng đó vào train.
+        # Figure 10: each month appends that month's ENTIRE test data to train.
         return [selection.FullRetrainingSelector()]
     if strategy.startswith("al:"):
-        # Hình 11: lấy mẫu theo độ bất định — n% điểm gần siêu phẳng nhất
-        # (Drebin, có decision_function) hoặc xác suất bất định nhất
-        # (DeepDrebin, có predict_proba).
+        # Figure 11: uncertainty sampling — the n% of points closest to the
+        # hyperplane (Drebin, which has decision_function) or with the most
+        # uncertain probability (DeepDrebin, which has predict_proba).
         rate = strategy.split(":", 1)[1]
         if rate in ("0%", "0"):
-            return []                      # 0% = không huấn luyện lại
+            return []                      # 0% = no retraining
         return [selection.UncertaintySamplingSelector(n=rate)]
-    raise ValueError(f"chiến lược không rõ: {strategy!r}")
+    raise ValueError(f"unknown strategy: {strategy!r}")
 
 
 def run(dataset, cfg: RunConfig, *, save: bool = True,
         settings: Settings | None = None) -> Results:
-    """Chạy một thực nghiệm nhận biết thời gian đầu-cuối."""
+    """Run one time-aware experiment end to end."""
     from tesseract import evaluation, temporal
 
     from tesseract_repro.ml import features, models
@@ -182,22 +185,23 @@ def run(dataset, cfg: RunConfig, *, save: bool = True,
         granularity=cfg.granularity, start_date=cfg.start_date)
     X_train, X_tests, y_train, y_tests, t_train, t_tests = splits
 
-    log.info("train=%d mẫu (malware %.1f%%) | %d kỳ test",
+    log.info("train=%d samples (malware %.1f%%) | %d test periods",
              len(y_train), 100 * y_train.mean(), len(y_tests))
 
-    # C1: không mẫu train nào được muộn hơn mẫu test đầu tiên.
+    # C1: no training sample may be later than the first test sample.
     if not temporal.assert_train_test_temporal_consistency(t_train, t_tests[0]):
-        raise AssertionError("vi phạm ràng buộc C1")
+        raise AssertionError("constraint C1 violated")
 
-    # Hạ mẫu train về φ TRƯỚC khi chọn đặc trưng: bộ chọn phải nhìn thấy đúng
-    # tập sẽ được huấn luyện, nếu không top-k lại đến từ một phân phối khác.
+    # Downsample train to phi BEFORE feature selection: the selector must see
+    # exactly the set that will be trained on, otherwise top-k comes from a
+    # different distribution.
     if cfg.train_mw_rate is not None:
         from tesseract_repro.ml import sampling
         n0 = len(y_train)
         X_train, y_train, t_train = sampling.to_mw_rate(
             X_train, y_train, t_train, cfg.train_mw_rate, seed=cfg.seed,
             settings=settings)
-        log.info("ép φ=%.2f: train %d -> %d mẫu (mw %.1f%%)",
+        log.info("forcing phi=%.2f: train %d -> %d samples (mw %.1f%%)",
                  cfg.train_mw_rate, n0, len(y_train), 100 * y_train.mean())
 
     if cfg.top_k_features:
@@ -209,7 +213,7 @@ def run(dataset, cfg: RunConfig, *, save: bool = True,
     clf = models.build(cfg.model, **cfg.model_overrides)
     selectors = build_selectors(cfg.strategy)
     if selectors:
-        log.info("chiến lược: %s", cfg.strategy)
+        log.info("strategy: %s", cfg.strategy)
     results = evaluation.fit_predict_update(
         clf, X_train, X_tests, y_train, y_tests, t_train, t_tests,
         selectors=selectors)
@@ -229,7 +233,7 @@ def run(dataset, cfg: RunConfig, *, save: bool = True,
         environment=_environment(),
         created=datetime.now().isoformat(timespec="seconds"),
     )
-    log.info("xong sau %.0fs — AUT(F1,%dm) = %.4f",
+    log.info("done in %.0fs — AUT(F1,%dm) = %.4f",
              out.duration_s, out.n_test_periods, out.aut("f1"))
     if save:
         out.save(result_path(cfg.name, settings))
@@ -238,11 +242,11 @@ def run(dataset, cfg: RunConfig, *, save: bool = True,
 
 # --------------------------------------------------------------------------
 def result_path(name: str, settings: Settings | None = None) -> Path:
-    """Đường dẫn file kết quả của một lượt chạy tên `name`.
+    """The result-file path of a run named `name`.
 
-    Quy tắc đặt tên chỉ tồn tại ở ĐÂY. Trước đây mỗi script tự ghép
-    `config.RESULTS_DIR / f"{tag}.json"`, nên không có nơi nào trả lời được
-    câu "kết quả này do lượt chạy nào sinh ra" — chính là gốc của Lỗi 3.
+    The naming rule exists ONLY here. Each script used to assemble
+    `config.RESULTS_DIR / f"{tag}.json"` itself, so nowhere could answer the
+    question "which run produced this result" — the root of Error 3.
     """
     from tesseract_repro.core import io
     return io.result_path(f"{name}.json", settings)
@@ -251,10 +255,10 @@ def result_path(name: str, settings: Settings | None = None) -> Path:
 def run_cached(dataset, cfg: RunConfig, *, force: bool = False,
                save: bool = True,
                settings: Settings | None = None) -> Results:
-    """Nạp lại kết quả cũ nếu đã có trên đĩa, nếu không thì chạy `cfg`.
+    """Load an earlier result if it is already on disk, otherwise run `cfg`.
 
-    Gộp hai bản `_run_or_load` từng nằm riêng trong `fig07_algorithm1` và
-    `fig10_11_delay` với hai lược đồ đặt tên khác nhau.
+    Merges the two `_run_or_load` copies that used to live separately in
+    `fig07_algorithm1` and `fig10_11_delay` with two different naming schemes.
     """
     path = result_path(cfg.name, settings)
     if path.exists() and not force:
@@ -268,21 +272,22 @@ def run_static(model_name: str, X_train, y_train, X_test, y_test, *,
                top_k: int | None | Unset = UNSET,
                model_overrides: dict | None = None,
                settings: Settings | None = None) -> dict[str, float]:
-    """Một lần huấn luyện/kiểm thử tĩnh (không cuốn chiếu theo thời gian).
+    """One static train/test pass (no rolling over time).
 
-    Dùng cho Bảng 1 và các hình thiên lệch không gian, nơi câu hỏi là "F1 bằng
-    bao nhiêu dưới bố trí này" chứ không phải "hiệu năng suy giảm ra sao".
+    Used for Table 1 and the spatial-bias figures, where the question is "what
+    is the F1 under this layout" rather than "how does performance decay".
 
-    Trả về dict phẳng: f1/precision/recall cho lớp malware, và
-    f1_n/precision_n/recall_n cho lớp goodware.
+    Returns a flat dict: f1/precision/recall for the malware class, and
+    f1_n/precision_n/recall_n for the goodware class.
     """
     from tesseract import metrics as tm
 
     from tesseract_repro.ml import features, models
 
-    # Cùng một quy tắc với `run()`: UNSET -> §2.4 (10.000); None -> toàn bộ.
-    # Trước đây hàm này mặc định 10.000 còn `run()` mặc định None, nên cùng
-    # một cờ `--top-k` mang hai nghĩa tuỳ script. Giờ chỉ còn một quy tắc.
+    # Same rule as `run()`: UNSET -> §2.4 (10,000); None -> all features.
+    # This function used to default to 10,000 while `run()` defaulted to None,
+    # so one `--top-k` flag meant two things depending on the script. Now
+    # there is one rule.
     if top_k is UNSET:
         top_k = resolve(settings).top_k_features
     if top_k:

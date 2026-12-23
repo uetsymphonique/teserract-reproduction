@@ -1,4 +1,4 @@
-method,phi,n_train_dau,n_train_cuoi,aut48,aut48_paper,aut48_delta,aut24,aut24_paper,aut24_delta,Lc
+method,phi,n_train_start,n_train_final,aut48,aut48_paper,aut48_delta,aut24,aut24_paper,aut24_delta,Lc
 No update,0.55,10358,10358,0.5033,0.505,-0.0017,0.6184,0.645,-0.0266,0
 AL: 1%,0.55,10358,12342,0.6814,0.655,0.0264,0.7646,0.74,0.0246,1984
 AL: 5%,0.55,10358,20365,0.7185,0.722,-0.0035,0.8074,0.8,0.0074,10007

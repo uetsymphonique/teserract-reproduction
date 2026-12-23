@@ -1,6 +1,6 @@
-"""Tầng 1 — hạ tầng: cấu hình, đọc/ghi, dòng lệnh, trình bày.
+"""Layer 1 — infrastructure: configuration, I/O, command line, presentation.
 
-Được phép import: `tesseract_repro.settings`, `tesseract_repro.paper` (dữ liệu thuần).
-KHÔNG được import: `tesseract_repro.ml`, `tesseract_repro.report`. Quy tắc này do
-`tests/test_layering.py` cưỡng chế, không phải quy ước suông.
+May import: `tesseract_repro.settings`, `tesseract_repro.paper` (pure data).
+Must not import: `tesseract_repro.ml`, `tesseract_repro.report`. The rule is
+enforced by `tests/test_layering.py`, not left to convention.
 """

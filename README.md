@@ -106,6 +106,22 @@ lẫn trong trường `run.name` bên trong JSON, nên buộc nó vào tên file
 khiến mỗi lần đổi tên script phải viết lại 44 file kết quả.
 `tests/test_provenance.py` ghi lại và canh giữ quyết định này.
 
+## Vẽ lại hình mà không tính lại
+
+`fig03_05_spatial_bias.py` và `fig12_rejection.py` nhận cờ `--replot`: dựng lại
+PNG từ CSV đã ghi, không nạp dữ liệu và không huấn luyện lại. Dùng nó cho mọi
+thay đổi thuần hình thức (nhãn, màu, chú giải) — tính lại chỉ để sửa một cái
+nhãn là cách nhanh nhất để hình và số đến từ hai lần chạy khác nhau.
+
+## Ngôn ngữ
+
+Chú thích, docstring và log message **trong mã** viết bằng tiếng Anh. Tài liệu
+phân tích (`README.md`, `NOTES.md`, `src/vendor/VENDOR.md`,
+`vendor-reference/README.md`) viết bằng tiếng Việt.
+
+Ký hiệu của bài báo — `σ̂`, `φ*_F1`, `τ`, `E_max` — giữ nguyên ở cả hai nơi,
+kể cả trong các file `results/`, vì chúng là khoá đối chiếu với Bảng 3/Bảng 4.
+
 ## Giới hạn đã biết
 
 | Hạng mục | Tình trạng |
