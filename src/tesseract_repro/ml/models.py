@@ -152,6 +152,19 @@ class DeepDrebin(BaseEstimator, ClassifierMixin):
 
 _REGISTRY = {"drebin": drebin_svm, "deepdrebin": DeepDrebin}
 
+#: Which models compute through TensorFlow, and therefore land on a GPU when
+#: one is visible. Declared here, beside the registry, rather than sniffed at
+#: runtime: importing TensorFlow makes a GPU visible to the *process* even for
+#: a run that never touches it, so "is a GPU present" is not the same question
+#: as "did this run use one", and recording the first as if it were the second
+#: would put `device: gpu` on every LinearSVC result.
+_USES_TENSORFLOW = frozenset({"deepdrebin"})
+
+
+def uses_tensorflow(name: str) -> bool:
+    """Whether model `name` computes through TensorFlow."""
+    return name in _USES_TENSORFLOW
+
 
 def build(name: str, **overrides):
     """Build a classifier by name, so scripts can take it from the command line."""

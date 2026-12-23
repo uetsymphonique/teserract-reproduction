@@ -89,3 +89,98 @@ def test_run_id_prefixes_are_decoupled_from_script_names():
         assert name == p.stem, (
             f"{p.name}: the file name and `run.name` ({name}) must agree — "
             "that is what binds a number to the run that produced it")
+
+
+# --------------------------------------------------------------------------
+# The device belongs in the provenance
+#
+# WHY. Figure 2c cost five hours to teach this. DeepDrebin, same code, same
+# seed, same library versions, gave AUT(F1,48m) = 0.4662 on the CPU against
+# 0.4879 and 0.4922 on a Tesla T4 — a spread wider than the gap between our
+# numbers and the paper's. Until these fields existed, a stored result could
+# not say which device made it, so a re-run that disagreed was indistinguish-
+# able from a re-run on different hardware.
+# --------------------------------------------------------------------------
+def test_a_sklearn_run_is_cpu_even_when_a_gpu_is_present():
+    """`device` must say what the run USED, not what the box HAS.
+
+    Importing TensorFlow anywhere in the process makes a GPU visible, and
+    `_environment` imports it to record its version. Reading "a GPU exists"
+    as "this run used one" would stamp `device: gpu` on every LinearSVC
+    result — provenance that is worse than none, because it reads as fact.
+    """
+    from tesseract_repro.ml.experiment import _environment
+
+    env = _environment("drebin")
+    assert env["device"] == "cpu"
+    assert "gpu_name" not in env, (
+        "a scikit-learn run must not claim a GPU it never touched")
+
+
+def test_the_device_fields_are_present_and_plausible():
+    from tesseract_repro.ml.experiment import _environment
+
+    env = _environment("deepdrebin")
+    assert env["device"] in {"cpu", "gpu"}
+    assert int(env["cpu_count"]) >= 1
+    if env["device"] == "gpu":
+        assert env["gpu_name"] and int(env["gpu_count"]) >= 1
+    # Op determinism is only meaningful once TensorFlow is in play.
+    assert env.get("op_determinism") in {None, "true", "false", "unknown"}
+
+
+def test_forcing_cpu_is_recorded_as_such(monkeypatch):
+    """`CUDA_VISIBLE_DEVICES=""` hides a GPU that is physically there.
+
+    That is not the same state as a machine with no GPU, and the difference
+    decides whether a number is reproducible — so the empty string has to
+    survive into the file rather than being dropped as falsy.
+    """
+    from tesseract_repro.ml.experiment import _device
+
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    assert _device("drebin")["cuda_visible_devices"] == ""
+
+
+def test_thread_counts_are_recorded_when_pinned(monkeypatch):
+    """Thread count fixes the order of floating-point reductions."""
+    from tesseract_repro.ml.experiment import _device
+
+    monkeypatch.setenv("OMP_NUM_THREADS", "8")
+    assert _device("drebin")["omp_num_threads"] == "8"
+
+
+def test_an_unpinned_thread_count_is_absent_rather_than_guessed(monkeypatch):
+    from tesseract_repro.ml.experiment import _device
+
+    monkeypatch.delenv("OMP_NUM_THREADS", raising=False)
+    assert "omp_num_threads" not in _device("drebin")
+
+
+def test_op_determinism_never_lies(monkeypatch):
+    """If the private getter disappears, say "unknown", never "false".
+
+    A wrong `false` would be read as "this run was not pinned, so expect
+    drift"; a wrong `false` on a run that WAS pinned hides a real guarantee.
+    `unknown` is the only honest answer when the question cannot be asked.
+    """
+    import builtins
+
+    from tesseract_repro.ml import experiment
+
+    real_import = builtins.__import__
+
+    def boom(name, *a, **kw):
+        if name == "tensorflow.python.framework":
+            raise ImportError("pretend TensorFlow moved it")
+        return real_import(name, *a, **kw)
+
+    monkeypatch.setattr(builtins, "__import__", boom)
+    assert experiment._op_determinism() == "unknown"
+
+
+def test_models_declares_which_backends_use_tensorflow():
+    from tesseract_repro.ml import models
+
+    assert models.uses_tensorflow("deepdrebin") is True
+    assert models.uses_tensorflow("drebin") is False

@@ -1616,3 +1616,62 @@ thiếu gieo hạt, phần nào do phần cứng. Một lý do nữa để bật
 Đóng dấu **hash phiên bản mã** vào từng file kết quả. Đây là lần thứ hai Lỗi 3
 xuất hiện, và lần này nó im lặng suốt ba ngày. Git đã có từ 12-23 nên không
 còn lý do hoãn.
+
+## Ghi thiết bị vào `environment` (2026-12-23)
+
+Trước bản vá này mỗi file kết quả chỉ ghi `{python, numpy, scipy,
+scikit-learn, tensorflow}`. Không đủ, và dự án đã trả giá hai lần để biết:
+
+* **DeepDrebin**: cùng mã, cùng hạt giống, cùng phiên bản thư viện, ra
+  AUT(F1,48m) = 0,4662 trên CPU so với 0,4879 và 0,4922 trên Tesla T4 —
+  khoảng cách **rộng hơn** khoảng cách giữa số của ta và số của bài báo.
+* **Hình 2c**: chạy lại mất 5,5 giờ trong khi `duration_s` của bản lưu ghi
+  2,30 giờ. Tôi **không chứng minh được** bản lưu chạy trên thiết bị nào, nên
+  không phân biệt được "mã sai" với "phần cứng khác".
+
+Hệ quả chung: một kết quả không khai thiết bị thì **không kiểm được bằng cách
+chạy lại**, vì lệch thật và đổi phần cứng trông giống hệt nhau.
+
+### Các trường mới
+
+| trường | ghi khi nào |
+|---|---|
+| `device` | luôn luôn — `cpu` hoặc `gpu` |
+| `cpu_count` | luôn luôn |
+| `cuda_visible_devices` | khi biến môi trường có đặt, **kể cả chuỗi rỗng** |
+| `omp_num_threads`, `mkl_num_threads`, … | khi được ghim |
+| `op_determinism` | khi mô hình chạy qua TensorFlow |
+| `gpu_count`, `gpu_name`, `compute_capability` | khi thực sự dùng GPU |
+
+### Ba quyết định đáng ghi
+
+**1. `device` nói run **đã dùng** gì, không nói máy **có** gì.** `_environment`
+phải `import tensorflow` để lấy số phiên bản, mà việc import đó tự nó làm GPU
+"hiện ra" với tiến trình. Nếu đọc "có GPU" thành "run này dùng GPU" thì mọi
+kết quả LinearSVC đều bị đóng dấu `device: gpu` — một dòng provenance **tệ hơn
+không có**, vì nó đọc như sự thật. Nên `models.uses_tensorflow()` khai báo rõ
+mô hình nào đi qua TF, đặt ngay cạnh registry.
+
+**2. Chuỗi rỗng của `CUDA_VISIBLE_DEVICES` phải sống sót.** `""` nghĩa là *có*
+GPU nhưng bị giấu đi có chủ ý — khác hẳn máy không có GPU, và chính khác biệt
+đó quyết định con số có tái lập được hay không. Dễ mất vì nó falsy.
+
+**3. `op_determinism` thà nói `unknown` còn hơn nói sai.** TF 2.18 có hàm bật
+nhưng **không có getter công khai**; phải đọc
+`tensorflow.python.framework.config.is_op_determinism_enabled()`. Nếu TF dời
+nó đi, trả `unknown`. Một chữ `false` sai sẽ che mất một bảo đảm có thật.
+
+**4. Số thread nằm trong provenance** vì nó cố định **thứ tự cộng dồn dấu phẩy
+động**. Cùng một run ghim 8 thread và trải trên 96 thread không có nghĩa vụ
+khớp nhau ở các chữ số cuối. Đây cũng là lý do tôi **không** đặt
+`OMP_NUM_THREADS` khi chạy lại Hình 2c, dù máy dùng chung: giới hạn thread là
+tự tạo thêm một biến lạ.
+
+### Giới hạn
+
+Các file kết quả **đã có** không có những trường này và sẽ không có, trừ khi
+chạy lại. Chúng vẫn là "không biết thiết bị". Bản vá chặn vết thương chứ không
+chữa lành phần đã mất.
+
+Còn nợ: **đóng dấu hash phiên bản mã** vào từng file kết quả — mảnh còn thiếu
+của Lỗi 3.

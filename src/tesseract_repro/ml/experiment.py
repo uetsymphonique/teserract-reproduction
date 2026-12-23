@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import platform
+import sys
 import time
 from dataclasses import InitVar, asdict, dataclass, field
 from datetime import datetime
@@ -128,7 +130,88 @@ def _jsonable(o):
     raise TypeError(f"not serialisable: {type(o)}")
 
 
-def _environment() -> dict[str, str]:
+#: Thread-count variables that constrain the BLAS and TensorFlow pools.
+#: TensorFlow's own getters answer 0 for "let the runtime decide", which
+#: records nothing useful, so we store the variables that actually do the
+#: constraining. They belong in the provenance because thread count fixes the
+#: order in which floating-point reductions are summed: the same run pinned to
+#: 8 threads and spread over 96 is not obliged to agree in the last digits.
+_THREAD_VARS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
+                "TF_NUM_INTRAOP_THREADS", "TF_NUM_INTEROP_THREADS")
+
+
+def _op_determinism() -> str:
+    """Whether `tf.config.experimental.enable_op_determinism()` is in force.
+
+    TensorFlow 2.18 ships the setter but no public getter, so this reads the
+    private one and answers `"unknown"` rather than guessing if that ever
+    moves. A wrong `"false"` would be worse than no answer at all: it would
+    make a non-reproducible run look like a checkable one.
+    """
+    try:
+        from tensorflow.python.framework import config as tf_config
+        return "true" if tf_config.is_op_determinism_enabled() else "false"
+    except Exception:
+        return "unknown"
+
+
+def _device(model: str | None) -> dict[str, str]:
+    """Which device this run computed on, and under what determinism setting.
+
+    `model` decides whether the GPU is even relevant: a LinearSVC run is
+    scikit-learn on the CPU no matter what hardware the box has, while a
+    TensorFlow model silently takes any GPU it can see.
+    """
+    from tesseract_repro.ml import models
+
+    info: dict[str, str] = {"device": "cpu", "cpu_count": str(os.cpu_count())}
+
+    cvd = os.environ.get("CUDA_VISIBLE_DEVICES")
+    if cvd is not None:
+        # The empty string is the interesting case: it means a GPU was present
+        # and deliberately hidden, which is not the same as no GPU at all.
+        info["cuda_visible_devices"] = cvd
+    for var in _THREAD_VARS:
+        if os.environ.get(var):
+            info[var.lower()] = os.environ[var]
+
+    if not (model and models.uses_tensorflow(model)):
+        return info
+
+    tf = sys.modules.get("tensorflow")
+    if tf is None:                      # not imported: nothing ran through it
+        return info
+    try:
+        gpus = tf.config.list_physical_devices("GPU")
+    except Exception:
+        return info
+
+    info["op_determinism"] = _op_determinism()
+    if not gpus:
+        return info
+    info["device"] = "gpu"
+    info["gpu_count"] = str(len(gpus))
+    try:
+        detail = tf.config.experimental.get_device_details(gpus[0])
+        info["gpu_name"] = str(detail.get("device_name", "?"))
+        cc = detail.get("compute_capability")
+        if cc:
+            info["compute_capability"] = ".".join(str(x) for x in cc)
+    except Exception:          # device details are best-effort, never fatal
+        pass
+    return info
+
+
+def _environment(model: str | None = None) -> dict[str, str]:
+    """Everything about this machine that is allowed to change the numbers.
+
+    Library versions alone are not enough, and this project paid to find out.
+    The same code, the same seed and the same versions gave DeepDrebin
+    AUT(F1,48m) = 0.4662 on the CPU against 0.4879 and 0.4922 on a Tesla T4 —
+    a spread wider than the gap between our numbers and the paper's. A stored
+    result that does not name its device cannot be checked by re-running it,
+    because a genuine mismatch and a change of hardware look exactly alike.
+    """
     import sklearn
     import scipy
     mods = {"python": platform.python_version(),
@@ -140,6 +223,7 @@ def _environment() -> dict[str, str]:
         mods["tensorflow"] = tf.__version__
     except Exception:          # TF is optional when only Drebin SVM is used
         pass
+    mods.update(_device(model))
     return mods
 
 
@@ -230,7 +314,7 @@ def run(dataset, cfg: RunConfig, *, save: bool = True,
         n_test_periods=len(y_tests),
         train_malware_rate=float(y_train.mean()),
         duration_s=round(time.time() - t0, 1),
-        environment=_environment(),
+        environment=_environment(cfg.model),
         created=datetime.now().isoformat(timespec="seconds"),
     )
     log.info("done in %.0fs — AUT(F1,%dm) = %.4f",
