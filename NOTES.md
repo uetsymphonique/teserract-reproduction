@@ -1718,3 +1718,73 @@ và tái lập chính xác; nó có nghĩa là **chưa kiểm**, và phân biệ
 "chưa kiểm" chính là chủ đề của cả đồ án.
 
 8 test mới. Toàn bộ 167/167 pass, pyflakes sạch.
+
+## Probe: số luồng CPU có làm đổi kết quả không? (2026-12-23)
+
+Sinh ra từ việc Hình 2c chạy lại không khớp: AUT 0,419376 → 0,413583, trong
+khi bản gốc dùng **16 luồng** còn lần chạy lại dùng mặc định. Số luồng cố
+định **thứ tự cộng dồn dấu phẩy động**, nên đó là lời giải thích đủ — nhưng
+một cơ chế hợp lý **không phải là một phép đo**, và hôm nay dự án đã một lần
+trả giá vì coi trí nhớ là bằng chứng.
+
+### Thiết kế: phép đối chứng mới là điểm mấu chốt
+
+Mỗi mức luồng chạy **hai lần**. Không có lần hai thì chênh lệch giữa 16 và 32
+luồng **không quy được** cho số luồng, vì chưa biết hai lần chạy cùng cấu
+hình có khác nhau hay không.
+
+```
+within = |run2 − run1| tại CÙNG mức luồng   → có tái lập không?
+across = độ tản của run 1 qua các mức luồng → số luồng có ảnh hưởng không?
+```
+
+Mỗi phép đo chạy **tiến trình riêng**: kích thước thread pool đọc từ biến môi
+trường lúc numpy/OpenBLAS/TF import lần đầu, đặt bên trong tiến trình đang
+chạy là đã muộn. Đặt cả 5 biến, bỏ sót một cái là để thư viện đó tự chọn.
+
+### Kết quả — Drebin, top-10k
+
+| luồng | run 1 | run 2 |
+|---|---|---|
+| 1 | 0,495268 | 0,495268 |
+| 8 | 0,495369 | 0,495369 |
+| 16 | 0,495007 | 0,495007 |
+| 32 | 0,495349 | 0,495349 |
+| 64 | 0,496177 | 0,496177 |
+
+```
+within = 0,000000      across = 0,001170
+```
+
+**Mỗi mức luồng tái lập hoàn hảo; các mức khác nhau thì bất đồng.** Số luồng
+là một phần cấu hình của thực nghiệm, không phải chi tiết vận hành.
+
+### Phát hiện 15 — probe nhận diện được số luồng của một run không ghi số luồng
+
+`exp01-drebin-top10000.json` đã lưu có AUT = **0,496177**, trùng **chính xác
+đến chữ số cuối** với mức 64 luồng, lệch 0,000000. Bốn mức kia đều lệch.
+
+Tức là: từ một con số duy nhất, ta **suy ngược ra được** tham số mà file
+không hề ghi. Đây vừa là bằng chứng cơ chế, vừa là minh hoạ cho việc một bậc
+tự do không được ghi lại vẫn để lại dấu vết trong kết quả — đúng khoảng cách
+*As Designed* / *As Implemented Lineage* (DMBOK Ch12 §4.1).
+
+### Đính chính một tuyên bố của tôi
+
+Suốt phiên tôi nói "Drebin tất định". **Chính xác hơn: Drebin tất định *tại
+một số luồng cố định*.** Mọi lượt xác minh Drebin hôm nay đều dùng cùng mức
+mặc định, nên tất cả khớp tuyệt đối — các kết luận đó **vẫn đứng**, nhưng
+chúng đứng trên một điều kiện mà lúc đó tôi không biết mình đang dựa vào.
+
+### Độ lớn
+
+0,00117 **nhỏ hơn** dung sai sổ cái (±0,05) và nhỏ hơn khoảng cách tới bài
+báo, nên không lật đổ kết luận nào. Nhưng nó khác không, đo được, và là
+**cùng một cơ chế** với độ lệch 0,0058 lớn gấp 5 lần của DeepDrebin ở Hình
+2c — hợp lý, vì DeepDrebin là nhân ma trận dày float32, nhạy hơn hẳn đại số
+thưa của liblinear.
+
+### Còn thiếu
+
+Nhánh DeepDrebin của probe. Chạy trên CPU nên sẽ tranh băng thông với Hình 2c
+đang chạy — để sau.

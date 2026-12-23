@@ -1,6 +1,6 @@
 # Reproduction results ledger — P2 (TESSERACT Extended)
 
-Generated 2026-12-23T22:28:28 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Generated 2026-12-23T23:46:32 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Each row: our number, the number the paper publishes (if any), and **the command that produced it**. `no_number` means the paper publishes no corresponding value — not that we failed.
 
@@ -8,8 +8,8 @@ Each row: our number, the number the paper publishes (if any), and **the command
 |---|---|
 | match | 80 |
 | mismatch | 27 |
-| no_number | 24 |
-| missing | 17 |
+| no_number | 36 |
+| missing | 18 |
 
 ## Detail
 
@@ -163,6 +163,19 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Figure 14 | drebin | total delta AUT (dex -> vts) | -0.1533 |  |  | no_number | exp10-drebin-compare.csv | both axes SATISFY C1 |
 | Figure 14 | drebin | delta AUT from train-set size | -0.0912 |  |  | no_number | exp10-drebin-compare.csv | 59.5% of the total gap |
 | Figure 14 | drebin | delta AUT from the time axis ALONE | -0.0621 |  |  | no_number | exp10-drebin-compare.csv | 40.5% of the total gap; train size and mw rate controlled for. FINDING 10: C1 does not determine a unique split |
+| Probe: threads | drebin | AUT(F1,48m) — 1 threads, run 1 | 0.495268 |  |  | no_number | probe-threads-drebin.csv | 24s on cpu |
+| Probe: threads | drebin | AUT(F1,48m) — 1 threads, run 2 | 0.495268 |  |  | no_number | probe-threads-drebin.csv | 27s on cpu |
+| Probe: threads | drebin | AUT(F1,48m) — 8 threads, run 1 | 0.495369 |  |  | no_number | probe-threads-drebin.csv | 22s on cpu |
+| Probe: threads | drebin | AUT(F1,48m) — 8 threads, run 2 | 0.495369 |  |  | no_number | probe-threads-drebin.csv | 21s on cpu |
+| Probe: threads | drebin | AUT(F1,48m) — 16 threads, run 1 | 0.495007 |  |  | no_number | probe-threads-drebin.csv | 27s on cpu |
+| Probe: threads | drebin | AUT(F1,48m) — 16 threads, run 2 | 0.495007 |  |  | no_number | probe-threads-drebin.csv | 24s on cpu |
+| Probe: threads | drebin | AUT(F1,48m) — 32 threads, run 1 | 0.495349 |  |  | no_number | probe-threads-drebin.csv | 21s on cpu |
+| Probe: threads | drebin | AUT(F1,48m) — 32 threads, run 2 | 0.495349 |  |  | no_number | probe-threads-drebin.csv | 21s on cpu |
+| Probe: threads | drebin | AUT(F1,48m) — 64 threads, run 1 | 0.496177 |  |  | no_number | probe-threads-drebin.csv | 21s on cpu |
+| Probe: threads | drebin | AUT(F1,48m) — 64 threads, run 2 | 0.496177 |  |  | no_number | probe-threads-drebin.csv | 25s on cpu |
+| Probe: threads | drebin | worst |run2-run1| at a FIXED thread count | 0.0 |  |  | no_number | probe-threads-drebin.csv | run-to-run noise — the control |
+| Probe: threads | drebin | spread of AUT ACROSS thread counts | 0.00117 |  |  | no_number | probe-threads-drebin.csv | only meaningful against the row above |
+| Probe: threads | deepdrebin | AUT(F1,48m) by thread count |  |  |  | missing | probe-threads-deepdrebin.csv | not run yet |
 
 ## Commands to regenerate
 
@@ -180,6 +193,8 @@ Each row: our number, the number the paper publishes (if any), and **the command
 - `experiments/fig10_11_delay.py --model drebin`
 - `experiments/fig12_rejection.py --model drebin`
 - `experiments/fig13_cumulative.py`
+- `experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000`
+- `experiments/probe_thread_sensitivity.py --model drebin --top-k 10000`
 - `experiments/probe_timestamp_axis.py --part probe runs`
 - `experiments/tab01_bias_settings.py --model deepdrebin`
 - `experiments/tab01_bias_settings.py --model drebin`

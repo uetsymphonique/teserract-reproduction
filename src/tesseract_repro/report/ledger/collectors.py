@@ -516,6 +516,45 @@ def _both(fn):
     return lambda: [r for m in ("drebin", "deepdrebin") for r in fn(m)]
 
 
+
+def _threads() -> list[Row]:
+    """Probe: does the CPU thread count change the numbers?
+
+    Not an artifact of P2 — the paper never measures this — so every row is
+    `no_number`. The absence is the finding: a result's thread count is part
+    of its configuration, and no paper in this area reports it.
+    """
+    cmd = "experiments/probe_thread_sensitivity.py --model {m} --top-k 10000"
+    rows: list[Row] = []
+    for model in ("drebin", "deepdrebin"):
+        src = f"probe-threads-{model}.csv"
+        d = _load_csv(src)
+        if d is None:
+            rows.append(_missing("Probe: threads", model,
+                                 "AUT(F1,48m) by thread count", src,
+                                 cmd.format(m=model)))
+            continue
+        for _, r in d.sort_values(["threads", "repeat"]).iterrows():
+            rows.append(Row("Probe: threads", model,
+                            f"AUT(F1,48m) — {int(r['threads'])} threads, "
+                            f"run {int(r['repeat'])}",
+                            float(r["aut_f1"]), None, src, cmd.format(m=model),
+                            note=f"{r['duration_s']:.0f}s on {r['device']}"))
+        first = d[d.repeat == 1]
+        within = float((d.groupby("threads").aut_f1.max()
+                        - d.groupby("threads").aut_f1.min()).max())
+        across = float(first.aut_f1.max() - first.aut_f1.min())
+        rows.append(Row("Probe: threads", model,
+                        "worst |run2-run1| at a FIXED thread count",
+                        round(within, 6), None, src, cmd.format(m=model),
+                        note="run-to-run noise — the control"))
+        rows.append(Row("Probe: threads", model,
+                        "spread of AUT ACROSS thread counts",
+                        round(across, 6), None, src, cmd.format(m=model),
+                        note="only meaningful against the row above"))
+    return rows
+
+
 COLLECTORS: dict[str, callable] = {
     "Figure 1":   _fig1,
     "Figure 2":   _fig2,
@@ -532,4 +571,5 @@ COLLECTORS: dict[str, callable] = {
     "Table 4":   _table4,
     "Table 4r":  _table4_rejection,
     "Figure 14":  _exp10,
+    "Probe: threads": _threads,
 }

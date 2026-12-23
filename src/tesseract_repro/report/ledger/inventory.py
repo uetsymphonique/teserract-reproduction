@@ -50,4 +50,5 @@ INVENTORY: dict[str, str] = {
 #: never counted into the reproduction rate.
 EXTRA_ARTIFACTS: dict[str, str] = {
     "Figure 14": "two timestamp axes — exp10, not in P2",
+    "Probe: threads": "does the CPU thread count change the numbers — not in P2",
 }
