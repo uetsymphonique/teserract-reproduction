@@ -75,8 +75,14 @@ def test_run_id_prefixes_are_decoupled_from_script_names():
     accident.
     """
     import json
-    res = ROOT / "results"
-    sample = sorted(res.glob("exp*.json"))
+
+    from tesseract_repro.core import io
+
+    # Ask `io.result_path` where runs live rather than assuming `results/`:
+    # the layout is its business, and a test that hard-codes the layout breaks
+    # on the next reorganisation for no good reason.
+    runs = io.result_path("probe.json").parent
+    sample = sorted(runs.glob("exp*.json"))
     assert sample, "no result file carries a run-id prefix any more"
     for p in sample[:8]:
         name = json.loads(p.read_text())["run"]["name"]

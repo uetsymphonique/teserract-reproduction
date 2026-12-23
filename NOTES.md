@@ -1481,3 +1481,70 @@ từ hai lần chạy khác nhau — đúng Lỗi 3 mà đồ án này theo đu�
 Kiểm chứng: sau `--replot`, cả năm hình vẽ lại trong khi **không file CSV/JSON
 số liệu nào thay đổi**, và các xu hướng in ra trùng khít số đã ghi từ trước
 (Precision(mw) 0,692→0,995; F1(mw) 0,474→0,530; Recall(mw) 0,352→0,731).
+
+## Giai đoạn 8 — cây thư mục cho `results/`
+
+```
+results/
+├── LEDGER.csv        chỉ mục, ở gốc
+├── LEDGER.md
+├── runs/      44 JSON   một file = một lượt experiment.run()
+├── tables/    27 CSV    bảng số đối chiếu với bài báo
+└── figures/   15 PNG
+```
+
+### Vì sao gom theo loại file, không gom theo hiện vật
+
+`figure06/`, `table03/`… là lựa chọn hiển nhiên và đọc dễ hơn, nhưng không
+trụ được trước dữ liệu thật: riêng `exp01-drebin-top10000` nuôi Hình 2,
+Hình 6, Bảng 2, đường 0 % của Hình 11, Hình 13 **và** đường cơ sở của Hình 12.
+Gom theo hiện vật thì hoặc nhân sáu bản, hoặc chọn một chỗ tuỳ tiện — mà
+"chọn tuỳ tiện rồi im lặng" đúng là thứ đồ án này phê bình.
+
+Trong dự án này ba loại file trùng khít ba vai trò: JSON luôn là bản ghi máy
+của một lượt chạy, CSV luôn là bảng số để đối chiếu, PNG luôn là hình. Quy
+tắc vì thế chỉ cần một dòng theo đuôi file, không có chỗ cho tranh cãi.
+
+### Chi phí: một hàm
+
+`io.result_path` đã là nút thắt duy nhất từ Bước 6 — `plotting.save`,
+`experiment.result_path`, `reporting.emit`, `ledger/row.py`, `make_ledger`
+đều đi qua nó. Thêm `bucket_of()` vào đó là xong, **không script nào phải
+sửa**. Đây là lợi tức trực tiếp của Bước 6; nếu 20 chỗ còn tự ghép
+`config.RESULTS_DIR / …` thì lần đổi bố cục này đã là 20 chỗ sửa.
+
+Sổ cái lưu **tên file trần** (`fig3-drebin.csv`) chứ không lưu đường dẫn, nên
+148 dòng `source`/`command` không phải viết lại. `make_ledger` chạy lại cho
+`LEDGER.csv` **không đổi một ký tự**.
+
+### Hai test cũ tự mã hoá bố cục phẳng
+
+Chúng đổ ngay khi di chuyển, và đó là điều tốt — nhưng cách sửa thì có hai, và
+tôi chọn cách không lặp lại sai lầm:
+
+| test | trước | sau |
+|---|---|---|
+| `test_run_id_prefixes_are_decoupled_from_script_names` | `(ROOT/"results").glob("exp*.json")` | `io.result_path("probe.json").parent.glob(...)` |
+| `test_plotting_entry_points_actually_run` | `out.parent == config.RESULTS_DIR` | `out == io.result_path("_pytest_smoke.png")` |
+
+Viết `results/figures` vào test là mã hoá bố cục lần thứ hai; hỏi
+`io.result_path` thì lần đổi sau không phải sửa test nào.
+
+### Nghiệm thu
+
+| phép kiểm | kết quả |
+|---|---|
+| pytest | **151/151** (139 + 12 test bố cục) |
+| pyflakes | sạch |
+| `make_ledger` | `LEDGER.csv` không đổi một ký tự |
+| `fig13_cumulative`, `fig03_05 --replot` | chạy được, ghi đúng `results/figures/` |
+| di chuyển | 86 file bằng `git mv`, giữ lịch sử |
+
+### Nợ còn lại, có tên
+
+`results/tables/table1-drebin-seeds.csv` **không script nào sinh ra được** —
+`grep` toàn `experiments/` và `src/` không ra. Tôi đã thử viết test "mọi file
+phải tái sinh được" nhưng cột `source` của sổ cái dùng cả glob
+(`exp05-drebin-tr2014-*.json`) lẫn chỗ trống `—`, và 34 file trung gian hợp lệ
+cũng không được trích dẫn; test như vậy sẽ thành một danh sách miễn trừ dài,
+tức là vô dụng. Ghi lại thành nợ, không giả vờ đã rào.

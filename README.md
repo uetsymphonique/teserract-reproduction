@@ -86,10 +86,25 @@ codespace/
 ├── vendor-reference/      mã bên thứ ba giữ để THAM KHẢO — NGOÀI đường import
 │   └── transcend/           không ai import; vật chứng cho os.urandom
 ├── cache/                 sản phẩm trung gian (sinh lại được, xoá thoải mái)
-├── results/               kết quả của từng lần chạy — CÓ theo dõi trong git
+├── results/               CÓ theo dõi trong git
+│   ├── LEDGER.csv           chỉ mục — mở results/ là thấy đầu tiên
+│   ├── LEDGER.md
+│   ├── runs/      44 JSON   một file = một lượt experiment.run(): bằng chứng thô
+│   ├── tables/    27 CSV    bảng số để đối chiếu với bài báo
+│   └── figures/   15 PNG
 └── tests/                 pipeline · layering · provenance · vendor_boundary
-                           · script_conventions
+                           · script_conventions · results_layout
 ```
+
+`results/` gom theo **loại file**, không gom theo hình/bảng của bài báo. Cách
+kia (`figure06/`, `table03/`…) đọc đẹp hơn nhưng không trụ được: riêng
+`exp01-drebin-top10000` nuôi Hình 2, Hình 6, Bảng 2, đường 0 % của Hình 11,
+Hình 13 *và* đường cơ sở của Hình 12 — gom theo hiện vật thì phải nhân sáu
+bản hoặc chọn một chỗ tuỳ tiện.
+
+Quy tắc nằm gọn trong `io._BUCKETS` và được `tests/test_results_layout.py`
+cưỡng chế. Sổ cái lưu **tên file trần** chứ không lưu đường dẫn, nên đổi bố
+cục chỉ sửa một hàm; 148 dòng `source`/`command` không phải viết lại.
 
 Ba quy ước của `experiments/` được **test cưỡng chế**
 (`tests/test_script_conventions.py`), không phải nhắc nhau giữ:

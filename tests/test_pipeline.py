@@ -717,12 +717,14 @@ def test_plotting_entry_points_actually_run():
     """`base_style`/`save` must RUN, not merely import."""
     import matplotlib.pyplot as plt
 
-    from tesseract_repro.core import config, plotting
+    from tesseract_repro.core import io, plotting
 
     plotting.base_style()
     out = plotting.save(plt.figure(), "_pytest_smoke")
     try:
-        assert out.exists() and out.parent == config.RESULTS_DIR
+        # Where the PNG lands is `io.result_path`'s decision, so compare
+        # against it instead of spelling the directory out here.
+        assert out.exists() and out == io.result_path("_pytest_smoke.png")
     finally:
         out.unlink(missing_ok=True)
 

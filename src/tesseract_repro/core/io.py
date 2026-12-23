@@ -68,16 +68,48 @@ def _ensure_parent(path: Path) -> Path:
     return path
 
 
+#: Where a result file lives, by what KIND of file it is. The three kinds do
+#: not overlap in this project: a JSON is always a machine-written record of
+#: one run, a CSV is always a table of numbers meant to be read against the
+#: paper, a PNG is always a figure.
+#:
+#: Grouping by kind, not by paper artifact. Grouping by artifact
+#: (`figure06/`, `table03/`, …) reads better at first and was the obvious
+#: choice, but it does not survive contact with the data: a single run such as
+#: `exp01-drebin-top10000` feeds Figure 2, Figure 6, Table 2, Figure 11's 0%
+#: curve, Figure 13 and Figure 12's baseline. Grouping by artifact would force
+#: either six copies of it or one arbitrary home — and an arbitrary home is
+#: exactly the kind of silent decision this project is about.
+_BUCKETS = {".json": "runs", ".csv": "tables", ".png": "figures",
+            ".pdf": "figures", ".svg": "figures"}
+
+#: The ledger is the index of everything else, so it stays at the top where
+#: someone opening `results/` sees it first.
+_AT_ROOT = frozenset({"LEDGER.csv", "LEDGER.md"})
+
+
+def bucket_of(filename: str) -> str:
+    """The subdirectory `filename` belongs in, or `""` for the top level."""
+    if filename in _AT_ROOT:
+        return ""
+    return _BUCKETS.get(Path(filename).suffix.lower(), "")
+
+
 def result_path(filename: str, settings: Settings | None = None) -> Path:
-    """`results/<filename>` — the ONLY place that knows where results live.
+    """`results/<kind>/<filename>` — the ONLY place that knows where results live.
 
     Twenty places in `experiments/` used to build `config.RESULTS_DIR / …` by
     hand. `config` captures the path **at import time**, so there was no way
     to change the results directory while running; this function resolves **at
     call time**, which is what makes `settings.set_defaults(...)` actually
     take effect.
+
+    Callers pass a bare file name and never a directory: that is what let the
+    layout change here, in one function, instead of in every script.
     """
-    return resolve(settings).results_dir / filename
+    root = resolve(settings).results_dir
+    sub = bucket_of(filename)
+    return (root / sub / filename) if sub else (root / filename)
 
 
 def write_csv(df: pd.DataFrame, path: Path, *, keys: list[str] | None = None,
