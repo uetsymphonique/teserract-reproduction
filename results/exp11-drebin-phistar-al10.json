@@ -1467,7 +1467,7 @@
   "n_train": 10358,
   "n_test_periods": 48,
   "train_malware_rate": 0.5500096543734312,
-  "duration_s": 205.3,
+  "duration_s": 206.5,
   "environment": {
     "python": "3.12.16",
     "numpy": "2.0.2",
@@ -1475,5 +1475,5 @@
     "scikit-learn": "1.6.1",
     "tensorflow": "2.18.0"
   },
-  "created": "2026-12-22T00:22:13"
+  "created": "2026-12-23T14:17:20"
 }
