@@ -3,7 +3,7 @@
 
 Bốn bố trí thực nghiệm, mỗi bố trí đo ở 4 tổ hợp (%mw train, %mw test).
 Bố trí khung thời gian đọc từ các ô đen/xám của bảng gốc (xem
-`config.TABLE1_SETTINGS`); `pdftotext` làm mất màu nên phải render trang ra ảnh.
+`grids.TABLE1_SETTINGS`); `pdftotext` làm mất màu nên phải render trang ra ảnh.
 
 Giá trị báo cáo là **F1 của lớp malware**.
 
@@ -11,7 +11,6 @@ Giá trị báo cáo là **F1 của lớp malware**.
 """
 from __future__ import annotations
 
-import argparse
 import itertools
 
 import numpy as np
@@ -19,10 +18,11 @@ import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
 import tesseract_repro
-from tesseract_repro.paper import reference
-from tesseract_repro.core import config, io
+from tesseract_repro.paper import grids, reference
+from tesseract_repro.core import cli, io
 from tesseract_repro.ml import experiment, sampling
 from tesseract_repro.ml.datasets import android
+from tesseract_repro.settings import defaults
 
 RATES = (10, 90)
 
@@ -42,7 +42,7 @@ def _cell_static(ds, spec, model, tr, ts) -> float:
 def _cell_kfold(ds, model, tr, ts, n_splits=10) -> float:
     """10-fold CV, hạ mẫu train/test về tỉ lệ yêu cầu bên trong từng fold."""
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True,
-                          random_state=config.SEED)
+                          random_state=defaults().seed)
     scores = []
     for k, (i_tr, i_te) in enumerate(skf.split(np.zeros(len(ds.y)), ds.y), 1):
         Xtr, ytr, _ = sampling.to_mw_rate(
@@ -56,9 +56,7 @@ def _cell_kfold(ds, model, tr, ts, n_splits=10) -> float:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="drebin",
-                    choices=["drebin", "deepdrebin"])
+    ap = cli.standard_parser(__doc__, model=True)
     ap.add_argument("--settings", nargs="*", default=None,
                     help="chỉ chạy một số dòng, mặc định chạy hết")
     ap.add_argument("--folds", type=int, default=10)
@@ -68,11 +66,11 @@ def main() -> None:
     ds = android.load()
     print(ds.summary(), end="\n\n")
 
-    settings = args.settings or list(config.TABLE1_SETTINGS)
+    settings = args.settings or list(grids.TABLE1_SETTINGS)
     rows = []
     for name in settings:
-        spec = config.TABLE1_SETTINGS[name]
-        print(f"--- {config.TABLE1_ROW_LABELS[name]} ---", flush=True)
+        spec = grids.TABLE1_SETTINGS[name]
+        print(f"--- {grids.TABLE1_ROW_LABELS[name]} ---", flush=True)
         for ts, tr in itertools.product(RATES, RATES):
             print(f"  Ts={ts}% Tr={tr}%", flush=True)
             f1 = (_cell_kfold(ds, args.model, tr, ts, args.folds)
@@ -86,7 +84,7 @@ def main() -> None:
                   f"lệch {f1 - paper:+.3f})", flush=True)
 
     df = pd.DataFrame(rows)
-    out = config.RESULTS_DIR / f"table1-{args.model}.csv"
+    out = io.result_path(f"table1-{args.model}.csv")
 
     # HỢP NHẤT, không ghi đè. Lỗi cũ: chạy `--settings 10fold` xoá sạch kết quả
     # của ba setting kia vì cùng ghi vào một tên file. Mất 12 ô đã tốn hàng giờ
@@ -95,7 +93,7 @@ def main() -> None:
     df = io.merge_rows(df, out, keys=["setting", "ts", "tr"])
     if len(df) > n_new:
         print(f"  (giữ lại {len(df) - n_new} ô đã có từ lần chạy trước)")
-    order = {k: i for i, k in enumerate(config.TABLE1_SETTINGS)}
+    order = {k: i for i, k in enumerate(grids.TABLE1_SETTINGS)}
     df = df.sort_values(["setting", "ts", "tr"],
                         key=lambda c: c.map(order) if c.name == "setting" else c)
     io.write_csv(df, out)

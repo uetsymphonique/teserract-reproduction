@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from tesseract_repro.settings import Settings, resolve
+
 
 def merge_rows(df: pd.DataFrame, path: Path,
                keys: list[str]) -> pd.DataFrame:
@@ -59,6 +61,17 @@ def _ensure_parent(path: Path) -> Path:
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def result_path(filename: str, settings: Settings | None = None) -> Path:
+    """`results/<filename>` — nơi DUY NHẤT biết thư mục kết quả nằm ở đâu.
+
+    Trước đây 20 chỗ trong `experiments/` tự ghép `config.RESULTS_DIR / …`.
+    `config` chụp đường dẫn **lúc import**, nên không cách nào đổi được thư
+    mục kết quả khi đang chạy; hàm này phân giải **lúc gọi**, vì vậy
+    `settings.set_defaults(...)` mới có tác dụng thật.
+    """
+    return resolve(settings).results_dir / filename
 
 
 def write_csv(df: pd.DataFrame, path: Path, *, keys: list[str] | None = None,

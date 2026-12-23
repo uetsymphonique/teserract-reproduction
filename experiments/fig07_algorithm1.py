@@ -30,7 +30,6 @@ mẫu ~0,01–0,03 (đo được ở Bảng 1), trong khi bước lưới chỉ 
 """
 from __future__ import annotations
 
-import argparse
 import json
 from pathlib import Path
 
@@ -39,9 +38,11 @@ import pandas as pd
 
 import tesseract_repro
 from tesseract_repro.paper import reference
-from tesseract_repro.core import config, io, plotting, theme
+from tesseract_repro.core import cli, io, plotting, theme
 from tesseract_repro.ml import experiment, sampling, tuning
 from tesseract_repro.ml.datasets import android
+from tesseract_repro.report import reporting
+from tesseract_repro.settings import defaults
 
 # nhãn φ -> cách lấy giá trị; thứ tự này cũng là thứ tự dòng trong Bảng 3
 PHI_LABELS = [("sigma", "σ̂"), ("phi_f1", "φ*_F1"),
@@ -56,18 +57,6 @@ SCENARIOS = {
 
 
 # ---------------------------------------------------------------- tiện ích
-def _slice_year(ds, year: int):
-    m = sampling.years_mask(ds.t, [year])
-    return ds.X[m], ds.y[m], ds.t[m]
-
-
-def _aut_over(metrics: dict, metric: str, n: int) -> float:
-    """AUT của `metric` trên n kỳ test đầu tiên."""
-    from tesseract import metrics as tm
-    sub = {k: list(v)[:n] for k, v in metrics.items()}
-    return float(tm.aut(sub, metric))
-
-
 def _run_tag(model: str, year: int, label: str) -> str:
     return f"exp05-{model}-tr{year}-{label}"
 
@@ -75,23 +64,17 @@ def _run_tag(model: str, year: int, label: str) -> str:
 def _run_or_load(ds, model: str, year: int, label: str, phi: float | None,
                  top_k: int | None, force: bool):
     """Chạy một lượt 'train 1 năm -> test các tháng còn lại', có nhớ kết quả."""
-    tag = _run_tag(model, year, label)
-    path = config.RESULTS_DIR / f"{tag}.json"
-    if path.exists() and not force:
-        print(f"    [cache] {tag}")
-        return experiment.Results.load(path)
-
     cfg = experiment.RunConfig(
-        name=tag, model=model, top_k_features=top_k,
+        name=_run_tag(model, year, label), model=model, top_k_features=top_k,
         start_date=f"{year}-01-01", train_mw_rate=phi)
-    return experiment.run(ds, cfg)
+    return experiment.run_cached(ds, cfg, force=force)
 
 
 # ------------------------------------------------------------------- tune
 def tune(ds, model: str, year: int, seeds: list[int], mu: float,
          phi_max: float, top_k: int | None) -> dict[str, float]:
     """Dò lưới φ trên dữ liệu huấn luyện của `year`. Trả về φ* (hạt giống đầu)."""
-    X, y, t = _slice_year(ds, year)
+    X, y, t = sampling.slice_years(ds, [year])
     print(f"\n### Thuật toán 1 — {model}, Tr={year} "
           f"({len(y):,} mẫu, mw {100 * y.mean():.1f}%)")
 
@@ -106,7 +89,7 @@ def tune(ds, model: str, year: int, seeds: list[int], mu: float,
         stars[seed] = {tgt: tuning.pick_phi(pts, tgt) for tgt in tuning.TARGETS}
 
     grid = pd.concat(frames, ignore_index=True)
-    out = config.RESULTS_DIR / f"alg1-grid-{model}-tr{year}.csv"
+    out = io.result_path(f"alg1-grid-{model}-tr{year}.csv")
     # GỘP theo (seed, phi): chạy `--seeds 0` sau khi đã chạy `--seeds 0 1 2`
     # từng xoá mất 40 dòng của hai hạt giống kia — chính là dữ liệu chứng minh
     # φ* bất ổn. Xem `tesseract_repro/io.py`.
@@ -160,14 +143,14 @@ def table3(ds, model: str, tuned: dict[str, float] | None, top_k: int | None,
                else round(res.train_malware_rate, 3),
                "n_train": res.n_train,
                "fp48": int(np.sum(m["fp"])), "fn48": int(np.sum(m["fn"])),
-               "f1_48": _aut_over(m, "f1", 48),
-               "pr_48": _aut_over(m, "precision", 48),
-               "rec_48": _aut_over(m, "recall", 48),
+               "f1_48": reporting.aut_over(m, "f1", 48),
+               "pr_48": reporting.aut_over(m, "precision", 48),
+               "rec_48": reporting.aut_over(m, "recall", 48),
                "fp24": int(np.sum(m["fp"][:24])),
                "fn24": int(np.sum(m["fn"][:24])),
-               "f1_24": _aut_over(m, "f1", 24),
-               "pr_24": _aut_over(m, "precision", 24),
-               "rec_24": _aut_over(m, "recall", 24)}
+               "f1_24": reporting.aut_over(m, "f1", 24),
+               "pr_24": reporting.aut_over(m, "precision", 24),
+               "rec_24": reporting.aut_over(m, "recall", 24)}
         ref = reference.PAPER_TABLE3.get((model, label), {})
         for k in ("f1_48", "pr_48", "rec_48", "f1_24", "pr_24", "rec_24"):
             row[k] = round(row[k], 4)
@@ -177,7 +160,7 @@ def table3(ds, model: str, tuned: dict[str, float] | None, top_k: int | None,
         rows.append(row)
 
     df = pd.DataFrame(rows)
-    out = config.RESULTS_DIR / f"table3-{model}.csv"
+    out = io.result_path(f"table3-{model}.csv")
     io.write_csv(df, out, keys=["label"])
 
     # --- in ra dạng đọc được --------------------------------------------
@@ -240,7 +223,7 @@ def fig7(ds, model: str, scenarios: list[str], tuned_by_year: dict,
             if f1_gw:
                 ax.plot(x, f1_gw, color=c, linewidth=2, linestyle="--",
                         alpha=0.75, label=f"{name} · gw")
-            aut = _aut_over(res.metrics, "f1", n)
+            aut = reporting.aut_over(res.metrics, "f1", n)
             print(f"      {name:<10} AUT(F1,{n}m) = {aut:.4f}")
 
         ax.set_title(f"({panel}) Tr: {year}, φ = {phis['phi_f1']:.2f}, "
@@ -263,20 +246,15 @@ def fig7(ds, model: str, scenarios: list[str], tuned_by_year: dict,
 
 # -------------------------------------------------------------------- main
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="drebin",
-                    choices=["drebin", "deepdrebin"])
+    ap = cli.standard_parser(__doc__, model=True, top_k=True, force=True)
     ap.add_argument("--part", nargs="+", default=["all"],
                     choices=["all", "tune", "table3", "fig7"])
     ap.add_argument("--scenarios", nargs="+", default=["a"],
                     choices=list(SCENARIOS))
-    ap.add_argument("--seeds", nargs="+", type=int, default=[config.SEED],
+    ap.add_argument("--seeds", nargs="+", type=int, default=[defaults().seed],
                     help="chạy lại lưới với nhiều hạt giống để đo độ ổn định")
     ap.add_argument("--mu", type=float, default=0.05, help="bước lưới")
     ap.add_argument("--phi-max", type=float, default=1.0)
-    ap.add_argument("--top-k", type=int, default=config.TOP_K_FEATURES)
-    ap.add_argument("--force", action="store_true",
-                    help="chạy lại kể cả khi đã có kết quả trong results/")
     args = ap.parse_args()
     tesseract_repro.setup_logging()
 
@@ -288,7 +266,7 @@ def main() -> None:
     print(ds.summary())
 
     # --- dò lưới ---------------------------------------------------------
-    star_path = config.RESULTS_DIR / f"alg1-phistar-{args.model}.json"
+    star_path = io.result_path(f"alg1-phistar-{args.model}.json")
     tuned_by_year: dict[int, dict[str, float]] = {}
     if star_path.exists():
         tuned_by_year = {int(k): v for k, v in

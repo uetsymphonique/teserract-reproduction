@@ -30,25 +30,23 @@ from __future__ import annotations
 
 import json
 import logging
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-import tesseract_repro  # noqa: E402
-from tesseract_repro.core import cli, config, io, plotting, theme  # noqa: E402
-from tesseract_repro.ml import experiment  # noqa: E402
-from tesseract_repro.report import reporting  # noqa: E402
-from tesseract_repro.ml.datasets import android, base  # noqa: E402
+import tesseract_repro
+from tesseract_repro.core import cli, io, plotting, theme
+from tesseract_repro.ml import experiment
+from tesseract_repro.ml.datasets import android, base
+from tesseract_repro.report import reporting
+from tesseract_repro.settings import defaults
 
 log = logging.getLogger("exp10")
 
 AUT_PERIODS = 48          # so sánh trên cùng 48 kỳ như mọi hình khác của P2
-TS_CACHE = config.CACHE_DIR / "android-259k-timestamps.npz"
+TS_CACHE = defaults().cache_dir / "android-259k-timestamps.npz"
 
 
 # --------------------------------------------------------------------------
@@ -77,7 +75,7 @@ def load_timestamps(force: bool = False) -> tuple[np.ndarray, np.ndarray, np.nda
         z = np.load(TS_CACHE, allow_pickle=True)
         return z["dex"], z["vts"], z["half_a"]
 
-    path = config.DATA_DIR / "android-259k" / "extended-features-meta.json"
+    path = defaults().data_dir / "android-259k" / "extended-features-meta.json"
     log.info("trích dex_date + vt_scan_date từ %s …", path.name)
     dex, vts, half_a = [], [], []
     for o in android.iter_json_array(path):
@@ -147,13 +145,6 @@ def probe(t_dex, t_vts, half_a, y) -> pd.DataFrame:
 # --------------------------------------------------------------------------
 # phần 2 — ba nhánh
 # --------------------------------------------------------------------------
-def _aut(metrics: dict, metric: str, k: int = AUT_PERIODS) -> float:
-    """AUT trên k kỳ đầu, để hai nhánh có số kỳ khác nhau vẫn so được."""
-    from tesseract import metrics as tm
-    sub = {m: v[:k] for m, v in metrics.items() if isinstance(v, list)}
-    return float(tm.aut(sub, metric))
-
-
 def _stratified_control(ds, t_dex, t_vts, seed: int):
     """Hạ mẫu cửa sổ train 12 tháng đầu của trục dex về đúng cỡ + tỉ lệ mw
     của cửa sổ train trên trục vts. Các kỳ test giữ nguyên hoàn toàn."""
@@ -196,13 +187,13 @@ def run_arms(ds, t_dex, t_vts, model: str, seed: int, force: bool) -> dict:
     ]
     for key, desc, make in specs:
         name = f"exp10-{model}-{key}"
-        out = config.RESULTS_DIR / f"{name}.json"
+        out = io.result_path(f"{name}.json")
         if out.exists() and not force:
             log.info("dùng lại %s", out.name)
             arms[key] = (desc, json.loads(out.read_text()))
             continue
         cfg = experiment.RunConfig(
-            name=name, model=model, top_k_features=config.TOP_K_FEATURES,
+            name=name, model=model, top_k_features=defaults().top_k_features,
             seed=seed)
         experiment.run(make(), cfg)   # ghi ra `out`; đọc lại ngay dưới
         arms[key] = (desc, json.loads(out.read_text()))
@@ -217,9 +208,9 @@ def compare(arms: dict, model: str) -> pd.DataFrame:
             nhanh=key, mo_ta=desc,
             n_train=d["n_train"], mw_train=round(d["train_malware_rate"], 4),
             ky_test=d["n_test_periods"],
-            aut_f1=round(_aut(m, "f1"), 4),
-            aut_pr=round(_aut(m, "precision"), 4),
-            aut_rec=round(_aut(m, "recall"), 4),
+            aut_f1=round(reporting.aut_over(m, "f1", AUT_PERIODS), 4),
+            aut_pr=round(reporting.aut_over(m, "precision", AUT_PERIODS), 4),
+            aut_rec=round(reporting.aut_over(m, "recall", AUT_PERIODS), 4),
         ))
     df = pd.DataFrame(rows)
     print(f"\n### So sánh ba nhánh (AUT trên {AUT_PERIODS} kỳ đầu)")
@@ -241,7 +232,7 @@ def plot(arms: dict, model: str, t_dex, t_vts) -> Path:
     for key, (desc, d) in arms.items():
         f1 = d["metrics"]["f1"][:AUT_PERIODS]
         ax.plot(range(1, len(f1) + 1), f1, styles[key], lw=2,
-                color=colours[key], label=f"{key} — AUT {_aut(d['metrics'], 'f1'):.4f}")
+                color=colours[key], label=f"{key} — AUT {reporting.aut_over(d['metrics'], 'f1', AUT_PERIODS):.4f}")
     ax.set_xlabel("tháng kiểm thử"); ax.set_ylabel("F1 (malware)")
     ax.set_title("F1 theo thời gian, ba phép chia train/test", loc="left")
     ax.set_ylim(0, 1); ax.legend(frameon=False, fontsize=9)
@@ -272,7 +263,7 @@ def plot(arms: dict, model: str, t_dex, t_vts) -> Path:
 
 def checks(arms: dict, model: str) -> None:
     print("\n  Kiểm tra nội tại:")
-    ref = config.RESULTS_DIR / f"exp01-{model}-top10000.json"
+    ref = io.result_path(f"exp01-{model}-top10000.json")
     if ref.exists() and "dex" in arms:
         b = json.loads(ref.read_text())["metrics"]["f1"]
         a = arms["dex"][1]["metrics"]["f1"]
@@ -280,7 +271,7 @@ def checks(arms: dict, model: str) -> None:
         same = all(abs(x - z) < 1e-12 for x, z in zip(a[:k], b[:k]))
         print(f"    nhánh dex trùng exp01? {'✔' if same else '✘'} "
               f"({k} kỳ khớp từng điểm)" if same else
-              f"    nhánh dex trùng exp01? ✘")
+              "    nhánh dex trùng exp01? ✘")
     else:
         print("    nhánh dex trùng exp01? — chưa có exp01 để so")
     for key, (_, d) in arms.items():
@@ -311,7 +302,7 @@ def main() -> None:
 
     if "probe" in args.part:
         df = probe(t_dex, t_vts, half_a, ds.y)
-        io.write_csv(df, config.RESULTS_DIR / "exp10-timestamp-shift.csv",
+        io.write_csv(df, io.result_path("exp10-timestamp-shift.csv"),
                      keys=["truc", "nam"])
 
     if "runs" in args.part:

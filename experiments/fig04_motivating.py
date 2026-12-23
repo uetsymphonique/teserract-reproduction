@@ -20,14 +20,13 @@ HƯỚNG dịch chuyển và dấu của hai xu hướng.
     python experiments/fig04_motivating.py
 """
 from __future__ import annotations
-
-
 import numpy as np
 import pandas as pd
 
 import tesseract_repro
-from tesseract_repro.core import cli, config, plotting
+from tesseract_repro.core import cli, plotting
 from tesseract_repro.report import reporting
+from tesseract_repro.settings import defaults
 
 TRAIN_RATES = (0.10, 0.50, 0.90)       # ba kịch bản như chú thích hình
 TEST_MW_RATE = 0.10                    # test cố định: 90% gw, 10% mw
@@ -49,7 +48,6 @@ def main() -> None:
     args = ap.parse_args()
     tesseract_repro.setup_logging()
 
-    import matplotlib.pyplot as plt
     from sklearn.metrics import precision_score, recall_score
     from sklearn.svm import LinearSVC
 
@@ -69,7 +67,7 @@ def main() -> None:
         n_mw = int(N_TRAIN * rate)
         X_tr, y_tr = make_blobs(N_TRAIN - n_mw, n_mw, rng)
 
-        clf = LinearSVC(**{**config.DREBIN_PARAMS, "random_state": args.seed})
+        clf = LinearSVC(**{**defaults().drebin_params, "random_state": args.seed})
         clf.fit(X_tr, y_tr)
         y_pred = clf.predict(X_te)
         pr = float(precision_score(y_te, y_pred, zero_division=0))
@@ -122,7 +120,7 @@ def main() -> None:
     gw_centre = np.array([-1.1, -0.6])
     d = [(r["w1"] * gw_centre[0] + r["w2"] * gw_centre[1] + r["b"]) /
          np.hypot(r["w1"], r["w2"]) for r in rows]
-    print(f"    khoảng cách (có dấu) từ biên tới tâm goodware: "
+    print("    khoảng cách (có dấu) từ biên tới tâm goodware: "
           + " -> ".join(f"{v:.3f}" for v in d))
     print(f"    biên dịch VỀ PHÍA goodware? "
           f"{'✔' if abs(d[-1]) < abs(d[0]) else '✘'}")

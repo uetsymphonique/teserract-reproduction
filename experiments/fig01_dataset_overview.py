@@ -14,11 +14,12 @@ import pandas as pd
 
 import tesseract_repro
 from tesseract_repro.paper import reference
-from tesseract_repro.core import config, plotting, theme
+from tesseract_repro.core import cli, io, plotting, theme
 from tesseract_repro.ml.datasets import android
 
 
 def main() -> None:
+    cli.standard_parser(__doc__).parse_args()   # để `--help` trả lời đồng nhất
     tesseract_repro.setup_logging()
     ds = android.load()
     print(ds.summary(), end="\n\n")
@@ -35,7 +36,7 @@ def main() -> None:
     df["total"] = df.sum(axis=1)
     df["mw_rate"] = (df["malware"] / df["total"]).round(4)
 
-    csv = config.RESULTS_DIR / "fig1-distribution.csv"
+    csv = io.result_path("fig1-distribution.csv")
     df.to_csv(csv)
 
     # --- đối chiếu với con số P2 công bố ---

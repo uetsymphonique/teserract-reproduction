@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from tesseract_repro.settings import Settings, resolve
+from tesseract_repro.settings import UNSET, Settings, Unset, resolve
 
 MODELS = ["drebin", "deepdrebin"]
 
@@ -17,6 +17,8 @@ MODELS = ["drebin", "deepdrebin"]
 def standard_parser(doc: str | None = None, *, model: bool | list[str] = False,
                     seed: bool = False, top_k: bool = False,
                     force: bool = False,
+                    seed_default: int | None | Unset = UNSET,
+                    top_k_default: int | None | Unset = UNSET,
                     settings: Settings | None = None
                     ) -> argparse.ArgumentParser:
     """Dựng parser với các cờ chuẩn được bật theo yêu cầu.
@@ -27,6 +29,13 @@ def standard_parser(doc: str | None = None, *, model: bool | list[str] = False,
     Mặc định của `--seed` và `--top-k` đọc từ `Settings` **lúc gọi hàm này**,
     nên một script có thể dựng parser dưới một cấu hình khác mà không phải
     sửa biến toàn cục.
+
+    `seed_default` / `top_k_default` theo đúng quy ước UNSET của dự án: để
+    nguyên UNSET là "lấy từ Settings", truyền `None` là "mặc định thật sự
+    bằng None". `fig06_decay_and_tau` cần `None`, vì ở đó `--seed`/`--top-k`
+    quyết định TÊN FILE kết quả (`exp01-drebin-top10000` so với
+    `…-seed0`), nên một mặc định 0/10000 sẽ đổi tên của chính đường cơ sở
+    mà bốn script khác nạp lại.
     """
     st = resolve(settings)
     ap = argparse.ArgumentParser(
@@ -35,9 +44,12 @@ def standard_parser(doc: str | None = None, *, model: bool | list[str] = False,
         choices = MODELS if model is True else list(model)
         ap.add_argument("--model", default=choices[0], choices=choices)
     if seed:
-        ap.add_argument("--seed", type=int, default=st.seed)
+        ap.add_argument("--seed", type=int,
+                        default=st.seed if seed_default is UNSET else seed_default)
     if top_k:
-        ap.add_argument("--top-k", type=int, default=st.top_k_features,
+        ap.add_argument("--top-k", type=int,
+                        default=(st.top_k_features if top_k_default is UNSET
+                                 else top_k_default),
                         help="giảm còn k đặc trưng theo |w| (P2 dùng 10000)")
     if force:
         ap.add_argument("--force", action="store_true",

@@ -13,24 +13,19 @@ Ví dụ
     python experiments/fig06_decay_and_tau.py --model deepdrebin
 """
 from __future__ import annotations
-
-import argparse
-
 import tesseract_repro
+from tesseract_repro.core import cli
 from tesseract_repro.ml import experiment
 from tesseract_repro.report import reporting
 from tesseract_repro.ml.datasets import android
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--model", default="drebin",
-                    choices=["drebin", "deepdrebin"])
-    ap.add_argument("--top-k", type=int, default=None,
-                    help="giảm còn k đặc trưng theo |w| (P2 dùng 10000)")
-    ap.add_argument("--seed", type=int, default=None,
-                    help="seed của mô hình (chỉ có tác dụng với deepdrebin)")
+    # `--seed`/`--top-k` mặc định None chứ KHÔNG lấy từ Settings: ở đây hai cờ
+    # đó quyết định tên file kết quả, mà `exp01-<model>-top10000.json` là đường
+    # cơ sở bốn script khác nạp lại.
+    ap = cli.standard_parser(__doc__, model=True, seed=True, seed_default=None,
+                             top_k=True, top_k_default=None)
     ap.add_argument("--name", default=None, help="tên file kết quả")
     ap.add_argument("--rebuild-cache", action="store_true")
     args = ap.parse_args()

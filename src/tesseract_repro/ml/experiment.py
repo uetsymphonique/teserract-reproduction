@@ -20,7 +20,6 @@ from typing import Any
 
 import numpy as np
 
-from tesseract_repro.core import config
 from tesseract_repro.settings import UNSET, Settings, Unset, resolve
 
 log = logging.getLogger(__name__)
@@ -102,7 +101,7 @@ class Results:
     def save(self, path: Path | None = None) -> Path:
         from tesseract_repro.core import io
         path = io._ensure_parent(
-            Path(path or config.RESULTS_DIR / f"{self.run.name}.json"))
+            Path(path or io.result_path(f"{self.run.name}.json")))
         payload = {**asdict(self), "run": asdict(self.run)}
         path.write_text(json.dumps(payload, indent=2, default=_jsonable),
                         encoding="utf-8")
@@ -233,8 +232,35 @@ def run(dataset, cfg: RunConfig, *, save: bool = True,
     log.info("xong sau %.0fs — AUT(F1,%dm) = %.4f",
              out.duration_s, out.n_test_periods, out.aut("f1"))
     if save:
-        out.save()
+        out.save(result_path(cfg.name, settings))
     return out
+
+
+# --------------------------------------------------------------------------
+def result_path(name: str, settings: Settings | None = None) -> Path:
+    """Đường dẫn file kết quả của một lượt chạy tên `name`.
+
+    Quy tắc đặt tên chỉ tồn tại ở ĐÂY. Trước đây mỗi script tự ghép
+    `config.RESULTS_DIR / f"{tag}.json"`, nên không có nơi nào trả lời được
+    câu "kết quả này do lượt chạy nào sinh ra" — chính là gốc của Lỗi 3.
+    """
+    from tesseract_repro.core import io
+    return io.result_path(f"{name}.json", settings)
+
+
+def run_cached(dataset, cfg: RunConfig, *, force: bool = False,
+               save: bool = True,
+               settings: Settings | None = None) -> Results:
+    """Nạp lại kết quả cũ nếu đã có trên đĩa, nếu không thì chạy `cfg`.
+
+    Gộp hai bản `_run_or_load` từng nằm riêng trong `fig07_algorithm1` và
+    `fig10_11_delay` với hai lược đồ đặt tên khác nhau.
+    """
+    path = result_path(cfg.name, settings)
+    if path.exists() and not force:
+        log.info("[cache] %s", cfg.name)
+        return Results.load(path)
+    return run(dataset, cfg, save=save, settings=settings)
 
 
 # --------------------------------------------------------------------------

@@ -28,15 +28,14 @@ HAI ĐIỂM KHÁC BÀI BÁO, CÓ CHỦ Ý
     python experiments/fig12_rejection.py --model drebin --sweep 0.05 0.1 0.2 0.3
 """
 from __future__ import annotations
-
-
 import numpy as np
 import pandas as pd
 
 import tesseract_repro
-from tesseract_repro.core import cli, config, io, plotting, theme
+from tesseract_repro.core import cli, io, plotting, theme
 from tesseract_repro.ml import conformal, experiment, features, models
 from tesseract_repro.ml.datasets import android
+from tesseract_repro.settings import defaults
 
 TRAIN_YEAR, PROPER_MONTHS = 2014, 8        # 8 tháng train + 4 tháng hiệu chuẩn
 
@@ -54,8 +53,8 @@ def build_ice(ds, model: str, top_k: int | None):
 
     X_tr, X_tests, y_tr, y_tests, t_tr, t_tests = \
         temporal.time_aware_train_test_split(
-            ds.X, ds.y, ds.t, train_size=config.TRAIN_MONTHS,
-            test_size=config.TEST_MONTHS, granularity=config.GRANULARITY)
+            ds.X, ds.y, ds.t, train_size=defaults().train_months,
+            test_size=defaults().test_months, granularity=defaults().granularity)
 
     if top_k:
         idx = features.fit_selector(X_tr, y_tr, top_k)
@@ -65,8 +64,8 @@ def build_ice(ds, model: str, top_k: int | None):
     # chia ProperTr / Cal theo THỜI GIAN (giữ C1), không phải ngẫu nhiên
     Xp, Xc, yp, yc, tp, tc = temporal.time_aware_train_test_split(
         X_tr, y_tr, t_tr, train_size=PROPER_MONTHS,
-        test_size=config.TRAIN_MONTHS - PROPER_MONTHS,
-        granularity=config.GRANULARITY)
+        test_size=defaults().train_months - PROPER_MONTHS,
+        granularity=defaults().granularity)
     Xc, yc, tc = Xc[0], yc[0], tc[0]
     print(f"  ICE: ProperTr={len(yp):,} mẫu (mw {100*yp.mean():.1f}%) | "
           f"Cal={len(yc):,} mẫu (mw {100*yc.mean():.1f}%)")
@@ -162,7 +161,7 @@ def main() -> None:
     clf, cal, tests = build_ice(ds, args.model, args.top_k)
 
     main_df = run_rejection(clf, cal, tests, args.reject_rate)
-    io.write_csv(main_df, config.RESULTS_DIR / f"fig12-{args.model}.csv",
+    io.write_csv(main_df, io.result_path(f"fig12-{args.model}.csv"),
                  keys=["period"])
     print(f"  -> {_plot(main_df, args.model, args.reject_rate)}")
 
@@ -184,13 +183,13 @@ def main() -> None:
               f"{r['actual_reject']:>11.1%} {r['drift_mw']:>10.1%} "
               f"{r['drift_gw']:>10.1%}")
     io.write_csv(pd.DataFrame(rows),
-                 config.RESULTS_DIR / f"fig12-{args.model}-sweep.csv",
+                 io.result_path(f"fig12-{args.model}-sweep.csv"),
                  keys=["reject_rate"])
 
     # --- so với Hình 6 (mô hình dùng CẢ 12 tháng, không cắt hiệu chuẩn) ---
     ref = experiment.Results.load(
-        config.RESULTS_DIR / "exp01-drebin-top10000.json")
-    print(f"\n  Đường cơ sở:")
+        io.result_path("exp01-drebin-top10000.json"))
+    print("\n  Đường cơ sở:")
     print(f"    mô hình ICE (8 tháng train):  AUT(F1,48m) = "
           f"{float(tm.aut(list(main_df.f1_norej), 'f1')):.4f}")
     print(f"    Hình 6 (12 tháng train):      AUT(F1,48m) = "

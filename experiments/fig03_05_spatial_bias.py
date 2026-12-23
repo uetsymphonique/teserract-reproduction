@@ -13,13 +13,11 @@ top-10k (§2.4 nói mọi thực nghiệm sau đó đều dùng bản rút gọn
     python experiments/fig03_05_spatial_bias.py --model drebin
 """
 from __future__ import annotations
-
-import json
-
 import pandas as pd
 
 import tesseract_repro
-from tesseract_repro.core import cli, config, io, plotting, theme
+from tesseract_repro.paper import grids
+from tesseract_repro.core import cli, io, plotting, theme
 from tesseract_repro.ml import experiment, sampling
 from tesseract_repro.ml.datasets import android
 
@@ -27,19 +25,14 @@ TRAIN_YEARS = [2014]
 TEST_YEARS = [2015, 2016, 2017, 2018]
 
 
-def _slice(ds, years):
-    m = sampling.years_mask(ds.t, years)
-    return ds.X[m], ds.y[m], ds.t[m]
-
-
 def figure3(ds, model: str) -> pd.DataFrame:
     """Train cố định; quét %mw trong test."""
-    Xtr, ytr, ttr = _slice(ds, TRAIN_YEARS)
-    Xte, yte, tte = _slice(ds, TEST_YEARS)
+    Xtr, ytr, ttr = sampling.slice_years(ds, TRAIN_YEARS)
+    Xte, yte, tte = sampling.slice_years(ds, TEST_YEARS)
     print(f"  train: {sampling.describe(ytr)}")
 
     rows = []
-    for rate in config.MW_RATES:
+    for rate in grids.MW_RATES:
         Xs, ys, _ = sampling.to_mw_rate(Xte, yte, tte, rate)
         m = experiment.run_static(model, Xtr, ytr, Xs, ys)
         rows.append({"mw_rate_test": rate, "n_test": len(ys), **m})
@@ -51,15 +44,15 @@ def figure3(ds, model: str) -> pd.DataFrame:
 
 def figure5(ds, model: str) -> pd.DataFrame:
     """Quét %mw trong train; đo ở test 10% và test 90%."""
-    Xtr0, ytr0, ttr0 = _slice(ds, TRAIN_YEARS)
-    Xte0, yte0, tte0 = _slice(ds, TEST_YEARS)
+    Xtr0, ytr0, ttr0 = sampling.slice_years(ds, TRAIN_YEARS)
+    Xte0, yte0, tte0 = sampling.slice_years(ds, TEST_YEARS)
 
     tests = {}
     for ts in (0.10, 0.90):
         tests[ts] = sampling.to_mw_rate(Xte0, yte0, tte0, ts)
 
     rows = []
-    for rate in config.MW_RATES:
+    for rate in grids.MW_RATES:
         Xtr, ytr, _ = sampling.to_mw_rate(Xtr0, ytr0, ttr0, rate)
         for ts, (Xte, yte, _) in tests.items():
             m = experiment.run_static(model, Xtr, ytr, Xte, yte)
@@ -84,7 +77,7 @@ def _plot(df, xcol, title, name, panels=None):
             ax.plot(x, sub[f"{col}_n"], color=theme.SERIES_COLORS[col],
                     linewidth=2, linestyle="--", marker="s", markersize=4,
                     alpha=0.75, label=f"{label} (gw)")
-        ax.set_xticks([r * 100 for r in config.MW_RATES])
+        ax.set_xticks([r * 100 for r in grids.MW_RATES])
         ax.set_xlabel(f"%mw ({'test' if 'test' in xcol else 'train'})")
         ax.set_ylim(0, 1.02)
         if key is not None:
@@ -104,7 +97,7 @@ def main() -> None:
 
     print("Hình 3 — thiên lệch không gian trong KIỂM THỬ")
     f3 = figure3(ds, args.model)
-    io.write_csv(f3, config.RESULTS_DIR / f"fig3-{args.model}.csv",
+    io.write_csv(f3, io.result_path(f"fig3-{args.model}.csv"),
                  keys=["mw_rate_test"])
     p = _plot(f3, "mw_rate_test",
               f"Hình 3 — {args.model}: quét %mw trong tập test",
@@ -113,7 +106,7 @@ def main() -> None:
 
     print("Hình 5 — thiên lệch không gian trong HUẤN LUYỆN")
     f5 = figure5(ds, args.model)
-    io.write_csv(f5, config.RESULTS_DIR / f"fig5-{args.model}.csv",
+    io.write_csv(f5, io.result_path(f"fig5-{args.model}.csv"),
                  keys=["mw_rate_train", "mw_rate_test"])
     p = _plot(f5, "mw_rate_train",
               f"Hình 5 — {args.model}: quét %mw trong tập train",

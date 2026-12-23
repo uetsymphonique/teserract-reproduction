@@ -34,10 +34,11 @@ import pandas as pd
 
 import tesseract_repro
 from tesseract_repro.paper import reference
-from tesseract_repro.core import cli, config, plotting
+from tesseract_repro.core import cli, io
 from tesseract_repro.ml import conformal, experiment, features, models
 from tesseract_repro.report import reporting
 from tesseract_repro.ml.datasets import android
+from tesseract_repro.settings import defaults
 
 # φ*_F1 cho kịch bản huấn luyện 2014 — chính là cột Bảng 3 mà Bảng 4 trích.
 PHI_STAR_F1 = {m: reference.PAPER_PHI_STAR[m][2014] for m in ("drebin", "deepdrebin")}
@@ -75,14 +76,14 @@ def part_phistar(ds, model: str, force: bool) -> pd.DataFrame:
     rows = []
     for tag, strategy in METHODS:
         name = f"exp11-{model}-phistar-{tag}"
-        path = config.RESULTS_DIR / f"{name}.json"
+        path = io.result_path(f"{name}.json")
         if path.exists() and not force:
             res = experiment.Results.load(path)
             print(f"  [cache] {tag}")
         else:
             cfg = experiment.RunConfig(
                 name=name, model=model,
-                top_k_features=config.TOP_K_FEATURES,
+                top_k_features=defaults().top_k_features,
                 train_mw_rate=phi, strategy=strategy)
             res = experiment.run(ds, cfg)
 
@@ -121,7 +122,7 @@ def _report_phistar(df: pd.DataFrame, model: str) -> None:
            else f"exp01-{model}-top10000" for t, _ in METHODS}
     n_better = n_tot = 0
     for _, r in df.iterrows():
-        f = config.RESULTS_DIR / f"{sig[r.method]}.json"
+        f = io.result_path(f"{sig[r.method]}.json")
         if not f.exists():
             continue
         m_sig = json.loads(f.read_text())["metrics"]
@@ -181,15 +182,15 @@ def part_rejection(ds, model: str, phi_mode: str, sweep, force: bool):
 
     X_tr, X_tests, y_tr, y_tests, t_tr, t_tests = \
         temporal.time_aware_train_test_split(
-            ds.X, ds.y, ds.t, train_size=config.TRAIN_MONTHS,
-            test_size=config.TEST_MONTHS, granularity=config.GRANULARITY)
+            ds.X, ds.y, ds.t, train_size=defaults().train_months,
+            test_size=defaults().test_months, granularity=defaults().granularity)
     if phi is not None:
         X_tr, y_tr, t_tr = sampling.to_mw_rate(X_tr, y_tr, t_tr, phi,
-                                               seed=config.SEED)
+                                               seed=defaults().seed)
         print(f"  hạ xuống φ={phi:.2f}: {len(y_tr):,} mẫu "
               f"(mw {100*y_tr.mean():.1f}%)")
 
-    idx = features.fit_selector(X_tr, y_tr, config.TOP_K_FEATURES)
+    idx = features.fit_selector(X_tr, y_tr, defaults().top_k_features)
     X_tr = X_tr[:, idx]
     X_tests = [x[:, idx] for x in X_tests]
 

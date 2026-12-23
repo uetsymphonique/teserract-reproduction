@@ -29,13 +29,24 @@ import numpy as np
 
 from tesseract_repro.settings import Settings, resolve
 
-__all__ = ["years_mask", "class_year_mask", "to_mw_rate", "describe"]
+__all__ = ["years_mask", "class_year_mask", "slice_years", "to_mw_rate",
+           "describe"]
 
 
 def years_mask(t: np.ndarray, years) -> np.ndarray:
     """Mặt nạ các mẫu có dấu thời gian rơi vào `years`."""
     wanted = set(years)
     return np.fromiter((d.year in wanted for d in t), dtype=bool, count=len(t))
+
+
+def slice_years(ds, years) -> tuple:
+    """Cắt bộ ba `(X, y, t)` của một dataset theo danh sách năm.
+
+    Ba dòng này trước đây nằm trùng trong `fig03_05_spatial_bias` và
+    `fig07_algorithm1` dưới hai cái tên khác nhau (`_slice`, `_slice_year`).
+    """
+    m = years_mask(ds.t, years)
+    return ds.X[m], ds.y[m], ds.t[m]
 
 
 def class_year_mask(y: np.ndarray, t: np.ndarray,

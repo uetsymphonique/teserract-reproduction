@@ -49,9 +49,10 @@ codespace/
 │   │   │   ├── reference.py     mọi con số P2 in ra
 │   │   │   └── grids.py         lưới quét của từng hình/bảng
 │   │   ├── core/              tầng 1 — hạ tầng
-│   │   │   ├── config.py        đường dẫn (lớp tương thích trên settings)
-│   │   │   ├── io.py            đọc/ghi kết quả — GỘP thay vì ghi đè
-│   │   │   ├── cli.py           cờ dòng lệnh lặp lại ở nhiều script
+│   │   │   ├── config.py        lớp tương thích CŨ — mã mới đừng dùng
+│   │   │   ├── io.py            đọc/ghi kết quả (GỘP thay vì ghi đè)
+│   │   │   │                    + result_path(): nơi duy nhất biết results/
+│   │   │   ├── cli.py           cờ dòng lệnh dùng chung cho MỌI script
 │   │   │   ├── theme.py         màu/mực dùng chung cho hình
 │   │   │   └── plotting.py      khung hình + lưu
 │   │   ├── ml/                tầng 2 — nghiệp vụ
@@ -87,7 +88,17 @@ codespace/
 ├── cache/                 sản phẩm trung gian (sinh lại được, xoá thoải mái)
 ├── results/               kết quả của từng lần chạy — CÓ theo dõi trong git
 └── tests/                 pipeline · layering · provenance · vendor_boundary
+                           · script_conventions
 ```
+
+Ba quy ước của `experiments/` được **test cưỡng chế**
+(`tests/test_script_conventions.py`), không phải nhắc nhau giữ:
+
+| quy ước | vì sao | rào chắn |
+|---|---|---|
+| không script nào gọi `argparse.ArgumentParser` — cờ chung đến từ `cli.standard_parser` | `--top-k` từng mang hai nghĩa ở hai script | `test_script_builds_its_parser_through_cli` |
+| không script nào import `core.config` | `config` chụp đường dẫn **lúc import**, nên `set_defaults()` vô hiệu | `test_script_does_not_use_the_compat_config_module` |
+| không script nào tự ghép `results/…` | quy tắc đặt tên từng bị chép tay ở 20 chỗ (gốc của Lỗi 3) | `test_script_does_not_hand_build_a_results_path` |
 
 Tên **file kết quả** vẫn mang tiền tố `exp01-`, `exp07-`, `exp11-`. Đó là mã
 định danh lần chạy, **cố ý** không đi theo tên script: nó nằm cả trong tên file

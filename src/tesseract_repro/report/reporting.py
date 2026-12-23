@@ -11,7 +11,6 @@ import numpy as np
 import pandas as pd
 
 from tesseract_repro.paper import reference
-from tesseract_repro.core import config
 from tesseract_repro.ml.experiment import Results
 
 # Ngưỡng coi là khớp. Bài báo làm tròn 2 chữ số, và ta dùng Keras thay PyTorch
@@ -86,6 +85,17 @@ CUMULATIVE_METRICS = ("f1", "precision", "recall",
                       "f1_n", "precision_n", "recall_n")
 
 
+def aut_over(metrics: dict, metric: str, n: int) -> float:
+    """AUT của `metric` tính trên n kỳ test ĐẦU TIÊN.
+
+    Cần khi hai nhánh có số kỳ test khác nhau: cắt về cùng n rồi mới so, nếu
+    không thì đang so hai diện tích trên hai trục hoành khác độ dài.
+    """
+    from tesseract import metrics as tm
+    sub = {k: list(v)[:n] for k, v in metrics.items() if isinstance(v, list)}
+    return float(tm.aut(sub, metric))
+
+
 def cumulative(metrics: dict, metric: str) -> list[float]:
     """Ước lượng tích luỹ của `metric` qua từng kỳ test.
 
@@ -135,7 +145,7 @@ def emit(df: pd.DataFrame, name: str, *, keys: list[str] | None = None,
     """
     from tesseract_repro.core import io
 
-    path = io.write_csv(df, config.RESULTS_DIR / f"{name}.csv", keys=keys)
+    path = io.write_csv(df, io.result_path(f"{name}.csv"), keys=keys)
     if show:
         print(df.to_string(index=False))
     print(f"-> {path}")

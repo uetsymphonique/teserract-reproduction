@@ -11,14 +11,11 @@ tích luỹ (`tp_cumu`, …) đã được `tesseract.metrics` ghi sẵn ở m�
     python experiments/fig13_cumulative.py
 """
 from __future__ import annotations
-
-import argparse
-
 import numpy as np
 import pandas as pd
 
 import tesseract_repro
-from tesseract_repro.core import config, plotting, theme
+from tesseract_repro.core import cli, io, plotting, theme
 from tesseract_repro.ml import experiment
 from tesseract_repro.report import reporting
 
@@ -27,7 +24,7 @@ SOURCES = {"drebin": "exp01-drebin-top10000",
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
+    ap = cli.standard_parser(__doc__)
     ap.add_argument("--models", nargs="+", default=list(SOURCES),
                     choices=list(SOURCES))
     args = ap.parse_args()
@@ -39,7 +36,7 @@ def main() -> None:
     rows = []
 
     for ax, model in zip(axes, args.models):
-        path = config.RESULTS_DIR / f"{SOURCES[model]}.json"
+        path = io.result_path(f"{SOURCES[model]}.json")
         if not path.exists():
             raise SystemExit(f"thiếu {path}; chạy exp01 cho {model} trước")
         m = experiment.Results.load(path).metrics

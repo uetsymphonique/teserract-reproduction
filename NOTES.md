@@ -1314,3 +1314,87 @@ các docstring giải thích *vì sao*; phần tăng ở `tests` là hai rào m�
 mua được không phải ít dòng hơn, mà là: cấu hình sửa được thật, phụ thuộc
 không đi ngược được nữa, và hai lớp lỗi cũ (ghi đè kết quả, sổ cái trỏ sai)
 nay có test chặn.
+
+## Refactor giai đoạn 6 — `experiments/` (23/12/2026)
+
+Giai đoạn 5 module hoá **thư viện** và dừng ở cửa `experiments/`. Hậu quả:
+`Settings` là một đối tượng truyền được, nhưng không script nào dùng nó.
+
+### Ba khuyết tật, đo được chứ không cảm tính
+
+**1. Ba quy ước dòng lệnh trong cùng một thư mục.** 6/12 script dùng
+`cli.standard_parser`, 4 script tự dựng `argparse.ArgumentParser`, 2 script
+không nhận tham số nào (kể cả `--help`). Nghĩa là `--force` của `fig07` và
+`--force` của `fig12` là hai đoạn mã riêng — đúng cơ chế đã sinh ra lỗi
+`--top-k` hai nghĩa.
+
+**2. Logic thư viện nằm trong script.** Ba hàm trùng lặp:
+
+| hàm | ở đâu | chuyển về |
+|---|---|---|
+| `_run_or_load` — chạy-hoặc-nạp-cache | `fig07`, `fig10_11`, **hai lược đồ tên khác nhau** | `ml.experiment.run_cached()` |
+| `_slice` / `_slice_year` — 3 dòng y hệt | `fig03_05`, `fig07` | `ml.sampling.slice_years()` |
+| `_aut` / `_aut_over` — AUT trên n kỳ đầu | `probe`, `fig07` | `report.reporting.aut_over()` |
+
+**3. `core/config.py` tự ghi "đừng thêm gì mới vào đây" mà 11/12 script vẫn
+đọc qua nó.** Nặng hơn cả thẩm mỹ: `config` làm `_ST = defaults()` **lúc
+import**, nên nó chụp một bản cứng. Ai đọc `config.RESULTS_DIR` thì
+`settings.set_defaults(...)` không còn tác dụng — tức `Settings` vô hiệu
+đúng ở nơi nó cần có hiệu lực nhất.
+
+20 chỗ trong `experiments/` tự ghép `config.RESULTS_DIR / f"{tag}.json"`.
+Đó cũng là lý do sâu của **Lỗi 3**: quy tắc đặt tên file kết quả không có
+một chủ sở hữu nào.
+
+### Đã làm
+
+- `io.result_path(filename)` — tầng 1, nơi **duy nhất** biết `results/` ở đâu,
+  phân giải **lúc gọi**. `experiment.result_path(run_name)` uỷ thác cho nó.
+- `experiment.run_cached(ds, cfg, force=…)` — gộp hai bản `_run_or_load`.
+- `sampling.slice_years`, `reporting.aut_over` — hết trùng lặp.
+- `reporting.emit` và `Results.save` thôi dùng `config`; `ml/experiment.py`
+  và `report/reporting.py` nay **không import `config`** nữa.
+- `cli.standard_parser` thêm `seed_default` / `top_k_default` theo quy ước
+  UNSET. Cần thiết: `fig06` phải giữ mặc định `None` vì ở đó hai cờ ấy quyết
+  định **tên file kết quả** — mặc định 10000 sẽ biến `exp01-drebin-top10000`
+  thành `…-seed0`, đổi tên chính đường cơ sở mà bốn script khác nạp lại.
+- Cả 12 script qua `cli.standard_parser`; `argparse` biến mất khỏi
+  `experiments/`.
+- Dọn 6 cảnh báo pyflakes tồn đọng và bỏ `sys.path.insert(...)` trong
+  `probe_timestamp_axis` (bản cài editable đã lo việc đó từ lâu).
+
+### Một đính chính
+
+Trước đây tôi báo "pyflakes sạch". Sai: sạch chỉ đúng với test
+`test_no_undefined_names_in_source`, nó **lọc riêng lỗi undefined name**.
+pyflakes đầy đủ vẫn còn 6 cảnh báo (import thừa, f-string không placeholder)
+có từ trước. Đã đối chiếu với bản commit cũ để chắc không phải do đổi tên
+sinh ra, và nay đã dọn hết.
+
+### Nghiệm thu
+
+| phép kiểm | kết quả |
+|---|---|
+| pytest | **139/139** (102 → 139) |
+| pyflakes `src` + `experiments` + `tests` | **sạch lần đầu tiên** |
+| `--help` của cả 12 script | chạy được |
+| mặc định CLI của `fig06`/`fig07`/`tab01`/`fig13` | **không đổi** (kiểm bằng cách chặn `parse_args`) |
+| chạy lại fig01 + fig13 + make_ledger | không file số liệu nào đổi |
+| chạy lại ĐẦY ĐỦ `fig03_05_spatial_bias --model drebin` | *(xem dòng dưới)* |
+
+### Rào mới: `tests/test_script_conventions.py`
+
+Ba quy ước trên nay là test, không phải lời nhắc: không `ArgumentParser`
+trong `experiments/`, không import `core.config`, không tự ghép đường dẫn
+`results/`.
+
+### Số dòng
+
+| | trước | sau |
+|---|---|---|
+| `src/tesseract_repro` | 3.094 | 3.169 |
+| `experiments` | 1.984 | **1.928** |
+| `tests` | 990 | **1.156** |
+
+Lần đầu `experiments/` ngắn đi, nhưng tổng vẫn tăng: phần tăng nằm ở rào
+chắn và ở docstring giải thích *vì sao*.

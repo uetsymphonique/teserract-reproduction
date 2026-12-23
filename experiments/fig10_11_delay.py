@@ -18,14 +18,12 @@ Nếu một trong hai sai thì lỗi nằm ở pipeline chứ không phải ở 
     python experiments/fig10_11_delay.py --model drebin --part fig10 fig11
 """
 from __future__ import annotations
-
-
 import numpy as np
 import pandas as pd
 
 import tesseract_repro
-from tesseract_repro.paper import reference
-from tesseract_repro.core import cli, config, io, plotting
+from tesseract_repro.paper import grids, reference
+from tesseract_repro.core import cli, io, plotting
 from tesseract_repro.ml import experiment
 from tesseract_repro.ml.datasets import android
 
@@ -35,20 +33,14 @@ BASELINE = {"drebin": "exp01-drebin-top10000",
 
 def _run_or_load(ds, model: str, tag: str, strategy: str | None,
                  force: bool) -> experiment.Results:
-    name = f"exp07-{model}-{tag}"
-    path = config.RESULTS_DIR / f"{name}.json"
-    if path.exists() and not force:
-        print(f"    [cache] {name}")
-        return experiment.Results.load(path)
-    cfg = experiment.RunConfig(name=name, model=model,
-                               top_k_features=config.TOP_K_FEATURES,
+    cfg = experiment.RunConfig(name=f"exp07-{model}-{tag}", model=model,
                                strategy=strategy)
-    return experiment.run(ds, cfg)
+    return experiment.run_cached(ds, cfg, force=force)
 
 
 def _baseline(model: str) -> experiment.Results:
     return experiment.Results.load(
-        config.RESULTS_DIR / f"{BASELINE[model]}.json")
+        io.result_path(f"{BASELINE[model]}.json"))
 
 
 # ----------------------------------------------------------------- Hình 10
@@ -75,7 +67,7 @@ def fig11(ds, model: str, force: bool) -> pd.DataFrame:
     print(f"\n### Hình 11 — học chủ động, lấy mẫu theo độ bất định ({model})")
 
     rows, curves = [], {}
-    for rate in config.AL_RATES:
+    for rate in grids.AL_RATES:
         if rate == "0%":
             res = _baseline(model)          # 0% chính là Hình 6, không chạy lại
             print(f"  {rate:>4}: dùng lại exp01 (không huấn luyện lại)")
@@ -92,7 +84,7 @@ def fig11(ds, model: str, force: bool) -> pd.DataFrame:
               f"  Rec={row['recall']:.4f}   train cuối {row['n_train_cuoi']:,}")
 
     df = pd.DataFrame(rows)
-    io.write_csv(df, config.RESULTS_DIR / f"fig11-{model}.csv", keys=["rate"])
+    io.write_csv(df, io.result_path(f"fig11-{model}.csv"), keys=["rate"])
     return df, curves
 
 
