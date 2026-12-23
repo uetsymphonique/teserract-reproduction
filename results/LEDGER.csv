@@ -71,9 +71,9 @@ Figure 13,drebin,"AUT_cml(F1,48m)",0.596,,,no_number,fig13-cumulative.csv,experi
 Figure 13,deepdrebin,"AUT_cml(F1,48m)",0.5878,,,no_number,fig13-cumulative.csv,experiments/fig13_cumulative.py,point estimate 0.4922; FINDING 8: this function is commented out upstream
 Table 1,drebin,cells matching — 10fold,4/4,4/4,,match,table1-drebin.csv,experiments/tab01_bias_settings.py --model drebin,
 Table 1,drebin,cells matching — inconsistent_gw_mw,3/4,4/4,,mismatch,table1-drebin.csv,experiments/tab01_bias_settings.py --model drebin,
-Table 1,drebin,cells matching — temporally_consistent,4/4,4/4,,match,table1-drebin.csv,experiments/tab01_bias_settings.py --model drebin,
+Table 1,drebin,cells matching — temporally_consistent,3/4,4/4,,mismatch,table1-drebin.csv,experiments/tab01_bias_settings.py --model drebin,
 Table 1,drebin,cells matching — temporally_inconsistent,2/4,4/4,,mismatch,table1-drebin.csv,experiments/tab01_bias_settings.py --model drebin,
-Table 1,drebin,cells matching — TOTAL,13/16,16/16,,mismatch,table1-drebin.csv,experiments/tab01_bias_settings.py --model drebin,"cell Ts90/Tr90 temporally_inconsistent: FINDING 3, most likely a typo in the paper"
+Table 1,drebin,cells matching — TOTAL,12/16,16/16,,mismatch,table1-drebin.csv,experiments/tab01_bias_settings.py --model drebin,"cell Ts90/Tr90 temporally_inconsistent: FINDING 3, most likely a typo in the paper"
 Table 1,deepdrebin,cells matching — 10fold,3/4,4/4,,mismatch,table1-deepdrebin.csv,experiments/tab01_bias_settings.py --model deepdrebin,
 Table 1,deepdrebin,cells matching — inconsistent_gw_mw,2/4,4/4,,mismatch,table1-deepdrebin.csv,experiments/tab01_bias_settings.py --model deepdrebin,
 Table 1,deepdrebin,cells matching — temporally_consistent,2/4,4/4,,mismatch,table1-deepdrebin.csv,experiments/tab01_bias_settings.py --model deepdrebin,

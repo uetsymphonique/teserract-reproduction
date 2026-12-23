@@ -1,13 +1,13 @@
 # Reproduction results ledger — P2 (TESSERACT Extended)
 
-Generated 2026-12-23T15:11:59 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Generated 2026-12-23T16:19:07 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Each row: our number, the number the paper publishes (if any), and **the command that produced it**. `no_number` means the paper publishes no corresponding value — not that we failed.
 
 | status | rows |
 |---|---|
-| match | 81 |
-| mismatch | 26 |
+| match | 80 |
+| mismatch | 27 |
 | no_number | 24 |
 | missing | 17 |
 
@@ -87,9 +87,9 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Figure 13 | deepdrebin | AUT_cml(F1,48m) | 0.5878 |  |  | no_number | fig13-cumulative.csv | point estimate 0.4922; FINDING 8: this function is commented out upstream |
 | Table 1 | drebin | cells matching — 10fold | 4/4 | 4/4 |  | match | table1-drebin.csv |  |
 | Table 1 | drebin | cells matching — inconsistent_gw_mw | 3/4 | 4/4 |  | mismatch | table1-drebin.csv |  |
-| Table 1 | drebin | cells matching — temporally_consistent | 4/4 | 4/4 |  | match | table1-drebin.csv |  |
+| Table 1 | drebin | cells matching — temporally_consistent | 3/4 | 4/4 |  | mismatch | table1-drebin.csv |  |
 | Table 1 | drebin | cells matching — temporally_inconsistent | 2/4 | 4/4 |  | mismatch | table1-drebin.csv |  |
-| Table 1 | drebin | cells matching — TOTAL | 13/16 | 16/16 |  | mismatch | table1-drebin.csv | cell Ts90/Tr90 temporally_inconsistent: FINDING 3, most likely a typo in the paper |
+| Table 1 | drebin | cells matching — TOTAL | 12/16 | 16/16 |  | mismatch | table1-drebin.csv | cell Ts90/Tr90 temporally_inconsistent: FINDING 3, most likely a typo in the paper |
 | Table 1 | deepdrebin | cells matching — 10fold | 3/4 | 4/4 |  | mismatch | table1-deepdrebin.csv |  |
 | Table 1 | deepdrebin | cells matching — inconsistent_gw_mw | 2/4 | 4/4 |  | mismatch | table1-deepdrebin.csv |  |
 | Table 1 | deepdrebin | cells matching — temporally_consistent | 2/4 | 4/4 |  | mismatch | table1-deepdrebin.csv |  |

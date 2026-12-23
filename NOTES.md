@@ -245,6 +245,11 @@ thì có (12/2018 chỉ 907 mẫu so với 5.600).
 | Drebin | 11/16 (bỏ ô lỗi in: 11/15) |
 | DeepDrebin | 7/16 |
 
+> **Đính chính 2026-12-23** — con số 11/16 ở trên **không tái lập được**, và
+> cũng không khớp chính file `table1-drebin.csv` đã commit (13/16). Giá trị
+> tất định là **12/16**. Xem "Bảng 1 chứa số của hai phiên bản mã" ở cuối tài
+> liệu.
+
 Dòng 10-fold CV tái lập **tốt nhất** (Drebin 4/4, lệch lớn nhất 0,034) — đúng
 dòng mà P2 dựng lên để chứng minh nó sai về phương pháp. Các dòng có ràng buộc
 thời gian + lấy mẫu lại thì tái lập kém nhất, vì chúng đi qua `downsample_to_rate`.
@@ -1548,3 +1553,66 @@ phải tái sinh được" nhưng cột `source` của sổ cái dùng cả glob
 (`exp05-drebin-tr2014-*.json`) lẫn chỗ trống `—`, và 34 file trung gian hợp lệ
 cũng không được trích dẫn; test như vậy sẽ thành một danh sách miễn trừ dài,
 tức là vô dụng. Ghi lại thành nợ, không giả vờ đã rào.
+
+## Bảng 1 chứa số của hai phiên bản mã — Lỗi 3, trong file của chính tôi
+
+Khi chạy lại `tab01_bias_settings.py --model drebin` bằng mã sau refactor:
+
+| | kết quả |
+|---|---|
+| 12 ô của ba bố trí **tĩnh** | **đổi hết** |
+| 4 ô **10-fold** | khớp tuyệt đối |
+| chạy lần hai | **giống từng byte** lần một |
+
+Mã hiện tại tất định, mà bản lưu lại khác ⇒ **bản lưu mới là bản không tái
+lập được**.
+
+### Nguyên nhân
+
+`sampling.to_mw_rate` gieo **cả hai** RNG (`random.seed` + `np.random.seed`).
+Đó là bản vá cho Phát hiện 8 — `tesseract/spatial.py` rút mẫu bằng
+`random.sample` của thư viện chuẩn và dòng `random.seed(33)` ở dòng 257 bị
+chú thích.
+
+Các ô **tĩnh** trong file đã commit được tính **trước** bản vá ấy, nên chúng
+là một lần rút ngẫu nhiên. Các ô **10-fold** được tính **sau**, nên tái lập
+được. Hai nửa nằm chung một file vì `io.write_csv(..., keys=[...])` gộp theo
+khoá qua nhiều lần chạy.
+
+Điều mỉa mai đáng ghi: cơ chế gộp theo khoá được tôi thêm vào để **chống mất
+dữ liệu** (sự cố `exp05` xoá mất hai hạt giống), và chính nó cho phép trộn hai
+phiên bản mã vào một bảng mà không để lại dấu vết.
+
+### Ba con số cho cùng một đại lượng
+
+| nguồn | "số ô Bảng 1 khớp ±0,05 (Drebin)" |
+|---|---|
+| NOTES.md §"Bảng 1 hoàn tất…" (12-20) | 11/16 |
+| `table1-drebin.csv` đã commit | 13/16 |
+| **chạy lại tất định (12-23)** | **12/16** |
+
+Chỉ con số cuối tái lập được. Hai con số kia được giữ lại trong tài liệu này
+làm vật chứng, không xoá.
+
+### Ô lật
+
+`temporally_consistent, Ts=10%, Tr=90%`: 0,378 → **0,333** so với 0,39 của
+bài. Lệch −0,012 → −0,057, vượt ngưỡng ±0,05.
+
+### Phần kết luận cũ **vẫn đứng vững**
+
+Ô `temporally_inconsistent, Ts=90%, Tr=90%`: ta được 0,936 (trước 0,947) so
+với 0,49 của bài, lệch 0,446. Cả ba lý do cho thấy 0,49 là lỗi in đều không
+phụ thuộc con số chính xác của ta.
+
+### `table1-deepdrebin.csv` gần như chắc chắn dính cùng lỗi
+
+Nhưng vì DeepDrebin bất định trên GPU nên **không phân biệt được** phần nào do
+thiếu gieo hạt, phần nào do phần cứng. Một lý do nữa để bật
+`enable_op_determinism()` trước khi đụng tới nó.
+
+### Việc cần làm
+
+Đóng dấu **hash phiên bản mã** vào từng file kết quả. Đây là lần thứ hai Lỗi 3
+xuất hiện, và lần này nó im lặng suốt ba ngày. Git đã có từ 12-23 nên không
+còn lý do hoãn.
