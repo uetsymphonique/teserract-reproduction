@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from repro.core import config
+from tesseract_repro.core import config
 
 __all__ = ["Row", "TOL_AUT", "_res", "_load_json", "_load_csv", "_aut",
            "_missing"]

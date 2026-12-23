@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from repro.paper import reference
-from repro.core import config
-from repro.ml.experiment import Results
+from tesseract_repro.paper import reference
+from tesseract_repro.core import config
+from tesseract_repro.ml.experiment import Results
 
 # Ngưỡng coi là khớp. Bài báo làm tròn 2 chữ số, và ta dùng Keras thay PyTorch
 # cho DeepDrebin, nên đòi khớp chặt hơn là không thực tế.
@@ -130,10 +130,10 @@ def emit(df: pd.DataFrame, name: str, *, keys: list[str] | None = None,
          show: bool = True) -> Path:
     """Ghi `results/<name>.csv` (gộp theo `keys` nếu có) và in ra màn hình.
 
-    `keys` được chuyển thẳng cho `repro.io.write_csv` — xem docstring ở đó để
+    `keys` được chuyển thẳng cho `tesseract_repro.io.write_csv` — xem docstring ở đó để
     biết vì sao việc gộp là bắt buộc chứ không phải tiện nghi.
     """
-    from repro.core import io
+    from tesseract_repro.core import io
 
     path = io.write_csv(df, config.RESULTS_DIR / f"{name}.csv", keys=keys)
     if show:

@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from repro.core import config
+from tesseract_repro.core import config
 
 log = logging.getLogger(__name__)
 

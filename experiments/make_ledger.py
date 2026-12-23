@@ -8,13 +8,13 @@ giây. Chạy lại bất cứ lúc nào để sổ cái bắt kịp các thực
 """
 from __future__ import annotations
 
-import repro
-from repro.core import config
-from repro.report import ledger
+import tesseract_repro
+from tesseract_repro.core import config
+from tesseract_repro.report import ledger
 
 
 def main() -> None:
-    repro.setup_logging()
+    tesseract_repro.setup_logging()
     df = ledger.collect()
 
     csv = config.RESULTS_DIR / "LEDGER.csv"

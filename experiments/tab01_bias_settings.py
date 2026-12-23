@@ -18,11 +18,11 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
-import repro
-from repro.paper import reference
-from repro.core import config, io
-from repro.ml import experiment, sampling
-from repro.ml.datasets import android
+import tesseract_repro
+from tesseract_repro.paper import reference
+from tesseract_repro.core import config, io
+from tesseract_repro.ml import experiment, sampling
+from tesseract_repro.ml.datasets import android
 
 RATES = (10, 90)
 
@@ -63,7 +63,7 @@ def main() -> None:
                     help="chỉ chạy một số dòng, mặc định chạy hết")
     ap.add_argument("--folds", type=int, default=10)
     args = ap.parse_args()
-    repro.setup_logging()
+    tesseract_repro.setup_logging()
 
     ds = android.load()
     print(ds.summary(), end="\n\n")

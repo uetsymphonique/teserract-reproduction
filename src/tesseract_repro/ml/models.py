@@ -13,7 +13,7 @@ import scipy.sparse as sp
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.svm import LinearSVC
 
-from repro.settings import Settings, resolve
+from tesseract_repro.settings import Settings, resolve
 
 __all__ = ["drebin_svm", "DeepDrebin", "build"]
 

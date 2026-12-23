@@ -1,6 +1,6 @@
 """Lưới quét của từng hình/bảng trong P2 — *cái gì được quét*, không phải *chạy thế nào*.
 
-Tách khỏi `repro.settings` vì hai thứ này đổi vì lý do khác nhau. `Settings` đổi
+Tách khỏi `tesseract_repro.settings` vì hai thứ này đổi vì lý do khác nhau. `Settings` đổi
 khi ta muốn chạy khác đi (seed khác, ít đặc trưng hơn, đường dẫn khác). Những
 hằng số dưới đây đổi **chỉ khi bài báo đổi** — chúng là mô tả bố cục thực
 nghiệm mà P2 đã công bố, đọc ra từ chú thích hình và từ các ô của bảng.

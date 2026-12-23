@@ -27,7 +27,7 @@ import random
 
 import numpy as np
 
-from repro.settings import Settings, resolve
+from tesseract_repro.settings import Settings, resolve
 
 __all__ = ["years_mask", "class_year_mask", "to_mw_rate", "describe"]
 

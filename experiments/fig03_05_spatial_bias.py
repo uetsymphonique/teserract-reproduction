@@ -18,10 +18,10 @@ import json
 
 import pandas as pd
 
-import repro
-from repro.core import cli, config, io, plotting, theme
-from repro.ml import experiment, sampling
-from repro.ml.datasets import android
+import tesseract_repro
+from tesseract_repro.core import cli, config, io, plotting, theme
+from tesseract_repro.ml import experiment, sampling
+from tesseract_repro.ml.datasets import android
 
 TRAIN_YEARS = [2014]
 TEST_YEARS = [2015, 2016, 2017, 2018]
@@ -97,7 +97,7 @@ def _plot(df, xcol, title, name, panels=None):
 def main() -> None:
     ap = cli.standard_parser(__doc__, model=True)
     args = ap.parse_args()
-    repro.setup_logging()
+    tesseract_repro.setup_logging()
 
     ds = android.load()
     print(ds.summary(), end="\n\n")

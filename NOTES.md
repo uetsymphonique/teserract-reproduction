@@ -80,7 +80,7 @@ Các **repo mã nguồn** (`tesseract-ml-release`, `transcendent-release`,
 
 ## Mã nguồn (2026-12-19)
 
-Đã chép ba thư viện gốc vào `src/` để `codespace/` tự chứa, và viết một gói `repro/`
+Đã chép ba thư viện gốc vào `src/` để `codespace/` tự chứa, và viết một gói `tesseract_repro/`
 sạch ở trên. Xuất xứ và sửa đổi: `src/vendor/VENDOR.md`. Bố cục và lý do: `README.md`.
 
 **Thay đổi quan trọng với môi trường:** file `.pth` cũ (trỏ sang
@@ -92,7 +92,7 @@ là một bản cài editable duy nhất của chính `codespace/`:
 pip install --no-deps -e /dis/soc/minhtq/workspace/tesseract/codespace
 ```
 
-Nhờ vậy `tesseract`, `transcend`, `ember`, `repro` đều phân giải về `codespace/src/`.
+Nhờ vậy `tesseract`, `transcend`, `ember`, `tesseract_repro` đều phân giải về `codespace/src/`.
 Hai gói của P3 (`hypercube`, `android_malware_detectors`) **vẫn** trỏ sang
 `midterm-project/` — có chủ ý, vì chúng thuộc phần mở rộng chứ không phải P2.
 
@@ -102,7 +102,7 @@ Kiểm thử: `cd codespace && ./.venv/bin/python -m pytest` — hiện 10/10 qu
 ## Thuật toán 1 — tinh chỉnh φ (2026-12-20, exp05)
 
 Hiện vật: Hình 7 (6 panel) + Bảng 3, cả hai mô hình.
-Mã: `src/repro/tuning.py`, `experiments/fig07_algorithm1.py`.
+Mã: `src/tesseract_repro/tuning.py`, `experiments/fig07_algorithm1.py`.
 
 ### Mốc xác thực mạnh nhất của cả dự án
 
@@ -119,7 +119,7 @@ Lệch 2 FP và 3 FN trên 259.230 mẫu. Mọi kết luận về nhánh Drebin 
 ### Vì sao KHÔNG dùng `spatial.search_optimal_train_ratio`
 
 Hàm phát hành hiện thực bản hội nghị (P1), không phải Thuật toán 1 của P2.
-Năm điểm lệch, đối chiếu từng dòng — chi tiết trong docstring `repro/tuning.py`:
+Năm điểm lệch, đối chiếu từng dòng — chi tiết trong docstring `tesseract_repro/tuning.py`:
 
 1. **Miền dò dừng ở 0,60** (`end_tr_rate=0.6` mặc định), trong khi §4.3 nói rõ
    φ chạy tới 1,0. Bảng 3 công bố φ*_Rec = 0,95 — **nằm ngoài lưới của chính
@@ -209,7 +209,7 @@ Nhiễu lấy mẫu lớn gấp ba lần rưỡi hiệu ứng được tuyên b�
 
 ## Ước lượng tích luỹ — Hình 13 (2026-12-20, exp06)
 
-Mã: `repro.reporting.cumulative()` / `aut_cml()`, `experiments/fig13_cumulative.py`.
+Mã: `tesseract_repro.reporting.cumulative()` / `aut_cml()`, `experiments/fig13_cumulative.py`.
 **Không huấn luyện gì** — số đếm tích luỹ đã có sẵn trong kết quả exp01.
 
 ### PHÁT HIỆN 8 — hàm tính Hình 13 bị comment trong mã phát hành
@@ -218,7 +218,7 @@ Mã: `repro.reporting.cumulative()` / `aut_cml()`, `experiments/fig13_cumulative
 (dòng ~341), nhưng hàm biến chúng thành F1/Precision/Recall tích luỹ — tức đúng
 Hình 13 — **bị comment toàn bộ từ dòng 452**. Dữ liệu có, code chết.
 
-Ta viết lại trong `repro/reporting.py`, cùng công thức với đoạn bị comment, kèm 3
+Ta viết lại trong `tesseract_repro/reporting.py`, cùng công thức với đoạn bị comment, kèm 3
 test (kỳ đầu tiên phải trùng ước lượng điểm; lớp gw đảo vai trò tp↔tn, fp↔fn).
 
 ### Kết quả
@@ -733,7 +733,7 @@ Python** (dòng 332/336), không phải numpy, **không nhận seed**, và dòng
 
 Hệ quả: mọi con số Hình 3, Hình 5 và Bảng 1 của P2 đều từ một lần rút mẫu
 không gieo hạt. Ta đo được cùng một ô cho F1 = 0,9541 / 0,9501 / 0,9487 qua ba
-lần chạy. `repro.sampling.to_mw_rate` gieo **cả hai** RNG nên phía ta tái lập được;
+lần chạy. `tesseract_repro.sampling.to_mw_rate` gieo **cả hai** RNG nên phía ta tái lập được;
 có test hồi quy.
 
 ### Bảng 1 — và một ô gần như chắc chắn là lỗi in
@@ -1046,7 +1046,7 @@ Phép thay thế bằng regex ở giai đoạn 2 (tách `config` -> `config`/`th
 viết:
 
 ```python
-from repro import config                 # noqa: E402, theme
+from tesseract_repro import config                 # noqa: E402, theme
 ```
 
 `theme` rơi vào phần **chú thích**, không vào danh sách import. Hậu quả:
@@ -1066,7 +1066,7 @@ trị trên đúng đường mã nó đi qua.
 Rào mới, để loại cả lớp lỗi này chứ không chỉ một ca:
 
 ```python
-def test_no_undefined_names_in_source():   # pyflakes trên src/repro + experiments + tests
+def test_no_undefined_names_in_source():   # pyflakes trên src/tesseract_repro + experiments + tests
 def test_plotting_entry_points_actually_run():   # base_style/save phải CHẠY
 ```
 
@@ -1085,7 +1085,7 @@ khuôn `df.to_csv(path)` nằm ở **16 chỗ** trong `experiments/`. Nguyên nh
 chung: mỗi lần chạy sinh ra một **phần** của bảng, nhưng `to_csv` ghi như thể
 nó là **toàn bộ** bảng.
 
-Sửa tại gốc — `repro/io.py`:
+Sửa tại gốc — `tesseract_repro/io.py`:
 
 ```python
 io.write_csv(df, path, keys=["seed", "phi"])   # có khoá -> GỘP
@@ -1108,8 +1108,8 @@ Hai chi tiết bắt buộc, đều phát hiện bằng cách chạy thật ch�
 
 | | dòng | thay cho |
 |---|---|---|
-| `repro/cli.py` | 38 | 18/36 lần `add_argument` — bốn cờ `--model --seed --top-k --force` |
-| `repro/io.py` | 87 | 16 chỗ `df.to_csv(path)` |
+| `tesseract_repro/cli.py` | 38 | 18/36 lần `add_argument` — bốn cờ `--model --seed --top-k --force` |
+| `tesseract_repro/io.py` | 87 | 16 chỗ `df.to_csv(path)` |
 | `plotting.panel/finish` | +30 | `base_style + plt.subplots + fig.legend + suptitle` ở 7 script |
 | `reporting.emit` | +15 | `to_csv + print(df.to_string()) + print(path)` ở 11 script |
 
@@ -1130,7 +1130,7 @@ Hai bước loại trừ:
    `tot` — **giống hệt ở cả 10/10 dòng**; chỉ `tp`/`fp` đổi. Tức sampler chọn
    **cùng số lượng nhưng khác phần tử**.
 
-Đó đúng là dấu vết của bản vá `repro/sampling.py` (gieo cả `random` lẫn
+Đó đúng là dấu vết của bản vá `tesseract_repro/sampling.py` (gieo cả `random` lẫn
 `np.random`, mtime 19/12 22:57 — Phát hiện 4). Các file Drebin trên đĩa được
 sinh **trước** bản vá đó; hai file DeepDrebin cùng thực nghiệm lại mang mtime
 23:14 và 23:18, tức **sau**. Nói cách khác, Hình 3 và Hình 5 đã nằm trong
@@ -1149,7 +1149,7 @@ Ch12 §4.1) bị thiếu, lần này xảy ra với chính người đang viết
 nó.
 
 Hướng xử lý (**chưa làm**): ghi `git describe` hoặc hash nội dung của
-`src/repro/` vào mỗi file kết quả, và để sổ cái cảnh báo khi các dòng của cùng
+`src/tesseract_repro/` vào mỗi file kết quả, và để sổ cái cảnh báo khi các dòng của cùng
 một hiện vật không cùng một hash. Chưa làm vì `codespace/` hiện **không phải
 repo git** — cần `git init` trước, và đó là quyết định của chủ đồ án.
 
@@ -1163,7 +1163,7 @@ cờ, hai nghĩa trái ngược. Chạy `exp01` không tham số cho AUT 0,4721;
 **Cố ý KHÔNG thống nhất trong đợt này.** Đổi mặc định của `exp01` sẽ đổi luôn
 ý nghĩa của mọi lệnh đã ghi trong NOTES và đổi tên file kết quả
 (`-full` <-> `-top10000`), tức là sửa dữ liệu lịch sử để cho đẹp mã. `exp01`
-vì vậy giữ parser riêng; `repro/cli.py` chỉ phục vụ 6 script dùng đúng một nghĩa.
+vì vậy giữ parser riêng; `tesseract_repro/cli.py` chỉ phục vụ 6 script dùng đúng một nghĩa.
 
 ### Kết quả đo — ước tính ban đầu của tôi SAI
 
@@ -1172,7 +1172,7 @@ Tôi dự đoán `experiments/` giảm từ 2.023 xuống ~1.650 dòng. Thực t
 | | trước | sau |
 |---|---|---|
 | 10 script được port | 1.904 | 1.853 (**−51**) |
-| `src/repro` | 2.535 | 2.713 (**+178**) |
+| `src/tesseract_repro` | 2.535 | 2.713 (**+178**) |
 
 **Tổng số dòng TĂNG.** Lý do: phần lớn thứ trông như boilerplate không phải
 logic trùng lặp — mỗi script có cờ riêng, nhãn riêng, tiêu đề riêng; gom lại
@@ -1186,7 +1186,7 @@ chỗ để làm đúng. Nếu chỉ tính theo số dòng thì giai đoạn 4 l
 
 | phép kiểm | kết quả |
 |---|---|
-| pyflakes trên `src/repro` + `experiments` + `tests` | sạch |
+| pyflakes trên `src/tesseract_repro` + `experiments` + `tests` | sạch |
 | `pytest` | **62/62** (46 -> 53 -> 62) |
 | 28 file CSV so với mốc đầu phiên | **26 trùng từng byte**, 2 file khác do Lỗi 3 |
 | sổ cái dựng lại | 148 dòng, **0 dòng đổi trạng thái** (khop 81 / lech 26 / khong_so 24 / thieu 17) |
@@ -1215,7 +1215,7 @@ tạo nên mỗi bước đảo ngược được.
 
 ### Chẩn đoán: cấu hình là biến toàn cục bị đóng băng
 
-`repro.config` bị 11/19 module import, và **12 chỗ** gán `default=config.X` ngay
+`tesseract_repro.config` bị 11/19 module import, và **12 chỗ** gán `default=config.X` ngay
 tại `def` / `dataclass`. Python định trị tham số mặc định **một lần, lúc định
 nghĩa hàm**. Hệ quả:
 
@@ -1239,7 +1239,7 @@ mặc định riêng rồi trôi lệch — chứ không phải CLI.
 
 ### Đã sửa
 
-`repro/settings.py` — `Settings` là dataclass đông cứng, phân giải **lúc gọi**,
+`tesseract_repro/settings.py` — `Settings` là dataclass đông cứng, phân giải **lúc gọi**,
 truyền xuống được, `.evolve()` tạo nhánh cục bộ. Kèm `UNSET`: cần một giá trị
 "chưa nói gì" **khác** `None`, vì ở đây `None` có nghĩa thật (= toàn bộ đặc
 trưng). Chính việc `None` phải gánh hai vai là cách `--top-k` mọc ra hai nghĩa.
@@ -1304,12 +1304,12 @@ của hai phiên bản mã — cần đóng dấu phiên bản vào từng file 
 
 | | trước | sau |
 |---|---|---|
-| `src/repro` | 2.713 | **3.094** |
+| `src/tesseract_repro` | 2.713 | **3.094** |
 | `experiments` | 1.969 | 1.984 |
 | `tests` | ~700 | **990** |
 
 Giai đoạn 4 tôi đã dự đoán sai theo hướng này một lần và báo lại; lần này tôi
-không dự đoán giảm. Phần tăng ở `src/repro` gần như toàn bộ là `settings.py` và
+không dự đoán giảm. Phần tăng ở `src/tesseract_repro` gần như toàn bộ là `settings.py` và
 các docstring giải thích *vì sao*; phần tăng ở `tests` là hai rào mới. Cái
 mua được không phải ít dòng hơn, mà là: cấu hình sửa được thật, phụ thuộc
 không đi ngược được nữa, và hai lớp lỗi cũ (ghi đè kết quả, sổ cái trỏ sai)

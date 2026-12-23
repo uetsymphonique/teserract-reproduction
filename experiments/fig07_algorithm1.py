@@ -37,11 +37,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import repro
-from repro.paper import reference
-from repro.core import config, io, plotting, theme
-from repro.ml import experiment, sampling, tuning
-from repro.ml.datasets import android
+import tesseract_repro
+from tesseract_repro.paper import reference
+from tesseract_repro.core import config, io, plotting, theme
+from tesseract_repro.ml import experiment, sampling, tuning
+from tesseract_repro.ml.datasets import android
 
 # nhãn φ -> cách lấy giá trị; thứ tự này cũng là thứ tự dòng trong Bảng 3
 PHI_LABELS = [("sigma", "σ̂"), ("phi_f1", "φ*_F1"),
@@ -109,7 +109,7 @@ def tune(ds, model: str, year: int, seeds: list[int], mu: float,
     out = config.RESULTS_DIR / f"alg1-grid-{model}-tr{year}.csv"
     # GỘP theo (seed, phi): chạy `--seeds 0` sau khi đã chạy `--seeds 0 1 2`
     # từng xoá mất 40 dòng của hai hạt giống kia — chính là dữ liệu chứng minh
-    # φ* bất ổn. Xem `repro/io.py`.
+    # φ* bất ổn. Xem `tesseract_repro/io.py`.
     io.write_csv(grid, out, keys=["seed", "phi"])
     print(f"  -> {out}")
 
@@ -278,7 +278,7 @@ def main() -> None:
     ap.add_argument("--force", action="store_true",
                     help="chạy lại kể cả khi đã có kết quả trong results/")
     args = ap.parse_args()
-    repro.setup_logging()
+    tesseract_repro.setup_logging()
 
     parts = set(args.part)
     if "all" in parts:

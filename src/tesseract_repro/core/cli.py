@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from repro.settings import Settings, resolve
+from tesseract_repro.settings import Settings, resolve
 
 MODELS = ["drebin", "deepdrebin"]
 

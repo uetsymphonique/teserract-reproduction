@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import argparse
 
-import repro
-from repro.ml import experiment
-from repro.report import reporting
-from repro.ml.datasets import android
+import tesseract_repro
+from tesseract_repro.ml import experiment
+from tesseract_repro.report import reporting
+from tesseract_repro.ml.datasets import android
 
 
 def main() -> None:
@@ -35,7 +35,7 @@ def main() -> None:
     ap.add_argument("--rebuild-cache", action="store_true")
     args = ap.parse_args()
 
-    repro.setup_logging()
+    tesseract_repro.setup_logging()
 
     ds = android.load(force_rebuild=args.rebuild_cache)
     print(ds.summary(), end="\n\n")

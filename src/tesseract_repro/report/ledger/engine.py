@@ -9,9 +9,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from repro.report.ledger.collectors import COLLECTORS
-from repro.report.ledger.inventory import EXTRA_ARTIFACTS, INVENTORY
-from repro.report.ledger.row import Row
+from tesseract_repro.report.ledger.collectors import COLLECTORS
+from tesseract_repro.report.ledger.inventory import EXTRA_ARTIFACTS, INVENTORY
+from tesseract_repro.report.ledger.row import Row
 
 __all__ = ["collect", "to_markdown", "check_coverage", "coverage_summary",
            "_artifact_key", "INVENTORY", "EXTRA_ARTIFACTS"]

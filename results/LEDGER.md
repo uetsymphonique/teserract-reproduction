@@ -1,6 +1,6 @@
 # Sổ cái kết quả tái lập — P2 (TESSERACT Extended)
 
-Sinh lúc 2026-12-23T09:39:30 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Sinh lúc 2026-12-23T12:59:10 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Mỗi dòng: con số của ta, con số bài báo công bố (nếu có), và **lệnh sinh ra nó**. `khong_so` nghĩa là bài báo không công bố giá trị tương ứng — không phải ta thất bại.
 

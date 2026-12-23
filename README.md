@@ -21,7 +21,7 @@ Mã trong dự án có **ba loại**, và chúng không được ở chung:
 
 | | ở đâu | trên đường import? |
 |---|---|---|
-| mã của ta | `src/repro/` | có |
+| mã của ta | `src/tesseract_repro/` | có |
 | mã đi mượn, **có** chạy | `src/vendor/` | có |
 | mã đi mượn, **không** chạy | `vendor-reference/` | **không** |
 
@@ -33,7 +33,7 @@ Tên import của mã mượn giữ nguyên (`from tesseract import metrics`) v�
 `tesseract` tự import nội bộ bằng đường tuyệt đối — đổi tên gói sẽ phải sửa
 mã của tác giả, trái nguyên tắc số 2.
 
-Trong `repro/`, thư viện chia **bốn tầng**, chỉ được phụ thuộc xuống dưới. Quy
+Trong `tesseract_repro/`, thư viện chia **bốn tầng**, chỉ được phụ thuộc xuống dưới. Quy
 tắc này do `tests/test_layering.py` cưỡng chế bằng AST, không phải quy ước
 suông.
 
@@ -43,7 +43,7 @@ codespace/
 │   ├── android-259k/        259.230 app, đặc trưng Drebin
 │   └── ember/               EMBER 2017v2 + 2018 (§5.1)
 ├── src/
-│   ├── repro/                  ◄ mã của ta, bốn tầng
+│   ├── tesseract_repro/                  ◄ mã của ta, bốn tầng
 │   │   ├── settings.py        tầng 0 — Settings: cấu hình TRUYỀN ĐƯỢC
 │   │   ├── paper/             tầng 0 — những gì BÀI BÁO công bố (dữ liệu thuần)
 │   │   │   ├── reference.py     mọi con số P2 in ra

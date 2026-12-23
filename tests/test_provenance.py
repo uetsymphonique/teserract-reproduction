@@ -24,7 +24,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="module")
 def ledger_df():
-    from repro.report import ledger
+    from tesseract_repro.report import ledger
     return ledger.collect()
 
 

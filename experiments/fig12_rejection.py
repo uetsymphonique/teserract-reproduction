@@ -33,10 +33,10 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-import repro
-from repro.core import cli, config, io, plotting, theme
-from repro.ml import conformal, experiment, features, models
-from repro.ml.datasets import android
+import tesseract_repro
+from tesseract_repro.core import cli, config, io, plotting, theme
+from tesseract_repro.ml import conformal, experiment, features, models
+from tesseract_repro.ml.datasets import android
 
 TRAIN_YEAR, PROPER_MONTHS = 2014, 8        # 8 tháng train + 4 tháng hiệu chuẩn
 
@@ -151,7 +151,7 @@ def main() -> None:
     ap.add_argument("--sweep", nargs="*", type=float,
                     default=[0.05, 0.10, 0.20, 0.30])
     args = ap.parse_args()
-    repro.setup_logging()
+    tesseract_repro.setup_logging()
 
     from tesseract import metrics as tm
 

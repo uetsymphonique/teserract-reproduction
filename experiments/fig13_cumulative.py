@@ -17,10 +17,10 @@ import argparse
 import numpy as np
 import pandas as pd
 
-import repro
-from repro.core import config, plotting, theme
-from repro.ml import experiment
-from repro.report import reporting
+import tesseract_repro
+from tesseract_repro.core import config, plotting, theme
+from tesseract_repro.ml import experiment
+from tesseract_repro.report import reporting
 
 SOURCES = {"drebin": "exp01-drebin-top10000",
            "deepdrebin": "exp01-deepdrebin-top10000"}
@@ -31,7 +31,7 @@ def main() -> None:
     ap.add_argument("--models", nargs="+", default=list(SOURCES),
                     choices=list(SOURCES))
     args = ap.parse_args()
-    repro.setup_logging()
+    tesseract_repro.setup_logging()
 
     from tesseract import metrics as tm
 

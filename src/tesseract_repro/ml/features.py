@@ -14,8 +14,8 @@ import logging
 
 import numpy as np
 
-from repro.ml import models
-from repro.settings import UNSET, Settings, Unset, resolve
+from tesseract_repro.ml import models
+from tesseract_repro.settings import UNSET, Settings, Unset, resolve
 
 log = logging.getLogger(__name__)
 

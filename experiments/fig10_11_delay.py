@@ -23,11 +23,11 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-import repro
-from repro.paper import reference
-from repro.core import cli, config, io, plotting
-from repro.ml import experiment
-from repro.ml.datasets import android
+import tesseract_repro
+from tesseract_repro.paper import reference
+from tesseract_repro.core import cli, config, io, plotting
+from tesseract_repro.ml import experiment
+from tesseract_repro.ml.datasets import android
 
 BASELINE = {"drebin": "exp01-drebin-top10000",
             "deepdrebin": "exp01-deepdrebin-top10000"}
@@ -151,7 +151,7 @@ def main() -> None:
     ap.add_argument("--part", nargs="+", default=["fig10", "fig11"],
                     choices=["fig10", "fig11"])
     args = ap.parse_args()
-    repro.setup_logging()
+    tesseract_repro.setup_logging()
 
     ds = android.load()
     print(ds.summary())

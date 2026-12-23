@@ -31,8 +31,8 @@ from typing import Iterator
 import numpy as np
 import scipy.sparse as sp
 
-from repro.paper import reference
-from repro.core import config
+from tesseract_repro.paper import reference
+from tesseract_repro.core import config
 
 log = logging.getLogger(__name__)
 

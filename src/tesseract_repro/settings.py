@@ -2,7 +2,7 @@
 
 LÝ DO TỒN TẠI
 -------------
-Trước file này, `repro.config` là một module hằng số mà 11/19 module khác import,
+Trước file này, `tesseract_repro.config` là một module hằng số mà 11/19 module khác import,
 và ở **12 chỗ** giá trị của nó bị đóng băng vào tham số mặc định ngay tại
 `def` / `dataclass`:
 
@@ -28,7 +28,7 @@ lúc *định nghĩa*; truyền xuống được; thay đổi cục bộ bằng 
 
 CÁCH DÙNG
 ---------
-    from repro.settings import Settings, defaults
+    from tesseract_repro.settings import Settings, defaults
 
     st = defaults()                      # cấu hình chuẩn của P2
     st2 = st.evolve(top_k_features=None, seed=7)   # một nhánh riêng, st không đổi
@@ -96,8 +96,8 @@ def _frozen(d: Mapping[str, Any]) -> Mapping[str, Any]:
 class Settings:
     """Mọi thứ điều khiển CÁCH CHẠY một thực nghiệm.
 
-    Không chứa số liệu bài báo công bố (xem `repro.reference`) và không chứa
-    lưới quét của từng hình (xem `repro.grids`).
+    Không chứa số liệu bài báo công bố (xem `tesseract_repro.reference`) và không chứa
+    lưới quét của từng hình (xem `tesseract_repro.grids`).
     """
 
     # --- đường dẫn --------------------------------------------------------
@@ -149,8 +149,8 @@ class Settings:
     def ensure_dirs(self) -> "Settings":
         """Tạo `cache/` và `results/` nếu chưa có.
 
-        Tách khỏi lúc import **có chủ ý**: `repro.config` cũ gọi `mkdir()` ngay ở
-        cấp module, nghĩa là chỉ `import repro.config` thôi đã tạo thư mục trên
+        Tách khỏi lúc import **có chủ ý**: `tesseract_repro.config` cũ gọi `mkdir()` ngay ở
+        cấp module, nghĩa là chỉ `import tesseract_repro.config` thôi đã tạo thư mục trên
         đĩa. Một thư viện không nên có tác dụng phụ khi được import — nó khiến
         `--help`, việc thu thập test, và cả pyflakes cũng chạm vào hệ tệp.
         """

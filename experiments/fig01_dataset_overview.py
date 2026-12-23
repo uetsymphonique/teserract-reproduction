@@ -12,14 +12,14 @@ import collections
 
 import pandas as pd
 
-import repro
-from repro.paper import reference
-from repro.core import config, plotting, theme
-from repro.ml.datasets import android
+import tesseract_repro
+from tesseract_repro.paper import reference
+from tesseract_repro.core import config, plotting, theme
+from tesseract_repro.ml.datasets import android
 
 
 def main() -> None:
-    repro.setup_logging()
+    tesseract_repro.setup_logging()
     ds = android.load()
     print(ds.summary(), end="\n\n")
 

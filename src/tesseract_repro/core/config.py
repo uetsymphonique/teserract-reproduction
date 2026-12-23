@@ -1,21 +1,21 @@
-"""Lớp tương thích — các tên hằng số cũ, nay dẫn xuất từ `repro.settings`.
+"""Lớp tương thích — các tên hằng số cũ, nay dẫn xuất từ `tesseract_repro.settings`.
 
-Nguồn sự thật đã chuyển sang `repro.settings.Settings`, một dataclass đông cứng
+Nguồn sự thật đã chuyển sang `tesseract_repro.settings.Settings`, một dataclass đông cứng
 truyền xuống được. Module này còn tồn tại để mã cũ `config.SEED`,
 `config.RESULTS_DIR` … không gãy, và vì đường dẫn thì thật sự là hằng số của
 máy đang chạy nên đọc qua đây vẫn hợp lý.
 
-**Đừng thêm gì mới vào đây.** Tham số chạy → `repro.settings`; lưới quét của một
-hình → `repro.grids`; số liệu bài báo công bố → `repro.reference`.
+**Đừng thêm gì mới vào đây.** Tham số chạy → `tesseract_repro.settings`; lưới quét của một
+hình → `tesseract_repro.grids`; số liệu bài báo công bố → `tesseract_repro.reference`.
 
 Khác biệt với bản cũ: file này **không còn `mkdir()` lúc import**. Gọi
-`settings.defaults().ensure_dirs()` ở điểm vào, hoặc để `repro.io` tự tạo thư
+`settings.defaults().ensure_dirs()` ở điểm vào, hoặc để `tesseract_repro.io` tự tạo thư
 mục cha khi ghi.
 """
 from __future__ import annotations
 
-from repro.paper import grids as _grids
-from repro.settings import defaults as _defaults
+from tesseract_repro.paper import grids as _grids
+from tesseract_repro.settings import defaults as _defaults
 
 _ST = _defaults()
 
@@ -41,7 +41,7 @@ MALWARE_RATE   = _ST.malware_rate       # σ̂ ≈ 10%, ràng buộc C3 (§4.1)
 DREBIN_PARAMS     = dict(_ST.drebin_params)
 DEEPDREBIN_PARAMS = dict(_ST.deepdrebin_params)
 
-# --- Lưới quét: đã chuyển sang repro.grids, giữ bí danh cho mã cũ ------------
+# --- Lưới quét: đã chuyển sang tesseract_repro.grids, giữ bí danh cho mã cũ ------------
 MW_RATES          = _grids.MW_RATES
 AL_RATES          = _grids.AL_RATES
 TABLE1_SETTINGS   = _grids.TABLE1_SETTINGS

@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from repro.paper import reference
-from repro.report.ledger.row import TOL_AUT, Row, _aut, _load_csv, _load_json, _missing
+from tesseract_repro.paper import reference
+from tesseract_repro.report.ledger.row import TOL_AUT, Row, _aut, _load_csv, _load_json, _missing
 
 # ======================================================================
 #  Từng hiện vật một. Mỗi hàm trả về list[Row].
