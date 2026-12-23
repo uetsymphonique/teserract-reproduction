@@ -81,7 +81,7 @@ Các **repo mã nguồn** (`tesseract-ml-release`, `transcendent-release`,
 ## Mã nguồn (2026-12-19)
 
 Đã chép ba thư viện gốc vào `src/` để `codespace/` tự chứa, và viết một gói `p2/`
-sạch ở trên. Xuất xứ và sửa đổi: `src/VENDOR.md`. Bố cục và lý do: `README.md`.
+sạch ở trên. Xuất xứ và sửa đổi: `src/vendor/VENDOR.md`. Bố cục và lý do: `README.md`.
 
 **Thay đổi quan trọng với môi trường:** file `.pth` cũ (trỏ sang
 `midterm-project/tesseract-ml-release` và `transcendent-release`) **đã gỡ**, và

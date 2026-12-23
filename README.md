@@ -17,8 +17,25 @@ Lần chạy đầu sẽ dựng cache từ 1,68 GB JSON (vài phút). Các lần
 
 ## Bố cục
 
-Thư viện chia **bốn tầng**, chỉ được phụ thuộc xuống dưới. Quy tắc này do
-`tests/test_layering.py` cưỡng chế bằng AST, không phải quy ước suông.
+Mã trong dự án có **ba loại**, và chúng không được ở chung:
+
+| | ở đâu | trên đường import? |
+|---|---|---|
+| mã của ta | `src/p2/` | có |
+| mã đi mượn, **có** chạy | `src/vendor/` | có |
+| mã đi mượn, **không** chạy | `vendor-reference/` | **không** |
+
+Loại thứ ba để ngoài `src/` là chủ ý: nó là vật chứng cho lập luận về khả
+năng tái lập, không phải phụ thuộc. Để chung sẽ khiến nó import được, và một
+gói không bao giờ chạy mà lại sẵn sàng để import là cái bẫy.
+`tests/test_vendor_boundary.py` cưỡng chế ranh giới này.
+Tên import của mã mượn giữ nguyên (`from tesseract import metrics`) vì
+`tesseract` tự import nội bộ bằng đường tuyệt đối — đổi tên gói sẽ phải sửa
+mã của tác giả, trái nguyên tắc số 2.
+
+Trong `p2/`, thư viện chia **bốn tầng**, chỉ được phụ thuộc xuống dưới. Quy
+tắc này do `tests/test_layering.py` cưỡng chế bằng AST, không phải quy ước
+suông.
 
 ```
 codespace/
@@ -48,10 +65,10 @@ codespace/
 │   │   └── report/            tầng 3 — đối chiếu
 │   │       ├── reporting.py     so kết quả với bài báo
 │   │       └── ledger/          sổ cái: row / collectors / inventory / engine
-│   ├── tesseract/           ◄ thư viện gốc S2Lab (nguyên trạng)
-│   ├── transcend/           ◄ nguyên trạng
-│   ├── ember/               ◄ nguyên trạng
-│   └── VENDOR.md              xuất xứ + sửa đổi duy nhất
+│   └── vendor/              ◄ mã ĐI MƯỢN **có chạy** — gốc nguồn thứ hai
+│       ├── tesseract/         thư viện gốc S2Lab; 25 chỗ import, KHÔNG bỏ được
+│       ├── ember/             dùng ở ml/datasets/ember.py (Hình 8/9 còn tắc)
+│       └── VENDOR.md            xuất xứ, sửa đổi duy nhất, module nào được dùng
 ├── experiments/           tên script = hiện vật nó dựng, không phải thứ tự viết
 │   ├── fig01_dataset_overview.py    Hình 1
 │   ├── fig03_05_spatial_bias.py     Hình 3 + Hình 5
@@ -65,9 +82,11 @@ codespace/
 │   ├── tab04_costs.py               Bảng 4
 │   ├── probe_timestamp_axis.py      phản biện C1 — KHÔNG phải hiện vật của P2
 │   └── make_ledger.py               dựng sổ cái
+├── vendor-reference/      mã bên thứ ba giữ để THAM KHẢO — NGOÀI đường import
+│   └── transcend/           không ai import; vật chứng cho os.urandom
 ├── cache/                 sản phẩm trung gian (sinh lại được, xoá thoải mái)
 ├── results/               kết quả của từng lần chạy — CÓ theo dõi trong git
-└── tests/                 test_pipeline · test_layering · test_provenance
+└── tests/                 pipeline · layering · provenance · vendor_boundary
 ```
 
 Tên **file kết quả** vẫn mang tiền tố `exp01-`, `exp07-`, `exp11-`. Đó là mã

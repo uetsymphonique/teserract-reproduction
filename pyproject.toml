@@ -18,11 +18,19 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest", "pyflakes>=3"]
 
+# HAI gốc nguồn, có chủ ý:
+#   src/         mã của ta (`p2`)
+#   src/vendor/  mã đi mượn, nguyên trạng (`tesseract`, `transcend`, `ember`)
+#
+# Vì sao không đặt chúng thành `vendor.tesseract`: `tesseract` tự import nội bộ
+# bằng đường TUYỆT ĐỐI (`from tesseract import ...`, `import tesseract`, 10 chỗ).
+# Đổi tên gói sẽ phải sửa mã của tác giả — mà nguyên tắc số 2 của dự án là
+# không sửa. Nên chỉ đổi CHỖ ĐẶT, giữ nguyên tên import.
 [tool.setuptools]
 package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["src", "src/vendor"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

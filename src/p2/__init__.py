@@ -1,16 +1,19 @@
 """Tái lập thực nghiệm của TESSERACT (Extended Version) — arXiv:2402.01359v2.
 
-Bố cục
-------
-    p2.config       đường dẫn, siêu tham số, số liệu tham chiếu từ bài báo
-    p2.datasets     nạp dữ liệu có cache (android-259k, ember)
-    p2.models       Drebin SVM, DeepDrebin
-    p2.features     chọn đặc trưng top-10k (§2.4)
-    p2.experiment   bộ chạy nhận biết thời gian + lưu kết quả
-    p2.reporting    đối chiếu tự động với bài báo
+Bố cục — bốn tầng, chỉ phụ thuộc xuống dưới
+-------------------------------------------
+    p2.settings     tầng 0  Settings: cấu hình TRUYỀN ĐƯỢC, phân giải lúc gọi
+    p2.paper        tầng 0  reference (số bài báo công bố), grids (lưới quét)
+    p2.core         tầng 1  config, io, cli, theme, plotting
+    p2.ml           tầng 2  models, features, sampling, experiment, tuning,
+                            conformal, datasets/
+    p2.report       tầng 3  reporting, ledger/
 
-Thư viện gốc của nhóm tác giả nằm ở `src/tesseract`, `src/transcend`, `src/ember`
-— chép nguyên trạng, xem `src/VENDOR.md`. Gói `p2` này **không sửa** hành vi của
+`tests/test_layering.py` đọc AST từng file và đổ nếu có phụ thuộc đi ngược
+lên tầng trên. Thư mục chỉ là gợi ý; test mới là ràng buộc.
+
+Thư viện gốc của nhóm tác giả nằm ở `src/vendor/` (tesseract, transcend, ember)
+— chép nguyên trạng, xem `src/vendor/VENDOR.md`. Gói `p2` này **không sửa** hành vi của
 chúng; nó chỉ cung cấp cấu hình, cache và tầng đối chiếu ở trên.
 """
 from __future__ import annotations
