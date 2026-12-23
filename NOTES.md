@@ -1788,3 +1788,59 @@ thưa của liblinear.
 
 Nhánh DeepDrebin của probe. Chạy trên CPU nên sẽ tranh băng thông với Hình 2c
 đang chạy — để sau.
+
+## Probe số luồng — nhánh DeepDrebin (2026-12-24)
+
+| luồng | run 1 | run 2 |
+|---|---|---|
+| 1 | 0,469801 | 0,469801 |
+| 8 | 0,466837 | 0,466837 |
+| 16 | 0,470842 | 0,470842 |
+| 32 | 0,458847 | 0,458847 |
+| 64 | 0,466232 | 0,466232 |
+
+```
+within = 0,000000      across = 0,011995
+```
+
+### DeepDrebin nhạy hơn Drebin **10,3 lần**
+
+`across`: Drebin 0,001170 → DeepDrebin 0,011995. Khớp dự đoán: nhân ma trận
+dày float32 chia cho nhiều luồng thì thứ tự cộng dồn thay đổi nhiều hơn hẳn
+đại số thưa của liblinear.
+
+### Phát hiện 16 — số luồng giải thích được độ lệch của Hình 2c
+
+| phép so | chênh |
+|---|---|
+| top-10k: 16 luồng − 64 luồng | **+0,004610** |
+| Hình 2c (toàn đặc trưng): 16 luồng − mặc định | **+0,005793** |
+
+**Cùng dấu, cùng bậc độ lớn.** Bản lưu 16 luồng cao hơn bản chạy lại, đúng
+chiều và đúng cỡ mà probe dự đoán ở một không gian đặc trưng hoàn toàn khác.
+Hình 2c **không** phải bằng chứng mã sai: nó là bằng chứng một tham số cấu
+hình không được ghi lại.
+
+### Hai xác nhận chéo
+
+1. Mức 64 luồng cho **0,466232**, trùng **chính xác** giá trị của phép thử
+   tất định CPU làm trước đó (lúc ấy dùng mặc định). Vậy "mặc định" trên máy
+   96 nhân hành xử như 64 luồng — khớp với Phát hiện 15 bên Drebin, nơi bản
+   lưu `exp01-drebin-top10000` cũng trùng mức 64.
+2. `within = 0` ở cả 5 mức **khẳng định lại** kết quả CPU cũ thay vì mâu
+   thuẫn với nó. DeepDrebin tất định trên CPU; cái bất định là GPU.
+
+### Thang bậc các nguồn sai khác, đo được hết
+
+| nguồn | độ lớn AUT |
+|---|---|
+| chạy lại, cùng mọi thứ, trên CPU | **0** |
+| đổi số luồng CPU (Drebin) | 0,0012 |
+| đổi số luồng CPU (DeepDrebin) | 0,0120 |
+| **đổi thiết bị CPU ↔ GPU (DeepDrebin)** | **~0,0260** |
+| chạy lại trên GPU, cùng hạt giống | 0,0043 |
+| *(tham chiếu)* khoảng cách tới bài báo | ~0,02–0,07 |
+
+Hai dòng in đậm là điểm chính của cả đồ án: **thiết bị và số luồng — hai thứ
+không bài báo nào trong lĩnh vực này báo cáo — gây sai khác cùng cỡ hoặc lớn
+hơn chính đại lượng đang được công bố.**

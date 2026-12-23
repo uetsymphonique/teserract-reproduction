@@ -159,4 +159,15 @@ Probe: threads,drebin,"AUT(F1,48m) — 64 threads, run 1",0.496177,,,no_number,p
 Probe: threads,drebin,"AUT(F1,48m) — 64 threads, run 2",0.496177,,,no_number,probe-threads-drebin.csv,experiments/probe_thread_sensitivity.py --model drebin --top-k 10000,25s on cpu
 Probe: threads,drebin,worst |run2-run1| at a FIXED thread count,0.0,,,no_number,probe-threads-drebin.csv,experiments/probe_thread_sensitivity.py --model drebin --top-k 10000,run-to-run noise — the control
 Probe: threads,drebin,spread of AUT ACROSS thread counts,0.00117,,,no_number,probe-threads-drebin.csv,experiments/probe_thread_sensitivity.py --model drebin --top-k 10000,only meaningful against the row above
-Probe: threads,deepdrebin,"AUT(F1,48m) by thread count",,,,missing,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,not run yet
+Probe: threads,deepdrebin,"AUT(F1,48m) — 1 threads, run 1",0.469801,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,240s on cpu
+Probe: threads,deepdrebin,"AUT(F1,48m) — 1 threads, run 2",0.469801,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,256s on cpu
+Probe: threads,deepdrebin,"AUT(F1,48m) — 8 threads, run 1",0.466837,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,290s on cpu
+Probe: threads,deepdrebin,"AUT(F1,48m) — 8 threads, run 2",0.466837,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,283s on cpu
+Probe: threads,deepdrebin,"AUT(F1,48m) — 16 threads, run 1",0.470842,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,200s on cpu
+Probe: threads,deepdrebin,"AUT(F1,48m) — 16 threads, run 2",0.470842,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,196s on cpu
+Probe: threads,deepdrebin,"AUT(F1,48m) — 32 threads, run 1",0.458847,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,247s on cpu
+Probe: threads,deepdrebin,"AUT(F1,48m) — 32 threads, run 2",0.458847,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,218s on cpu
+Probe: threads,deepdrebin,"AUT(F1,48m) — 64 threads, run 1",0.466232,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,215s on cpu
+Probe: threads,deepdrebin,"AUT(F1,48m) — 64 threads, run 2",0.466232,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,246s on cpu
+Probe: threads,deepdrebin,worst |run2-run1| at a FIXED thread count,0.0,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,run-to-run noise — the control
+Probe: threads,deepdrebin,spread of AUT ACROSS thread counts,0.011995,,,no_number,probe-threads-deepdrebin.csv,experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000,only meaningful against the row above

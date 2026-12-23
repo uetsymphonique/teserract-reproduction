@@ -1,6 +1,6 @@
 # Reproduction results ledger — P2 (TESSERACT Extended)
 
-Generated 2026-12-23T23:46:32 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Generated 2026-12-24T01:02:42 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Each row: our number, the number the paper publishes (if any), and **the command that produced it**. `no_number` means the paper publishes no corresponding value — not that we failed.
 
@@ -8,8 +8,8 @@ Each row: our number, the number the paper publishes (if any), and **the command
 |---|---|
 | match | 80 |
 | mismatch | 27 |
-| no_number | 36 |
-| missing | 18 |
+| no_number | 48 |
+| missing | 17 |
 
 ## Detail
 
@@ -175,7 +175,18 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Probe: threads | drebin | AUT(F1,48m) — 64 threads, run 2 | 0.496177 |  |  | no_number | probe-threads-drebin.csv | 25s on cpu |
 | Probe: threads | drebin | worst |run2-run1| at a FIXED thread count | 0.0 |  |  | no_number | probe-threads-drebin.csv | run-to-run noise — the control |
 | Probe: threads | drebin | spread of AUT ACROSS thread counts | 0.00117 |  |  | no_number | probe-threads-drebin.csv | only meaningful against the row above |
-| Probe: threads | deepdrebin | AUT(F1,48m) by thread count |  |  |  | missing | probe-threads-deepdrebin.csv | not run yet |
+| Probe: threads | deepdrebin | AUT(F1,48m) — 1 threads, run 1 | 0.469801 |  |  | no_number | probe-threads-deepdrebin.csv | 240s on cpu |
+| Probe: threads | deepdrebin | AUT(F1,48m) — 1 threads, run 2 | 0.469801 |  |  | no_number | probe-threads-deepdrebin.csv | 256s on cpu |
+| Probe: threads | deepdrebin | AUT(F1,48m) — 8 threads, run 1 | 0.466837 |  |  | no_number | probe-threads-deepdrebin.csv | 290s on cpu |
+| Probe: threads | deepdrebin | AUT(F1,48m) — 8 threads, run 2 | 0.466837 |  |  | no_number | probe-threads-deepdrebin.csv | 283s on cpu |
+| Probe: threads | deepdrebin | AUT(F1,48m) — 16 threads, run 1 | 0.470842 |  |  | no_number | probe-threads-deepdrebin.csv | 200s on cpu |
+| Probe: threads | deepdrebin | AUT(F1,48m) — 16 threads, run 2 | 0.470842 |  |  | no_number | probe-threads-deepdrebin.csv | 196s on cpu |
+| Probe: threads | deepdrebin | AUT(F1,48m) — 32 threads, run 1 | 0.458847 |  |  | no_number | probe-threads-deepdrebin.csv | 247s on cpu |
+| Probe: threads | deepdrebin | AUT(F1,48m) — 32 threads, run 2 | 0.458847 |  |  | no_number | probe-threads-deepdrebin.csv | 218s on cpu |
+| Probe: threads | deepdrebin | AUT(F1,48m) — 64 threads, run 1 | 0.466232 |  |  | no_number | probe-threads-deepdrebin.csv | 215s on cpu |
+| Probe: threads | deepdrebin | AUT(F1,48m) — 64 threads, run 2 | 0.466232 |  |  | no_number | probe-threads-deepdrebin.csv | 246s on cpu |
+| Probe: threads | deepdrebin | worst |run2-run1| at a FIXED thread count | 0.0 |  |  | no_number | probe-threads-deepdrebin.csv | run-to-run noise — the control |
+| Probe: threads | deepdrebin | spread of AUT ACROSS thread counts | 0.011995 |  |  | no_number | probe-threads-deepdrebin.csv | only meaningful against the row above |
 
 ## Commands to regenerate
 
