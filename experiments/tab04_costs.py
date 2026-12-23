@@ -32,12 +32,12 @@ import json
 import numpy as np
 import pandas as pd
 
-import p2
-from p2.paper import reference
-from p2.core import cli, config, plotting
-from p2.ml import conformal, experiment, features, models
-from p2.report import reporting
-from p2.ml.datasets import android
+import repro
+from repro.paper import reference
+from repro.core import cli, config, plotting
+from repro.ml import conformal, experiment, features, models
+from repro.report import reporting
+from repro.ml.datasets import android
 
 # φ*_F1 cho kịch bản huấn luyện 2014 — chính là cột Bảng 3 mà Bảng 4 trích.
 PHI_STAR_F1 = {m: reference.PAPER_PHI_STAR[m][2014] for m in ("drebin", "deepdrebin")}
@@ -173,7 +173,7 @@ def _cce_calibrate(X_tr, y_tr, t_tr, model: str):
 def part_rejection(ds, model: str, phi_mode: str, sweep, force: bool):
     from sklearn.metrics import f1_score
     from tesseract import temporal
-    from p2.ml import sampling
+    from repro.ml import sampling
 
     phi = PHI_STAR_F1[model] if phi_mode == "phistar" else None
     label = "φ*_F1" if phi_mode == "phistar" else "σ̂"
@@ -254,7 +254,7 @@ def main() -> None:
                     default=[0.05, 0.10, 0.15, 0.20, 0.30])
     a = ap.parse_args()
 
-    p2.setup_logging()
+    repro.setup_logging()
     ds = android.load()
     print(ds.summary() if hasattr(ds, "summary") else ds)
 

@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "p2-tesseract"
+name = "repro-tesseract"
 version = "0.1.0"
 description = "Tái lập thực nghiệm TESSERACT (Extended Version), arXiv:2402.01359v2"
 requires-python = ">=3.12"
@@ -19,7 +19,7 @@ dependencies = []
 dev = ["pytest", "pyflakes>=3"]
 
 # HAI gốc nguồn, có chủ ý:
-#   src/         mã của ta (`p2`)
+#   src/         mã của ta (`repro`)
 #   src/vendor/  mã đi mượn, nguyên trạng (`tesseract`, `transcend`, `ember`)
 #
 # Vì sao không đặt chúng thành `vendor.tesseract`: `tesseract` tự import nội bộ

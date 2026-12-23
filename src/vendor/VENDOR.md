@@ -46,7 +46,7 @@ sẽ gỡ hẳn. Đã kiểm chứng: sau khi sửa, `tesseract.metrics.aut` cho
 **trùng khít** `hypercube.temporal_luck.aut.aut` (dùng `np.trapezoid`), sai khác
 < 1e-12.
 
-Ngoài ra **không đụng gì khác**. Mọi thay đổi hành vi đều nằm ở `p2/`, không ở đây —
+Ngoài ra **không đụng gì khác**. Mọi thay đổi hành vi đều nằm ở `repro/`, không ở đây —
 để con số sinh ra còn so được với bài báo.
 
 ## Cảnh báo `ember/`

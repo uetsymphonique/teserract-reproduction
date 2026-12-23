@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import argparse
 
-import p2
-from p2.ml import experiment
-from p2.report import reporting
-from p2.ml.datasets import android
+import repro
+from repro.ml import experiment
+from repro.report import reporting
+from repro.ml.datasets import android
 
 
 def main() -> None:
@@ -35,7 +35,7 @@ def main() -> None:
     ap.add_argument("--rebuild-cache", action="store_true")
     args = ap.parse_args()
 
-    p2.setup_logging()
+    repro.setup_logging()
 
     ds = android.load(force_rebuild=args.rebuild_cache)
     print(ds.summary(), end="\n\n")

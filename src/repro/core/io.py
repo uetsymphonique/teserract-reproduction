@@ -53,7 +53,7 @@ def merge_rows(df: pd.DataFrame, path: Path,
 def _ensure_parent(path: Path) -> Path:
     """Tạo thư mục chứa nếu chưa có, rồi trả lại chính `path`.
 
-    Cần từ khi `p2.config` thôi gọi `mkdir()` ở cấp module. Tạo thư mục lúc
+    Cần từ khi `repro.config` thôi gọi `mkdir()` ở cấp module. Tạo thư mục lúc
     **ghi** là đúng chỗ; làm việc đó lúc **import** thì không — khi ấy chỉ
     `--help` hay một lượt thu thập test cũng chạm vào hệ tệp.
     """

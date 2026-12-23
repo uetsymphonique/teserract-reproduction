@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from p2.core import config
+from repro.core import config
 
 log = logging.getLogger(__name__)
 

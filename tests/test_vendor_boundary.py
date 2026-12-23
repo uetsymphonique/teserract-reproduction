@@ -2,7 +2,7 @@
 
 Dự án có ba loại mã, và trộn chúng là cách một repo trở nên khó đọc:
 
-    src/p2/              mã của ta
+    src/repro/              mã của ta
     src/vendor/          mã đi mượn, CÓ chạy        — trên đường import
     vendor-reference/    mã đi mượn, KHÔNG chạy     — ngoài đường import
 
@@ -43,7 +43,7 @@ def test_there_is_something_to_guard():
 
 def test_running_code_never_imports_a_reference_only_package():
     offenders = []
-    for folder in ("src/p2", "src/vendor", "experiments", "tests"):
+    for folder in ("src/repro", "src/vendor", "experiments", "tests"):
         for path in sorted((ROOT / folder).rglob("*.py")):
             if path.name == pathlib.Path(__file__).name:
                 continue

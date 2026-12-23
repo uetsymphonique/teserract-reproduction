@@ -18,11 +18,11 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
-import p2
-from p2.paper import reference
-from p2.core import config, io
-from p2.ml import experiment, sampling
-from p2.ml.datasets import android
+import repro
+from repro.paper import reference
+from repro.core import config, io
+from repro.ml import experiment, sampling
+from repro.ml.datasets import android
 
 RATES = (10, 90)
 
@@ -63,7 +63,7 @@ def main() -> None:
                     help="chỉ chạy một số dòng, mặc định chạy hết")
     ap.add_argument("--folds", type=int, default=10)
     args = ap.parse_args()
-    p2.setup_logging()
+    repro.setup_logging()
 
     ds = android.load()
     print(ds.summary(), end="\n\n")

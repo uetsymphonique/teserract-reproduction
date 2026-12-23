@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from p2.settings import Settings, resolve
+from repro.settings import Settings, resolve
 
 MODELS = ["drebin", "deepdrebin"]
 

@@ -17,7 +17,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt       # noqa: E402
 
-from p2.core import config, io, theme  # noqa: E402
+from repro.core import config, io, theme  # noqa: E402
 
 METRICS = (("f1", "F1"), ("recall", "Recall"), ("precision", "Precision"))
 

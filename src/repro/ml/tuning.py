@@ -35,7 +35,7 @@ chiếu từng dòng:
     đặc trưng, trong khi §2.4 nói mọi thực nghiệm sau đó dùng top-10k.
 
 4.  **RNG không gieo hạt.** Lấy mẫu bằng `random.sample` của Python, dòng
-    `random.seed(33)` bị comment ở `spatial.py:257`. Xem `p2.sampling`.
+    `random.seed(33)` bị comment ở `spatial.py:257`. Xem `repro.sampling`.
 
 5.  **Luật chọn.** `find_optimal_train_ratio` sắp xếp AUT giảm dần rồi trả về
     điểm đầu tiên thoả sai số — nó bỏ qua bước khởi tạo φ* = σ̂ ở dòng 5 và điều
@@ -60,7 +60,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from p2.settings import UNSET, Settings, Unset, resolve
+from repro.settings import UNSET, Settings, Unset, resolve
 
 log = logging.getLogger(__name__)
 
@@ -97,7 +97,7 @@ def _evaluate(model: str, X_tr, y_tr, t_tr, X_vals, y_vals, t_vals,
     """Huấn luyện một lần, trả về (AUT, sai số) cho cả ba mục tiêu."""
     from tesseract import evaluation, metrics as tm
 
-    from p2.ml import models
+    from repro.ml import models
 
     clf = models.build(model, **(model_overrides or {}))
     res = evaluation.fit_predict_update(
@@ -129,7 +129,7 @@ def search_phi(X, y, t, *, model: str,
     """
     from tesseract import temporal
 
-    from p2.ml import features, sampling
+    from repro.ml import features, sampling
 
     st = resolve(settings)
     if granularity is None:

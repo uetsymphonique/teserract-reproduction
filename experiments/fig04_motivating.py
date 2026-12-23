@@ -25,9 +25,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-import p2
-from p2.core import cli, config, plotting
-from p2.report import reporting
+import repro
+from repro.core import cli, config, plotting
+from repro.report import reporting
 
 TRAIN_RATES = (0.10, 0.50, 0.90)       # ba kịch bản như chú thích hình
 TEST_MW_RATE = 0.10                    # test cố định: 90% gw, 10% mw
@@ -47,7 +47,7 @@ def make_blobs(n_gw: int, n_mw: int, rng) -> tuple[np.ndarray, np.ndarray]:
 def main() -> None:
     ap = cli.standard_parser(__doc__, seed=True)
     args = ap.parse_args()
-    p2.setup_logging()
+    repro.setup_logging()
 
     import matplotlib.pyplot as plt
     from sklearn.metrics import precision_score, recall_score

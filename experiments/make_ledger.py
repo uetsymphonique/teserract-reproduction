@@ -8,13 +8,13 @@ giây. Chạy lại bất cứ lúc nào để sổ cái bắt kịp các thực
 """
 from __future__ import annotations
 
-import p2
-from p2.core import config
-from p2.report import ledger
+import repro
+from repro.core import config
+from repro.report import ledger
 
 
 def main() -> None:
-    p2.setup_logging()
+    repro.setup_logging()
     df = ledger.collect()
 
     csv = config.RESULTS_DIR / "LEDGER.csv"

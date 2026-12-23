@@ -18,10 +18,10 @@ import json
 
 import pandas as pd
 
-import p2
-from p2.core import cli, config, io, plotting, theme
-from p2.ml import experiment, sampling
-from p2.ml.datasets import android
+import repro
+from repro.core import cli, config, io, plotting, theme
+from repro.ml import experiment, sampling
+from repro.ml.datasets import android
 
 TRAIN_YEARS = [2014]
 TEST_YEARS = [2015, 2016, 2017, 2018]
@@ -97,7 +97,7 @@ def _plot(df, xcol, title, name, panels=None):
 def main() -> None:
     ap = cli.standard_parser(__doc__, model=True)
     args = ap.parse_args()
-    p2.setup_logging()
+    repro.setup_logging()
 
     ds = android.load()
     print(ds.summary(), end="\n\n")

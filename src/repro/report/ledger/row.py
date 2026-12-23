@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from p2.core import config
+from repro.core import config
 
 __all__ = ["Row", "TOL_AUT", "_res", "_load_json", "_load_csv", "_aut",
            "_missing"]

@@ -23,11 +23,11 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-import p2
-from p2.paper import reference
-from p2.core import cli, config, io, plotting
-from p2.ml import experiment
-from p2.ml.datasets import android
+import repro
+from repro.paper import reference
+from repro.core import cli, config, io, plotting
+from repro.ml import experiment
+from repro.ml.datasets import android
 
 BASELINE = {"drebin": "exp01-drebin-top10000",
             "deepdrebin": "exp01-deepdrebin-top10000"}
@@ -151,7 +151,7 @@ def main() -> None:
     ap.add_argument("--part", nargs="+", default=["fig10", "fig11"],
                     choices=["fig10", "fig11"])
     args = ap.parse_args()
-    p2.setup_logging()
+    repro.setup_logging()
 
     ds = android.load()
     print(ds.summary())

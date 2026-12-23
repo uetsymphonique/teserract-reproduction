@@ -12,14 +12,14 @@ import collections
 
 import pandas as pd
 
-import p2
-from p2.paper import reference
-from p2.core import config, plotting, theme
-from p2.ml.datasets import android
+import repro
+from repro.paper import reference
+from repro.core import config, plotting, theme
+from repro.ml.datasets import android
 
 
 def main() -> None:
-    p2.setup_logging()
+    repro.setup_logging()
     ds = android.load()
     print(ds.summary(), end="\n\n")
 

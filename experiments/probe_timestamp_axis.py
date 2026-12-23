@@ -39,11 +39,11 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import p2  # noqa: E402
-from p2.core import cli, config, io, plotting, theme  # noqa: E402
-from p2.ml import experiment  # noqa: E402
-from p2.report import reporting  # noqa: E402
-from p2.ml.datasets import android, base  # noqa: E402
+import repro  # noqa: E402
+from repro.core import cli, config, io, plotting, theme  # noqa: E402
+from repro.ml import experiment  # noqa: E402
+from repro.report import reporting  # noqa: E402
+from repro.ml.datasets import android, base  # noqa: E402
 
 log = logging.getLogger("exp10")
 
@@ -297,7 +297,7 @@ def main() -> None:
     ap.add_argument("--force-timestamps", action="store_true")
     args = ap.parse_args()
 
-    p2.setup_logging()
+    repro.setup_logging()
 
     ds = android.load()
     print(ds.summary())

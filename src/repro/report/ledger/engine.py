@@ -9,9 +9,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from p2.report.ledger.collectors import COLLECTORS
-from p2.report.ledger.inventory import EXTRA_ARTIFACTS, INVENTORY
-from p2.report.ledger.row import Row
+from repro.report.ledger.collectors import COLLECTORS
+from repro.report.ledger.inventory import EXTRA_ARTIFACTS, INVENTORY
+from repro.report.ledger.row import Row
 
 __all__ = ["collect", "to_markdown", "check_coverage", "coverage_summary",
            "_artifact_key", "INVENTORY", "EXTRA_ARTIFACTS"]
