@@ -1844,3 +1844,82 @@ hình không được ghi lại.
 Hai dòng in đậm là điểm chính của cả đồ án: **thiết bị và số luồng — hai thứ
 không bài báo nào trong lĩnh vực này báo cáo — gây sai khác cùng cỡ hoặc lớn
 hơn chính đại lượng đang được công bố.**
+
+---
+
+## Hình 2c chạy lại ở đúng cấu hình đã ghi (24-12) — Phát hiện 17
+
+### Lỗi 4 — launcher sống ngoài kho thì mục rữa cùng kho
+
+`fig2c.sh` nằm ở thư mục tạm. Bước 6 đổi tên mọi script thực nghiệm; nó không
+được đổi theo, nên vẫn trỏ tới `exp01_decay_and_tau.py` đã không còn. Tệ hơn,
+lần chạy lại ngày 23-12 không dùng nó mà gõ tay lại biến môi trường từ trí
+nhớ, và chỉ đặt **một** trong ba:
+
+```
+fig2c.sh gốc:  OMP_NUM_THREADS=16  TF_NUM_INTRAOP_THREADS=16  TF_NUM_INTEROP_THREADS=2
+gõ lại:        OMP_NUM_THREADS=16  (hết)
+```
+
+TensorFlow **không** đọc `OMP_NUM_THREADS` cho pool intra-op của nó, nên nó
+thả ~96 luồng trong khi OMP ghìm 16 — 619 thread tranh nhau. Chín giờ tính
+toán rơi vào một cấu hình thứ ba, không so được với bản lưu lẫn lần chạy mặc
+định. Đã huỷ, không dùng.
+
+Bản vá: launcher vào kho thành `experiments/fig2c_cpu16.sh`, kèm hai test
+chặn đúng hai nửa của sự cố — launcher chỉ được trỏ tới `.py` còn tồn tại, và
+pin một biến luồng thì phải pin cả ba. Cả hai test đã được kiểm chứng bằng
+cách dựng lại từng lỗi; cả hai đều đổ.
+
+### Kết quả: tái lập bit-level ở toàn bộ 2.657.297 đặc trưng
+
+| | bản lưu 21-12 02:03 | chạy lại 24-12 20:20 |
+|---|---|---|
+| AUT(F1,48m) | 0,419376 | **0,419376** |
+| AUT(Pr,48m) | 0,736184 | **0,736184** |
+| AUT(Rec,48m) | 0,307776 | **0,307776** |
+| 29 chuỗi metrics | — | **0/29 khác** |
+| F1 theo tháng | — | **48/48 trùng tuyệt đối** |
+
+Ba trường duy nhất khác: `created`, `environment` (thêm các trường xuất xứ
+mới), và `duration_s`.
+
+### Phát hiện 17 — ghim thiết bị + ba pool luồng + seed + hash mã là **đủ**
+
+Đây là nửa xây dựng của luận điểm. Trước đó ta chỉ chứng minh được *vấn đề*
+có thật (đổi luồng → đổi số, 0,0120). Giờ chứng minh được *bản vá* hoạt động:
+cùng ngần ấy trường xuất xứ, lớp đầu 531.459.400 tham số, cách nhau 3,5 ngày,
+tái lập không sai một bit.
+
+### Hệ quả phụ: `duration_s` không phải trường so sánh được
+
+Hai lần chạy giống hệt nhau về số nhưng lệch **3,7 lần** thời gian:
+
+| lần | cấu hình luồng | duration_s |
+|---|---|---|
+| bản lưu 21-12 (máy rảnh, gần nửa đêm) | 16/16/2 | 8.282 s — 2h18 |
+| chạy lại 23-12 | mặc định ~64 | 20.268 s — 5h38 |
+| chạy lại 24-12 (máy bận) | 16/16/2 | **30.807 s — 8h33** |
+
+Sáng 24-12 tôi coi khoảng chênh 3,9 lần giữa dòng 1 và dòng 3 là "bất thường
+chưa giải thích được" và ngờ rằng bản lưu có thể khác về cấu trúc, thậm chí
+chạy trên GPU. **Giả thuyết đó sai.** Số trùng tuyệt đối chứng minh bản lưu
+đúng là CPU 16/16/2 như ghi chú dòng 482 đã nói; toàn bộ khoảng chênh là tải
+máy của hàng xóm.
+
+Bài học cho phần quản lý dữ liệu: `duration_s` đo *máy*, không đo *thực
+nghiệm*. Nó thuộc nhật ký vận hành, không thuộc xuất xứ dùng để đối chiếu.
+Ngược lại, ghim số luồng cố định thứ tự chia shard của TF **bất kể** máy chạy
+nhanh hay chậm — nên tốc độ không ảnh hưởng số học.
+
+### Thang bậc các nguồn sai khác — bản chốt
+
+| nguồn | độ lớn AUT | đo ở đâu |
+|---|---|---|
+| chạy lại, cùng cấu hình luồng, CPU | **0** | top-10k *và* toàn 2,66 triệu đặc trưng |
+| tải máy khác nhau 3,7 lần | **0** | Hình 2c, 21-12 vs 24-12 |
+| đổi số luồng CPU (Drebin) | 0,0012 | probe |
+| đổi số luồng CPU (DeepDrebin) | 0,0120 | probe |
+| chạy lại trên GPU, cùng hạt giống | 0,0043 | exp01 |
+| **đổi thiết bị CPU ↔ GPU (DeepDrebin)** | **~0,0260** | exp01 |
+| *(tham chiếu)* khoảng cách tới bài báo | ~0,02–0,07 | sổ cái |

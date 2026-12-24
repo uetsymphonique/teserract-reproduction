@@ -1467,13 +1467,25 @@
   "n_train": 57740,
   "n_test_periods": 48,
   "train_malware_rate": 0.09866643574644961,
-  "duration_s": 8282.2,
+  "duration_s": 30806.5,
   "environment": {
     "python": "3.12.16",
     "numpy": "2.0.2",
     "scipy": "1.15.1",
     "scikit-learn": "1.6.1",
-    "tensorflow": "2.18.0"
+    "tensorflow": "2.18.0",
+    "device": "cpu",
+    "cpu_count": "96",
+    "cuda_visible_devices": "",
+    "omp_num_threads": "16",
+    "tf_num_intraop_threads": "16",
+    "tf_num_interop_threads": "2",
+    "op_determinism": "false"
   },
-  "created": "2026-12-21T02:03:25"
+  "created": "2026-12-24T20:20:54",
+  "code": {
+    "hash": "f52bd434324ab6e1",
+    "git_commit": "a4cc6f6f6321",
+    "dirty": "false"
+  }
 }
