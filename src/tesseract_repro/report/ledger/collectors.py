@@ -555,6 +555,79 @@ def _threads() -> list[Row]:
     return rows
 
 
+def _seeds() -> list[Row]:
+    """Probe: how much does the seed alone move the number?
+
+    Measured on the CPU with every thread pool pinned — the one configuration
+    shown to be bit-exact — so the spread is the seed and nothing else. The
+    earlier seed runs mixed it with GPU noise and could not be separated.
+    """
+    cmd = "experiments/probe_seed_sensitivity.py --model {m} --top-k 10000"
+    rows: list[Row] = []
+    for model in ("deepdrebin",):
+        src = f"probe-seeds-{model}.csv"
+        d = _load_csv(src)
+        if d is None:
+            rows.append(_missing("Probe: seeds", model,
+                                 "AUT(F1,48m) by seed", src, cmd.format(m=model)))
+            continue
+        for _, r in d.sort_values(["seed", "repeat"]).iterrows():
+            rows.append(Row("Probe: seeds", model,
+                            f"AUT(F1,48m) — seed {int(r['seed'])}",
+                            float(r["aut_f1"]), None, src, cmd.format(m=model),
+                            note=f"{r['duration_s']:.0f}s on {r['device']}, "
+                                 f"{int(r['threads'])} threads"))
+        first = d[d.repeat == 1]
+        rows.append(Row("Probe: seeds", model, "spread of AUT ACROSS seeds",
+                        round(float(first.aut_f1.max() - first.aut_f1.min()), 6),
+                        None, src, cmd.format(m=model),
+                        note="seed variance alone, device and threads pinned"))
+    return rows
+
+
+def _gpudet() -> list[Row]:
+    """Probe: does `enable_op_determinism()` make the GPU reproducible?
+
+    The `off` arm is the control: unless it disagrees with itself, an `on` arm
+    that agrees proves nothing.
+    """
+    cmd = "experiments/probe_gpu_determinism.py --model {m} --top-k 10000"
+    rows: list[Row] = []
+    for model in ("deepdrebin",):
+        src = f"probe-gpudet-{model}.csv"
+        d = _load_csv(src)
+        if d is None:
+            rows.append(_missing("Probe: GPU determinism", model,
+                                 "AUT(F1,48m) with and without the switch",
+                                 src, cmd.format(m=model)))
+            continue
+        for _, r in d.sort_values(["arm", "repeat"]).iterrows():
+            rows.append(Row("Probe: GPU determinism", model,
+                            f"AUT(F1,48m) — determinism {r['arm']}, "
+                            f"run {int(r['repeat'])}",
+                            float(r["aut_f1"]), None, src, cmd.format(m=model),
+                            note=f"{r['duration_s']:.0f}s on {r['device']}, "
+                                 f"TF reports op_determinism={r['op_determinism']}"))
+        for arm, why in (("off", "the control — must be > 0 to see anything"),
+                         ("on", "the measurement")):
+            a = d[d.arm == arm].aut_f1
+            if a.empty:
+                continue
+            rows.append(Row("Probe: GPU determinism", model,
+                            f"|run2-run1| with determinism {arm}",
+                            round(float(a.max() - a.min()), 6), None, src,
+                            cmd.format(m=model), note=why))
+        if not d[d.arm == "off"].empty and not d[d.arm == "on"].empty:
+            off = float(d[d.arm == "off"].duration_s.mean())
+            on = float(d[d.arm == "on"].duration_s.mean())
+            rows.append(Row("Probe: GPU determinism", model,
+                            "price of determinism (wall-clock ratio)",
+                            round(on / off, 3) if off else None, None, src,
+                            cmd.format(m=model),
+                            note=f"{on:.0f}s with the switch vs {off:.0f}s without"))
+    return rows
+
+
 COLLECTORS: dict[str, callable] = {
     "Figure 1":   _fig1,
     "Figure 2":   _fig2,
@@ -572,4 +645,6 @@ COLLECTORS: dict[str, callable] = {
     "Table 4r":  _table4_rejection,
     "Figure 14":  _exp10,
     "Probe: threads": _threads,
+    "Probe: seeds": _seeds,
+    "Probe: GPU determinism": _gpudet,
 }

@@ -1,6 +1,6 @@
 # Reproduction results ledger — P2 (TESSERACT Extended)
 
-Generated 2026-12-24T20:21:34 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Generated 2026-12-25T01:41:02 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Each row: our number, the number the paper publishes (if any), and **the command that produced it**. `no_number` means the paper publishes no corresponding value — not that we failed.
 
@@ -8,7 +8,7 @@ Each row: our number, the number the paper publishes (if any), and **the command
 |---|---|
 | match | 80 |
 | mismatch | 27 |
-| no_number | 48 |
+| no_number | 60 |
 | missing | 17 |
 
 ## Detail
@@ -187,6 +187,18 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Probe: threads | deepdrebin | AUT(F1,48m) — 64 threads, run 2 | 0.466232 |  |  | no_number | probe-threads-deepdrebin.csv | 246s on cpu |
 | Probe: threads | deepdrebin | worst |run2-run1| at a FIXED thread count | 0.0 |  |  | no_number | probe-threads-deepdrebin.csv | run-to-run noise — the control |
 | Probe: threads | deepdrebin | spread of AUT ACROSS thread counts | 0.011995 |  |  | no_number | probe-threads-deepdrebin.csv | only meaningful against the row above |
+| Probe: seeds | deepdrebin | AUT(F1,48m) — seed 0 | 0.470842 |  |  | no_number | probe-seeds-deepdrebin.csv | 317s on cpu, 16 threads |
+| Probe: seeds | deepdrebin | AUT(F1,48m) — seed 1 | 0.473864 |  |  | no_number | probe-seeds-deepdrebin.csv | 182s on cpu, 16 threads |
+| Probe: seeds | deepdrebin | AUT(F1,48m) — seed 2 | 0.52473 |  |  | no_number | probe-seeds-deepdrebin.csv | 334s on cpu, 16 threads |
+| Probe: seeds | deepdrebin | AUT(F1,48m) — seed 3 | 0.52411 |  |  | no_number | probe-seeds-deepdrebin.csv | 342s on cpu, 16 threads |
+| Probe: seeds | deepdrebin | spread of AUT ACROSS seeds | 0.053888 |  |  | no_number | probe-seeds-deepdrebin.csv | seed variance alone, device and threads pinned |
+| Probe: GPU determinism | deepdrebin | AUT(F1,48m) — determinism off, run 1 | 0.485403 |  |  | no_number | probe-gpudet-deepdrebin.csv | 292s on gpu, TF reports op_determinism=False |
+| Probe: GPU determinism | deepdrebin | AUT(F1,48m) — determinism off, run 2 | 0.497632 |  |  | no_number | probe-gpudet-deepdrebin.csv | 152s on gpu, TF reports op_determinism=False |
+| Probe: GPU determinism | deepdrebin | AUT(F1,48m) — determinism on, run 1 | 0.474533 |  |  | no_number | probe-gpudet-deepdrebin.csv | 340s on gpu, TF reports op_determinism=True |
+| Probe: GPU determinism | deepdrebin | AUT(F1,48m) — determinism on, run 2 | 0.474533 |  |  | no_number | probe-gpudet-deepdrebin.csv | 332s on gpu, TF reports op_determinism=True |
+| Probe: GPU determinism | deepdrebin | |run2-run1| with determinism off | 0.012229 |  |  | no_number | probe-gpudet-deepdrebin.csv | the control — must be > 0 to see anything |
+| Probe: GPU determinism | deepdrebin | |run2-run1| with determinism on | 0.0 |  |  | no_number | probe-gpudet-deepdrebin.csv | the measurement |
+| Probe: GPU determinism | deepdrebin | price of determinism (wall-clock ratio) | 1.513 |  |  | no_number | probe-gpudet-deepdrebin.csv | 336s with the switch vs 222s without |
 
 ## Commands to regenerate
 
@@ -204,6 +216,8 @@ Each row: our number, the number the paper publishes (if any), and **the command
 - `experiments/fig10_11_delay.py --model drebin`
 - `experiments/fig12_rejection.py --model drebin`
 - `experiments/fig13_cumulative.py`
+- `experiments/probe_gpu_determinism.py --model deepdrebin --top-k 10000`
+- `experiments/probe_seed_sensitivity.py --model deepdrebin --top-k 10000`
 - `experiments/probe_thread_sensitivity.py --model deepdrebin --top-k 10000`
 - `experiments/probe_thread_sensitivity.py --model drebin --top-k 10000`
 - `experiments/probe_timestamp_axis.py --part probe runs`

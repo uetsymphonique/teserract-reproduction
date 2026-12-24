@@ -51,4 +51,6 @@ INVENTORY: dict[str, str] = {
 EXTRA_ARTIFACTS: dict[str, str] = {
     "Figure 14": "two timestamp axes — exp10, not in P2",
     "Probe: threads": "does the CPU thread count change the numbers — not in P2",
+    "Probe: seeds": "seed variance with device and threads pinned — not in P2",
+    "Probe: GPU determinism": "does enable_op_determinism() fix the GPU — not in P2",
 }

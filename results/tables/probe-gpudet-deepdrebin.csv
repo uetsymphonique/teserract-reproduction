@@ -1,0 +1,5 @@
+model,top_k,seed,arm,repeat,aut_f1,aut_precision,aut_recall,duration_s,device,op_determinism
+deepdrebin,10000,0,off,1,0.485403,0.781164,0.366825,292.5,gpu,false
+deepdrebin,10000,0,off,2,0.497632,0.7786,0.381893,151.7,gpu,false
+deepdrebin,10000,0,on,1,0.474533,0.761863,0.360722,339.5,gpu,true
+deepdrebin,10000,0,on,2,0.474533,0.761863,0.360722,332.4,gpu,true

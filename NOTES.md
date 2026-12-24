@@ -1923,3 +1923,107 @@ nhanh hay chậm — nên tốc độ không ảnh hưởng số học.
 | chạy lại trên GPU, cùng hạt giống | 0,0043 | exp01 |
 | **đổi thiết bị CPU ↔ GPU (DeepDrebin)** | **~0,0260** | exp01 |
 | *(tham chiếu)* khoảng cách tới bài báo | ~0,02–0,07 | sổ cái |
+
+---
+
+## Hai probe chốt (25-12) — Phát hiện 18, 19, và một đính chính
+
+### Phát hiện 18 — `enable_op_determinism()` thật sự cứu được GPU
+
+`experiments/probe_gpu_determinism.py`, DeepDrebin top-10k, seed 0, T4:
+
+| nhánh | lần 1 | lần 2 | \|lệch\| | thời gian |
+|---|---|---|---|---|
+| determinism **off** (đối chứng) | 0,485403 | 0,497632 | **0,012229** | 222 s |
+| determinism **on** | 0,474533 | 0,474533 | **0,000000** | 336 s |
+
+Nhánh `off` là thứ làm cho kết quả có nghĩa: nó chứng minh probe **nhìn thấy
+được** tính bất định. Nếu thiếu nó, `within(on) = 0` không phân biệt được với
+hai lần chạy tình cờ trùng nhau. TF tự báo `op_determinism=true` ở nhánh on
+(đọc qua getter riêng, không tin cờ của chính ta).
+
+Precision và recall cũng trùng tuyệt đối, không riêng F1.
+
+**Giá của tính tất định: ×1,51 thời gian.** Đây là con số thực hành: kết luận
+của đồ án không phải "đừng dùng GPU" mà là "bật cờ này, ghi lại nó, và trả
+thêm 51% thời gian".
+
+### Phát hiện 19 — hạt giống là nguồn sai khác **lớn nhất**, gấp 4 lần mọi thứ khác
+
+`experiments/probe_seed_sensitivity.py`, CPU 16 luồng (cấu hình đã chứng minh
+tất định bit-level), DeepDrebin top-10k:
+
+| seed | AUT(F1,48m) sạch | bộ cũ trên GPU (19-12) |
+|---|---|---|
+| 0 | 0,470842 | 0,492203 |
+| 1 | 0,473864 | 0,523890 |
+| 2 | 0,524730 | 0,519425 |
+| 3 | 0,524110 | 0,500526 |
+| **biên độ** | **0,053888** | 0,031688 |
+
+Đối chứng cài sẵn: seed 0 trả về **0,470842**, khớp probe luồng ở 16 luồng
+**đúng từng chữ số** (gap 0,000000). Hai probe độc lập xác nhận lẫn nhau.
+
+Phát hiện 2 trước đây phải rút lại một phần vì biên độ 0,0317 lẫn nhiễu GPU.
+Đo sạch xong thì nó **không những được phục hồi mà còn mạnh hơn**: 0,0539.
+Bỏ nhiễu GPU đi, biên độ *tăng* — hai bộ chỉ là hai lần rút thăm khác nhau,
+và lần rút trên GPU tình cờ hẹp hơn.
+
+**Hệ quả nặng nhất của cả đồ án.** P2 công bố DeepDrebin AUT(F1,48m) = 0,49
+như một con số đơn. Biên độ do **riêng hạt giống** của ta là 0,054 — trải từ
+0,47 tới 0,52. Con số công bố của bài báo nằm **lọt trong** dải nhiễu hạt
+giống của chính nó. Không có khoảng tin cậy, không có số seed, không có số lần
+lặp, nên không cách nào biết 0,49 là trung tâm của phân phối hay một lần rút
+thăm may mắn.
+
+(Bốn seed phân thành hai cụm: {0; 1} ≈ 0,471–0,474 và {2; 3} ≈ 0,524. Với
+n = 4 thì đây là quan sát, không phải kết luận.)
+
+### Đính chính — "lệch thiết bị ~0,0260" là tôi **nói quá**
+
+Con số 0,0260 lấy từ CPU 0,466232 so với GPU 0,492203. Nhưng probe hôm nay
+cho thấy GPU khi tắt determinism dao động trong **0,485403–0,497632**, và
+0,492203 nằm **lọt trong** dải đó. Tức là tôi đã so một giá trị CPU cố định
+với **một lần rút thăm** của GPU, rồi gọi hiệu số là "khoảng cách thiết bị".
+
+Đo lại khi **cả hai phía đều tất định**:
+
+| so sánh | lệch |
+|---|---|
+| GPU (determinism on) 0,474533 vs CPU 16 luồng 0,470842 | **0,003691** |
+| GPU (determinism on) 0,474533 vs CPU 64 luồng 0,466232 | **0,008301** |
+
+Khoảng cách thiết bị thật là **0,004–0,008**, nhỏ hơn con số tôi đưa ra
+khoảng **3–7 lần**. Nó vẫn khác 0 — `device` vẫn phải nằm trong xuất xứ — và
+nó vẫn phụ thuộc số luồng bên CPU, nên không tồn tại một "hiệu số thiết bị"
+duy nhất. Nhưng nó **không** phải nguồn sai khác lớn như tôi đã trình bày.
+
+### Thang bậc các nguồn sai khác — bản đã sửa
+
+| hạng | nguồn | độ lớn AUT | đo ở đâu |
+|---|---|---|---|
+| 1 | **hạt giống** | **0,0539** | probe seed, CPU 16 luồng |
+| 2 | GPU chạy lại, determinism off | 0,0122 | probe GPU det, nhánh đối chứng |
+| 2 | số luồng CPU (DeepDrebin) | 0,0120 | probe luồng |
+| 3 | thiết bị CPU ↔ GPU (cả hai tất định) | 0,0037–0,0083 | probe GPU det + probe luồng |
+| 4 | số luồng CPU (Drebin) | 0,0012 | probe luồng |
+| 5 | chạy lại, cùng cấu hình, CPU | **0** | top-10k và toàn 2,66 triệu đặc trưng |
+| 5 | chạy lại, GPU, determinism **on** | **0** | probe GPU det |
+| 5 | tải máy khác nhau 3,7 lần | **0** | Hình 2c, 21-12 vs 24-12 |
+| — | *(tham chiếu)* khoảng cách tới bài báo | 0,02–0,07 | sổ cái |
+
+Luận điểm trung tâm, phát biểu lại cho đúng với số liệu:
+
+> **Nguồn sai khác lớn nhất không phải phần cứng mà là hạt giống — 0,054, cùng
+> bậc với toàn bộ khoảng cách giữa bản tái lập của chúng tôi và bài báo. Ba
+> nguồn còn lại (số luồng, nhiễu GPU, thiết bị) cộng lại vẫn nhỏ hơn nó. Cả
+> bốn đều có thể đưa về 0 bằng những trường siêu dữ liệu mà không bài báo nào
+> trong lĩnh vực này ghi lại, cộng một cờ TensorFlow và 51% thời gian.**
+
+### Nợ đã biết — hash mã quá thô
+
+`make_ledger.py` giờ báo `exp01-deepdrebin-full.json` là "from other code",
+chỉ vì tôi thêm hai file probe mới. `_code_hash()` băm **toàn bộ** `src/` và
+`experiments/`, nên một script không liên quan cũng làm mọi kết quả cũ trông
+như đã cũ. Cách đúng là băm theo tập module mà run đó thực sự import. Ghi
+nhận là nợ, không sửa trong phạm vi đồ án.

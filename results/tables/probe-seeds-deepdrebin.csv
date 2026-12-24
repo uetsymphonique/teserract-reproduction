@@ -1,0 +1,5 @@
+model,top_k,threads,seed,repeat,aut_f1,aut_precision,aut_recall,duration_s,device
+deepdrebin,10000,16,0,1,0.470842,0.758879,0.357808,316.9,cpu
+deepdrebin,10000,16,1,1,0.473864,0.7764,0.352068,182.4,cpu
+deepdrebin,10000,16,2,1,0.52473,0.693824,0.438791,333.6,cpu
+deepdrebin,10000,16,3,1,0.52411,0.754579,0.416204,342.4,cpu
