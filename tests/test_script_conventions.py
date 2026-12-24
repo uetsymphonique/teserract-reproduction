@@ -71,3 +71,49 @@ def test_script_does_not_hand_build_a_results_path(path):
     assert "RESULTS_DIR" not in src, (
         f"{path.name} still hand-builds a results path — "
         "use `io.result_path(...)` or `experiment.result_path(...)`.")
+
+
+# --------------------------------------------------------------------------
+# Launchers (`experiments/*.sh`)
+#
+# A launcher exists to pin the part of a run's configuration that must be set
+# *before* the process starts -- thread-pool sizes and device visibility, which
+# numpy, OpenBLAS and TensorFlow all read once at import. That configuration
+# cannot live inside the Python script it governs.
+#
+# Error 4: the first such launcher lived in a temporary directory. Stage 6
+# renamed every experiment script; the launcher was not renamed with them and
+# silently went stale, and a re-run retyped its variables from memory, setting
+# one of three. These two tests make both halves of that failure loud.
+# --------------------------------------------------------------------------
+
+LAUNCHERS = sorted(EXP.glob("*.sh"))
+
+#: Every variable that sizes a thread pool. A launcher that pins one of these
+#: must pin all of them: setting OMP_NUM_THREADS alone leaves TensorFlow's own
+#: intra-op pool at the core count, which is how a "16-thread" re-run turned
+#: into an unplanned third configuration.
+_POOL_VARS = ("OMP_NUM_THREADS", "TF_NUM_INTRAOP_THREADS",
+              "TF_NUM_INTEROP_THREADS")
+
+
+@pytest.mark.parametrize("path", LAUNCHERS, ids=lambda p: p.name)
+def test_launcher_points_at_a_script_that_exists(path):
+    """Every `experiments/<name>.py` a launcher names must still be there."""
+    text = path.read_text(encoding="utf-8")
+    named = {tok.split("experiments/")[-1]
+             for tok in text.replace('"', " ").replace("'", " ").split()
+             if "experiments/" in tok and tok.endswith(".py")}
+    assert named, f"{path.name} names no experiment script"
+    missing = sorted(n for n in named if not (EXP / n).is_file())
+    assert not missing, f"{path.name} points at scripts that no longer exist: {missing}"
+
+
+@pytest.mark.parametrize("path", LAUNCHERS, ids=lambda p: p.name)
+def test_launcher_pins_every_thread_pool_or_none(path):
+    """Pinning one pool while leaving the others free is the Error 4 trap."""
+    text = path.read_text(encoding="utf-8")
+    set_here = [v for v in _POOL_VARS if f"export {v}=" in text or f" {v}=" in text]
+    assert len(set_here) in (0, len(_POOL_VARS)), (
+        f"{path.name} pins {set_here} but leaves "
+        f"{sorted(set(_POOL_VARS) - set(set_here))} at the machine default")
