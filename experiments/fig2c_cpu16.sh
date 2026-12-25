@@ -40,4 +40,6 @@ export OMP_NUM_THREADS=16 TF_NUM_INTRAOP_THREADS=16 TF_NUM_INTEROP_THREADS=2
 
 echo "---- start $(date '+%F %T') | reference duration 2h18 ----"
 "$CS/.venv/bin/python" -u "$SCRIPT" --model deepdrebin
-echo "---- end rc=$? $(date '+%F %T') ----"
+rc=$?
+echo "---- end rc=$rc $(date '+%F %T') ----"
+exit $rc

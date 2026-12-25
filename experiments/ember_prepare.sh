@@ -22,4 +22,6 @@ export TF_NUM_INTRAOP_THREADS=1 TF_NUM_INTEROP_THREADS=1
 
 echo "---- start $(date '+%F %T') | 16 workers x 1 thread ----"
 "$CS/.venv/bin/python" -u "$SCRIPT" --workers 16 "$@"
-echo "---- end rc=$? $(date '+%F %T') ----"
+rc=$?
+echo "---- end rc=$rc $(date '+%F %T') ----"
+exit $rc

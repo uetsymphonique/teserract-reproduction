@@ -36,6 +36,7 @@ sample membership alone, which is the quantity P2 did not publish.
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 
 import numpy as np
 import pandas as pd
@@ -55,7 +56,14 @@ ARMS = ("natural", "paper-rate", "tuned")
 
 #: P2 §5.1: "data from the first three months". Named rather than derived, so
 #: the log says which months were trained on even when the data changes.
-TRAIN_MONTHS = tuple(np.datetime64(f"2017-{m:02d}", "M") for m in (1, 2, 3))
+#:
+#: These must be `datetime.datetime`, NOT `np.datetime64`. `EmberData.t` is
+#: an object array of datetimes (the contract `tesseract.temporal` needs), and
+#: `object_array == np.datetime64(...)` is False at every position WITHOUT
+#: raising. The first version of this constant used datetime64 and selected
+#: zero rows in silence; `_tuning_block` now refuses an empty month so the
+#: same mistake cannot be quiet twice.
+TRAIN_MONTHS = tuple(datetime(2017, m, 1) for m in (1, 2, 3))
 
 SIGMA_HAT = reference.PAPER_EMBER_MW_RATE      # 0.3672
 
@@ -82,6 +90,11 @@ def _tuning_block(ds, seed: int):
     Xs, ys, ts = [], [], []
     for i, month in enumerate(TRAIN_MONTHS):
         sel = ds.t == month
+        if not sel.any():
+            raise ValueError(
+                f"no sample has timestamp {month!r} — the dataset holds "
+                f"{type(ds.t[0]).__name__}, so check the comparison types "
+                f"before the data")
         X, y, t = np.asarray(ds.X[sel]), ds.y[sel], ds.t[sel]
         if i > 0:                       # month 0 is ProperTr; the rest are Val
             X, y, t = sampling.to_mw_rate(X, y, t, SIGMA_HAT, seed=seed)

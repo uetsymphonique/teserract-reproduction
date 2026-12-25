@@ -117,3 +117,19 @@ def test_launcher_pins_every_thread_pool_or_none(path):
     assert len(set_here) in (0, len(_POOL_VARS)), (
         f"{path.name} pins {set_here} but leaves "
         f"{sorted(set(_POOL_VARS) - set(set_here))} at the machine default")
+
+
+@pytest.mark.parametrize("path", LAUNCHERS, ids=lambda p: p.name)
+def test_launcher_propagates_the_exit_code(path):
+    """A launcher whose last command is `echo` exits 0 however the run went.
+
+    This happened: the first EMBER launcher ended with
+    `echo "---- end rc=$? ..."`, so a Python traceback was reported to the
+    caller as success, and only the log said otherwise. A launcher is the
+    thing an automated caller watches, so its exit code has to be the run's.
+    """
+    text = path.read_text(encoding="utf-8")
+    assert "exit $rc" in text or 'exit "$rc"' in text, (
+        f"{path.name} never re-raises the python exit code; a failed run "
+        f"would be reported as success. Capture it in `rc=$?` and end with "
+        f"`exit $rc`.")
