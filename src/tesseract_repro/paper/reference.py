@@ -194,3 +194,41 @@ PAPER_TABLE4: dict[str, dict] = {
 # uses this very number as the Lc of "Inc. retrain", so it is the reference
 # point for checking Finding 11.
 N_TEST_TOTAL_48M = 201_490
+
+
+# ---------------------------------------------------------------------------
+# §5.1 — the EMBER case study (Figures 8a and 9a)
+#
+# P2 gives this case study four numbers and one grid, in prose. There is no
+# table, so each constant below carries the sentence it came from.
+#
+#   "a composite dataset of 255,499 benign and 148,231 malicious executables
+#    ... constrained to this two-year period"
+#   "We initialize the classifier on data from the first three months and
+#    test it on subsequent data."
+#   "the overall AUT(F1, 21m) increasing from 0.80 to 0.83"
+#   "We find the phi*_F1 = 0.5, compares to the original phi = 0.25 on the
+#    training data."
+PAPER_EMBER = {
+    "benign": 255_499,
+    "malware": 148_231,
+    "train_months": 3,
+    "test_periods": 21,
+    "aut_f1_21m": 0.80,          # before Algorithm 1
+    "aut_f1_21m_tuned": 0.83,    # after Algorithm 1
+    "phi": 0.25,
+    "phi_star": 0.50,
+}
+
+#: The malware ratio P2's own EMBER subset carries. P2 never prints it, but
+#: it follows from the two counts above, and it is the only statement the
+#: paper makes about its sigma-hat for the Windows PE domain: §5.1 argues
+#: EMBER's "size and heterogeneity of sources lend credence to its adherence
+#: to constraint C3", i.e. whatever ratio the set has IS sigma-hat.
+PAPER_EMBER_MW_RATE = round(
+    PAPER_EMBER["malware"] / (PAPER_EMBER["benign"] + PAPER_EMBER["malware"]), 4)
+
+#: The grid Algorithm 1 searches over phi. P2 §5.1 prints only the winner
+#: (0.5) and the starting point (0.25), not the grid, so this is OURS: the
+#: same 0.05 step the Android side of the paper uses in Figure 7.
+EMBER_PHI_GRID = tuple(round(0.05 * i, 2) for i in range(1, 19))

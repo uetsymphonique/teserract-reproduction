@@ -48,8 +48,10 @@ Table 3,deepdrebin,n_train @ φ*_F1,28485,,,no_number,table3-deepdrebin.csv,expe
 Figure 7a/d,deepdrebin,"delta AUT(F1,48m) after tuning",-0.0647,,,no_number,exp05-deepdrebin-tr2014-*.json,experiments/fig07_algorithm1.py --model deepdrebin --part tune table3 fig7,P2 claims all 6 panels improve
 Figure 7b/e,deepdrebin,"delta AUT(F1,24m) after tuning",-0.0408,,,no_number,exp05-deepdrebin-tr2015-*.json,experiments/fig07_algorithm1.py --model deepdrebin --part tune table3 fig7,P2 claims all 6 panels improve
 Figure 7c/f,deepdrebin,"delta AUT(F1,24m) after tuning",-0.0033,,,no_number,exp05-deepdrebin-tr2016-*.json,experiments/fig07_algorithm1.py --model deepdrebin --part tune table3 fig7,P2 claims all 6 panels improve
-Figure 8,ember,AUT(F1) — time decay,,,,missing,—,— (cannot be run),"P2 uses 255,499 gw / 148,231 mw; filtering by year gives 725,652 / 800,000. The paper states no subsetting recipe"
-Figure 9,ember,AUT(F1) — cumulative estimate,,,,missing,—,— (cannot be run),"P2 uses 255,499 gw / 148,231 mw; filtering by year gives 725,652 / 800,000. The paper states no subsetting recipe"
+Figure 8,ember,"AUT(F1,21m)",,,,missing,—,experiments/fig08_09_ember.py (via fig08_09_ember.sh),not run yet — see results/tables/ember-selection.csv for why the paper's own subset cannot be rebuilt
+Figure 9,ember,"AUT(F1,21m) after Algorithm 1",,,,missing,—,experiments/fig08_09_ember.py (via fig08_09_ember.sh),not run yet — see results/tables/ember-selection.csv for why the paper's own subset cannot be rebuilt
+Figure 8,hidost,"AUT(F1,10w)",,,,missing,—,— (cannot be run),HIDOST has no public download
+Figure 9,hidost,"AUT(F1,10w) after Algorithm 1",,,,missing,—,— (cannot be run),HIDOST has no public download
 Figure 10,drebin,"AUT(F1,48m) monthly retraining",0.7939,0.79,0.0039,match,exp07-drebin-incremental.json,experiments/fig10_11_delay.py --model drebin,
 Figure 11,drebin,"AUT(F1,48m) @ 0%/month",0.4962,0.496,0.0002,match,fig11-drebin.csv,experiments/fig10_11_delay.py --model drebin,paper value taken from Table 4 (the figure prints none)
 Figure 11,drebin,"AUT(F1,48m) @ 1%/month",0.6217,0.632,-0.0103,match,fig11-drebin.csv,experiments/fig10_11_delay.py --model drebin,paper value taken from Table 4 (the figure prints none)

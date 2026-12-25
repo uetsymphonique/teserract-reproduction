@@ -275,21 +275,102 @@ def _fig13() -> list[Row]:
 
 
 def _ember() -> list[Row]:
-    """The two EMBER figures. Kept as TWO rows, never merged into "Figure 8/9".
+    """Figures 8a and 9a — the EMBER case study, run on the FULL public set.
 
-    Merging them would make `check_coverage` see one artifact instead of two,
-    and the reproduction rate would quietly improve by a notch. Every artifact
-    of the paper must have its own row, even when the reason it is missing is
-    shared.
+    Kept as TWO artifacts, never merged into "Figure 8/9": merging would make
+    `check_coverage` see one artifact instead of two and the reproduction
+    rate would quietly improve by a notch.
+
+    What these rows do and do not assert. The SAMPLE MEMBERSHIP of P2 §5.1 is
+    not reproducible — see the "Dataset: EMBER" rows. What is reproducible is
+    the protocol (3 training months, 21 test periods) and the two ratios §5.1
+    states (phi = 0.25 on the training set, the set's own ratio as sigma-hat).
+    The `paper-rate` arm imposes both on our larger set, so the distance left
+    between it and the published 0.80 is attributable to membership alone.
+    The `natural` arm has no counterpart in the paper and carries no `paper`
+    value; it is there to show how much of the result is class balance.
+
+    The hidost half of both figures stays missing: Hidost has no public
+    download (checked 2026-12-17).
     """
-    why = ("P2 uses 255,499 gw / 148,231 mw; filtering by year gives 725,652 / "
-           "800,000. The paper states no subsetting recipe")
-    return [Row("Figure 8", "ember", "AUT(F1) — time decay",
-                None, None, "—", "— (cannot be run)",
-                status="missing", note=why),
-            Row("Figure 9", "ember", "AUT(F1) — cumulative estimate",
-                None, None, "—", "— (cannot be run)",
-                status="missing", note=why)]
+    cmd = "experiments/fig08_09_ember.py (via fig08_09_ember.sh)"
+    src = "fig08-ember-summary.csv"
+    p2 = reference.PAPER_EMBER
+    d = _load_csv(src)
+
+    if d is None:
+        why = ("not run yet — see results/tables/ember-selection.csv for why "
+               "the paper's own subset cannot be rebuilt")
+        return [Row("Figure 8", "ember", "AUT(F1,21m)", None, None, "—", cmd,
+                    status="missing", note=why),
+                Row("Figure 9", "ember", "AUT(F1,21m) after Algorithm 1",
+                    None, None, "—", cmd, status="missing", note=why),
+                Row("Figure 8", "hidost", "AUT(F1,10w)", None, None, "—",
+                    "— (cannot be run)", status="missing",
+                    note="HIDOST has no public download"),
+                Row("Figure 9", "hidost", "AUT(F1,10w) after Algorithm 1",
+                    None, None, "—", "— (cannot be run)", status="missing",
+                    note="HIDOST has no public download")]
+
+    arms = {r["arm"]: r for _, r in d.iterrows()}
+    rows: list[Row] = []
+
+    if "natural" in arms:
+        a = arms["natural"]
+        rows.append(Row(
+            "Figure 8", "ember", "AUT(F1,21m) — natural ratio", 
+            round(float(a["aut_f1"]), 4), None, src, cmd,
+            note=f"no C3 enforcement; test months sit at 33-66% malware, "
+                 f"train at {100 * float(a['train_mw_rate']):.1f}%. P2 "
+                 f"publishes nothing for this arm"))
+
+    if "paper-rate" in arms:
+        a = arms["paper-rate"]
+        rows += [
+            Row("Figure 8", "ember", "AUT(F1,21m)",
+                round(float(a["aut_f1"]), 4), p2["aut_f1_21m"], src, cmd,
+                note="phi=0.25 and delta=sigma-hat=0.3672, both as stated in "
+                     "§5.1; only the sample membership differs"),
+            Row("Figure 8", "ember", "test periods",
+                int(a["periods"]), p2["test_periods"], src, cmd,
+                note="24 months of public data = 3 training + 21 test"),
+        ]
+        if "natural" in arms:
+            gap = float(arms["natural"]["aut_f1"]) - float(a["aut_f1"])
+            rows.append(Row(
+                "Figure 8", "ember", "cost of enforcing C3",
+                round(gap, 4), None, "— (derived)", cmd,
+                note="how much of the natural-ratio score was class balance"))
+
+    if "tuned" in arms:
+        a = arms["tuned"]
+        rows += [
+            Row("Figure 9", "ember", "AUT(F1,21m) after Algorithm 1",
+                round(float(a["aut_f1"]), 4), p2["aut_f1_21m_tuned"],
+                src, cmd),
+            Row("Figure 9", "ember", "phi* for F1",
+                round(float(a["phi"]), 4), p2["phi_star"],
+                "fig09-ember-grid.csv", cmd,
+                note="grid step mu=0.05, the same as the Android side"),
+        ]
+        if "paper-rate" in arms:
+            gain = float(a["aut_f1"]) - float(arms["paper-rate"]["aut_f1"])
+            rows.append(Row(
+                "Figure 9", "ember", "gain from Algorithm 1",
+                round(gain, 4),
+                round(p2["aut_f1_21m_tuned"] - p2["aut_f1_21m"], 4),
+                "— (derived)", cmd,
+                note="the claim of §5.1 is the GAIN, not the level"))
+
+    rows += [
+        Row("Figure 8", "hidost", "AUT(F1,10w)", None, None, "—",
+            "— (cannot be run)", status="missing",
+            note="HIDOST has no public download (checked 2026-12-17)"),
+        Row("Figure 9", "hidost", "AUT(F1,10w) after Algorithm 1", None, None,
+            "—", "— (cannot be run)", status="missing",
+            note="HIDOST has no public download (checked 2026-12-17)"),
+    ]
+    return rows
 
 
 def _ember_selection() -> list[Row]:

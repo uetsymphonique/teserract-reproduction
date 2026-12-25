@@ -57,6 +57,11 @@ class RunConfig:
     # Algorithm 1 (§4.3): force the training mw ratio to phi before fitting.
     # None = keep the natural ratio sigma-hat.
     train_mw_rate: float | None = None
+    # C3 (§4.1): force the mw ratio of EVERY TEST PERIOD to sigma-hat.
+    # None = keep whatever ratio the data has, which is right for the Android
+    # dataset (already ~10% a month) and wrong for EMBER, where the monthly
+    # ratio swings between 33% and 66%.
+    test_mw_rate: float | None = None
     seed: int | None = None
     # Decay-delay strategy (§6.1). None = no retraining (Figure 6);
     # "full_retrain" = Figure 10; "al:1%" … "al:25%" = Figure 11.
@@ -347,6 +352,25 @@ def run(dataset, cfg: RunConfig, *, save: bool = True,
     # C1: no training sample may be later than the first test sample.
     if not temporal.assert_train_test_temporal_consistency(t_train, t_tests[0]):
         raise AssertionError("constraint C1 violated")
+
+    # C3 applies to each test period SEPARATELY. Downsampling the pooled test
+    # set instead would leave the individual months at their own ratios and
+    # only fix the average, which is not what the constraint says.
+    if cfg.test_mw_rate is not None:
+        from tesseract_repro.ml import sampling
+        X_tests, y_tests, t_tests = list(X_tests), list(y_tests), list(t_tests)
+        before = sum(len(v) for v in y_tests)
+        # One period at a time, each slot overwritten as soon as it is
+        # resampled. Building the whole new list first would hold both
+        # copies of the test matrix at once — on EMBER that is an extra
+        # 13 GB of anonymous memory on a shared machine.
+        for i in range(len(X_tests)):
+            X_tests[i], y_tests[i], t_tests[i] = sampling.to_mw_rate(
+                X_tests[i], y_tests[i], t_tests[i], cfg.test_mw_rate,
+                seed=cfg.seed, settings=settings)
+        after = sum(len(v) for v in y_tests)
+        log.info("forcing test delta=%.4f: %d -> %d test samples",
+                 cfg.test_mw_rate, before, after)
 
     # Downsample train to phi BEFORE feature selection: the selector must see
     # exactly the set that will be trained on, otherwise top-k comes from a

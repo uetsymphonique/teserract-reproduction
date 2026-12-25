@@ -1,6 +1,6 @@
 # Reproduction results ledger — P2 (TESSERACT Extended)
 
-Generated 2026-12-25T11:00:45 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Generated 2026-12-25T13:20:29 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Each row: our number, the number the paper publishes (if any), and **the command that produced it**. `no_number` means the paper publishes no corresponding value — not that we failed.
 
@@ -9,7 +9,7 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | match | 81 |
 | mismatch | 31 |
 | no_number | 60 |
-| missing | 17 |
+| missing | 19 |
 
 ## Detail
 
@@ -64,8 +64,10 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Figure 7a/d | deepdrebin | delta AUT(F1,48m) after tuning | -0.0647 |  |  | no_number | exp05-deepdrebin-tr2014-*.json | P2 claims all 6 panels improve |
 | Figure 7b/e | deepdrebin | delta AUT(F1,24m) after tuning | -0.0408 |  |  | no_number | exp05-deepdrebin-tr2015-*.json | P2 claims all 6 panels improve |
 | Figure 7c/f | deepdrebin | delta AUT(F1,24m) after tuning | -0.0033 |  |  | no_number | exp05-deepdrebin-tr2016-*.json | P2 claims all 6 panels improve |
-| Figure 8 | ember | AUT(F1) — time decay |  |  |  | missing | — | P2 uses 255,499 gw / 148,231 mw; filtering by year gives 725,652 / 800,000. The paper states no subsetting recipe |
-| Figure 9 | ember | AUT(F1) — cumulative estimate |  |  |  | missing | — | P2 uses 255,499 gw / 148,231 mw; filtering by year gives 725,652 / 800,000. The paper states no subsetting recipe |
+| Figure 8 | ember | AUT(F1,21m) |  |  |  | missing | — | not run yet — see results/tables/ember-selection.csv for why the paper's own subset cannot be rebuilt |
+| Figure 9 | ember | AUT(F1,21m) after Algorithm 1 |  |  |  | missing | — | not run yet — see results/tables/ember-selection.csv for why the paper's own subset cannot be rebuilt |
+| Figure 8 | hidost | AUT(F1,10w) |  |  |  | missing | — | HIDOST has no public download |
+| Figure 9 | hidost | AUT(F1,10w) after Algorithm 1 |  |  |  | missing | — | HIDOST has no public download |
 | Figure 10 | drebin | AUT(F1,48m) monthly retraining | 0.7939 | 0.79 | 0.0039 | match | exp07-drebin-incremental.json |  |
 | Figure 11 | drebin | AUT(F1,48m) @ 0%/month | 0.4962 | 0.496 | 0.0002 | match | fig11-drebin.csv | paper value taken from Table 4 (the figure prints none) |
 | Figure 11 | drebin | AUT(F1,48m) @ 1%/month | 0.6217 | 0.632 | -0.0103 | match | fig11-drebin.csv | paper value taken from Table 4 (the figure prints none) |
@@ -217,6 +219,7 @@ Each row: our number, the number the paper publishes (if any), and **the command
 - `experiments/fig06_decay_and_tau.py --top-k {10000|none}`
 - `experiments/fig07_algorithm1.py --model deepdrebin --part tune table3 fig7`
 - `experiments/fig07_algorithm1.py --model drebin --part tune table3 fig7`
+- `experiments/fig08_09_ember.py (via fig08_09_ember.sh)`
 - `experiments/fig10_11_delay.py (φ=σ̂)`
 - `experiments/fig10_11_delay.py --model deepdrebin`
 - `experiments/fig10_11_delay.py --model drebin`

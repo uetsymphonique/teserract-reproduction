@@ -42,9 +42,14 @@ FEATURE_DIM = 2381
 
 @dataclass(frozen=True)
 class EmberData:
-    X: np.ndarray        # (n, 2381) float32
+    X: np.ndarray        # (n, 2381) float32, usually a memmap
     y: np.ndarray        # (n,) int8
-    t: np.ndarray        # (n,) datetime64[M] — the `appeared` column
+    # (n,) OBJECT array of datetime.datetime — not datetime64. That is the
+    # contract `tesseract.temporal` relies on: it does `start_date + relative
+    # delta`, and numpy refuses to add a dateutil offset to a datetime64.
+    # `android.Dataset` already satisfies it; this one did not, which is why
+    # nothing here had ever run through `experiment.run`.
+    t: np.ndarray
     release: str
 
     def __len__(self) -> int:
@@ -62,6 +67,18 @@ class EmberData:
                 f"| {self.t.min()} -> {self.t.max()}")
 
 
+# ---------------------------------------------------------------------------
+# SUPERSEDED: the three functions below drive Elastic's own vectoriser.
+#
+# They are kept because they document what the original tooling does, but
+# nothing calls them, and they should not be called:
+#   * `ensure_vectorized` writes `.dat` files INTO `data/ember/<release>/`,
+#     which holds extracted third-party content and stays read-only;
+#   * `load` concatenates the memmaps, so it reads ~27 GB into RAM;
+#   * neither produces the object-dtype timestamps `experiment.run` needs.
+#
+# Use `build_index` -> `select` -> `vectorize_selection` -> `load_selection`.
+# ---------------------------------------------------------------------------
 def ensure_vectorized(release: str) -> Path:
     """Run EMBER's vectorisation step if it has not run yet (slow, one-off).
 
@@ -461,4 +478,8 @@ def load_selection(name: str = "p2-full",
     X = np.memmap(out / "X.dat", dtype=np.float32, mode="r", shape=(n, dim))
     with np.load(out / "meta.npz", allow_pickle=False) as z:
         y, t = z["y"], z["t"]
+    # Month -> second -> object. Going straight from `datetime64[M]` to
+    # object yields `datetime.date`, which has no time component and
+    # compares unequal to the `datetime.datetime` everything else uses.
+    t = np.asarray(t.astype("datetime64[s]").astype(object), dtype=object)
     return EmberData(X=X, y=y, t=t, release=name)
