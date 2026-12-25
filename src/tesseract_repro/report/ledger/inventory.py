@@ -53,4 +53,7 @@ EXTRA_ARTIFACTS: dict[str, str] = {
     "Probe: threads": "does the CPU thread count change the numbers — not in P2",
     "Probe: seeds": "seed variance with device and threads pinned — not in P2",
     "Probe: GPU determinism": "does enable_op_determinism() fix the GPU — not in P2",
+    "Dataset: EMBER": ("what the public EMBER actually holds for 2017-2018, "
+                       "against the counts P2 §5.1 states — prose, not a "
+                       "numbered artifact, so it is not part of the 17"),
 }

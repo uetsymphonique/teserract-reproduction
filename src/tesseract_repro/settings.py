@@ -128,6 +128,31 @@ class Settings:
             "hidden_units": (200, 200), "dropout": 0.5, "epochs": 10,
             "batch_size": 64, "learning_rate": 0.05, "optimizer": "sgd"}))
 
+    # LightGBM for the EMBER case study (P2 §5.1 uses GBDT "in line with the
+    # EMBER study's methods"). These are not retyped from any paper: they
+    # were read out of the parameter block that `ember_model_2018.txt` — the
+    # model EMBER actually published — carries inside it.
+    #
+    # One correction to that block. It records `num_iterations: 100`, but the
+    # file holds 1000 trees: `lgb.train`'s `num_boost_round` argument never
+    # reaches the dumped parameters, so the tree count is the evidence and
+    # the recorded value is the stale default.
+    #
+    # `deterministic` and `force_row_wise` are OURS, not EMBER's. Without
+    # them LightGBM's histogram reductions depend on the thread count, which
+    # this project has already measured as a real source of disagreement
+    # (the thread probes). Fixing them costs some speed and buys a number
+    # that does not move when the machine is busy.
+    ember_params: Mapping[str, Any] = field(
+        default_factory=lambda: _frozen({
+            "boosting": "gbdt", "objective": "binary",
+            "num_iterations": 1000, "learning_rate": 0.05,
+            "num_leaves": 2048, "max_depth": 15,
+            "min_data_in_leaf": 50, "feature_fraction": 0.5,
+            "bagging_fraction": 1.0,
+            "deterministic": True, "force_row_wise": True,
+            "num_threads": 16, "verbosity": -1}))
+
     # --- derived paths ----------------------------------------------------
     @property
     def android_dir(self) -> Path:

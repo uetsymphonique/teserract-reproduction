@@ -1,13 +1,13 @@
 # Reproduction results ledger — P2 (TESSERACT Extended)
 
-Generated 2026-12-25T01:41:02 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Generated 2026-12-25T11:00:45 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Each row: our number, the number the paper publishes (if any), and **the command that produced it**. `no_number` means the paper publishes no corresponding value — not that we failed.
 
 | status | rows |
 |---|---|
-| match | 80 |
-| mismatch | 27 |
+| match | 81 |
+| mismatch | 31 |
 | no_number | 60 |
 | missing | 17 |
 
@@ -199,9 +199,15 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Probe: GPU determinism | deepdrebin | |run2-run1| with determinism off | 0.012229 |  |  | no_number | probe-gpudet-deepdrebin.csv | the control — must be > 0 to see anything |
 | Probe: GPU determinism | deepdrebin | |run2-run1| with determinism on | 0.0 |  |  | no_number | probe-gpudet-deepdrebin.csv | the measurement |
 | Probe: GPU determinism | deepdrebin | price of determinism (wall-clock ratio) | 1.513 |  |  | no_number | probe-gpudet-deepdrebin.csv | 336s with the switch vs 222s without |
+| Dataset: EMBER | — | benign in 2017-2018 | 700000 | 255499 | 444501.0 | mismatch | ember-selection.csv | de-duplicated across the two releases: 25,652 sha256 are in both, all benign, labels and dates agreeing |
+| Dataset: EMBER | — | malware in 2017-2018 | 800000 | 148231 | 651769.0 | mismatch | ember-selection.csv | de-duplicated across the two releases: 25,652 sha256 are in both, all benign, labels and dates agreeing |
+| Dataset: EMBER | — | total | 1500000 | 403730 | 1096270.0 | mismatch | ember-selection.csv |  |
+| Dataset: EMBER | — | overall malware rate | 0.5333 | 0.3672 | 0.1661 | mismatch | ember-selection.csv | P2's own ratio is below EVERY month of the public data but one, so malware was downsampled by some unstated rule |
+| Dataset: EMBER | — | months covered | 24 | 24 | 0.0 | match | ember-selection.csv | 24 months = 3 training + 21 test, matching P2's AUT(F1,21m) |
 
 ## Commands to regenerate
 
+- `experiments/ember_prepare.py`
 - `experiments/fig01_dataset_overview.py`
 - `experiments/fig03_05_spatial_bias.py --model deepdrebin`
 - `experiments/fig03_05_spatial_bias.py --model drebin`

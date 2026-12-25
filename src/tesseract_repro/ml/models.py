@@ -16,7 +16,7 @@ from sklearn.svm import LinearSVC
 
 from tesseract_repro.settings import Settings, resolve
 
-__all__ = ["drebin_svm", "DeepDrebin", "build"]
+__all__ = ["drebin_svm", "DeepDrebin", "EmberGBDT", "build"]
 
 
 def drebin_svm(*, settings: Settings | None = None, **overrides) -> LinearSVC:
@@ -150,7 +150,71 @@ class DeepDrebin(BaseEstimator, ClassifierMixin):
         return z[:, 1] - z[:, 0]
 
 
-_REGISTRY = {"drebin": drebin_svm, "deepdrebin": DeepDrebin}
+class EmberGBDT(BaseEstimator, ClassifierMixin):
+    """Gradient-boosted trees for the EMBER case study (P2 §5.1).
+
+    P2 says only that it uses GBDT "in line with the EMBER study's methods",
+    so the hyper-parameters come from `Settings.ember_params`, which reads
+    them off the model EMBER published. See that field for the two places
+    where we had to decide something P2 left open.
+
+    Why a wrapper at all: `experiment.run` speaks the sklearn protocol
+    (`fit`, `predict`, `predict_proba`, `decision_function`), and a raw
+    `lgb.Booster` speaks none of it.
+    """
+
+    def __init__(self, params=None, seed=None, num_threads=None, verbose=0):
+        # sklearn's contract: `__init__` stores arguments verbatim. Anything
+        # resolved from `Settings` is resolved in `fit`, not here.
+        self.params = params
+        self.seed = seed
+        self.num_threads = num_threads
+        self.verbose = verbose
+
+    def _resolved_params(self) -> dict:
+        st = resolve(None)
+        p = dict(st.ember_params if self.params is None else self.params)
+        p["seed"] = st.seed if self.seed is None else self.seed
+        if self.num_threads is not None:
+            p["num_threads"] = self.num_threads
+        return p
+
+    def fit(self, X, y):
+        import lightgbm as lgb
+
+        y = np.asarray(y)
+        self.classes_ = np.unique(y)
+        self.n_features_in_ = X.shape[1]
+        self.params_ = self._resolved_params()
+        rounds = int(self.params_.pop("num_iterations"))
+        # A memmap slice is already a materialised array; `lgb.Dataset` bins
+        # it once and the float copy is released with this frame.
+        self.booster_ = lgb.train(self.params_,
+                                  lgb.Dataset(np.asarray(X), label=y),
+                                  num_boost_round=rounds)
+        return self
+
+    def _p1(self, X) -> np.ndarray:
+        """P(class = 1), the only thing a binary LightGBM booster returns."""
+        return np.asarray(self.booster_.predict(np.asarray(X)),
+                          dtype=np.float64)
+
+    def predict_proba(self, X) -> np.ndarray:
+        p = self._p1(X)
+        return np.column_stack([1.0 - p, p])
+
+    def predict(self, X) -> np.ndarray:
+        return (self._p1(X) >= 0.5).astype(np.int8)
+
+    def decision_function(self, X) -> np.ndarray:
+        """The raw margin, for anything that needs a signed score."""
+        return np.asarray(
+            self.booster_.predict(np.asarray(X), raw_score=True),
+            dtype=np.float64)
+
+
+_REGISTRY = {"drebin": drebin_svm, "deepdrebin": DeepDrebin,
+             "ember-gbdt": EmberGBDT}
 
 #: Which models compute through TensorFlow, and therefore land on a GPU when
 #: one is visible. Declared here, beside the registry, rather than sniffed at

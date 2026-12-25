@@ -292,6 +292,39 @@ def _ember() -> list[Row]:
                 status="missing", note=why)]
 
 
+def _ember_selection() -> list[Row]:
+    """What the public EMBER holds for 2017-2018, against P2 §5.1's counts.
+
+    P2 states "255,499 benign and 148,231 malicious ... constrained to this
+    two-year period" and gives no rule for getting there. These rows turn
+    that into a measured distance instead of a complaint. A brute-force
+    sweep over every union of EMBER's own train/test splits, with and
+    without year filtering and cross-release de-duplication, puts the
+    closest reachable pair 107,268 samples away from the stated one.
+    """
+    cmd = "experiments/ember_prepare.py"
+    src = "ember-selection.csv"
+    d = _load_csv(src)
+    if d is None:
+        return [_missing("Dataset: EMBER", "—", "selection counts", src, cmd)]
+    nb, nm = int(d.benign.sum()), int(d.malware.sum())
+    note = ("de-duplicated across the two releases: 25,652 sha256 are in "
+            "both, all benign, labels and dates agreeing")
+    return [
+        Row("Dataset: EMBER", "—", "benign in 2017-2018", nb, 255_499,
+            src, cmd, note=note),
+        Row("Dataset: EMBER", "—", "malware in 2017-2018", nm, 148_231,
+            src, cmd, note=note),
+        Row("Dataset: EMBER", "—", "total", nb + nm, 403_730, src, cmd),
+        Row("Dataset: EMBER", "—", "overall malware rate",
+            round(nm / (nb + nm), 4), round(148_231 / 403_730, 4), src, cmd,
+            note="P2's own ratio is below EVERY month of the public data "
+                 "but one, so malware was downsampled by some unstated rule"),
+        Row("Dataset: EMBER", "—", "months covered", len(d), 24, src, cmd,
+            note="24 months = 3 training + 21 test, matching P2's AUT(F1,21m)"),
+    ]
+
+
 def _exp10() -> list[Row]:
     """Figure 14 — our own extension, with no counterpart in P2.
 
@@ -647,4 +680,5 @@ COLLECTORS: dict[str, callable] = {
     "Probe: threads": _threads,
     "Probe: seeds": _seeds,
     "Probe: GPU determinism": _gpudet,
+    "Dataset: EMBER": _ember_selection,
 }
