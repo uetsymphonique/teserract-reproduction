@@ -163,12 +163,22 @@ def _tune(ds, seed: int, force: bool) -> float:
 
 
 def _periods(res: experiment.Results, arm: str, phi) -> list[dict]:
+    """One row per test period, carrying all SIX series of Figure 8a.
+
+    The goodware half was computed by `experiment.run` all along and stored
+    under the `_n` (negative class) keys; the first version of this function
+    simply forgot to read three of them, so the figure showed 3 of the
+    paper's 7 series while the numbers sat finished in the run JSONs. Nothing
+    is recomputed here.
+    """
     m = res.metrics
     return [{"arm": arm, "period": i + 1, "phi": phi,
              "f1": round(m["f1"][i], 6),
              "precision": round(m["precision"][i], 6),
              "recall": round(m["recall"][i], 6),
-             "f1_gw": round(m["f1_n"][i], 6)}
+             "f1_gw": round(m["f1_n"][i], 6),
+             "precision_gw": round(m["precision_n"][i], 6),
+             "recall_gw": round(m["recall_n"][i], 6)}
             for i in range(len(m["f1"]))]
 
 
@@ -207,6 +217,10 @@ def main() -> None:
             "aut_f1": round(float(tm.aut(res.metrics, "f1")), 6),
             "aut_precision": round(float(tm.aut(res.metrics, "precision")), 6),
             "aut_recall": round(float(tm.aut(res.metrics, "recall")), 6),
+            "aut_f1_gw": round(float(tm.aut(res.metrics, "f1_n")), 6),
+            "aut_precision_gw": round(float(tm.aut(res.metrics,
+                                                   "precision_n")), 6),
+            "aut_recall_gw": round(float(tm.aut(res.metrics, "recall_n")), 6),
             "duration_s": res.duration_s,
         })
 
@@ -235,6 +249,16 @@ def _plot_decay(results: dict, arms) -> None:
         for col, label in plotting.METRICS:
             ax.plot(x, m[col], color=theme.SERIES_COLORS[col], linewidth=2,
                     label=f"{label} (mw)")
+        # The goodware half of Figure 8a's legend, dotted in the same hue so
+        # a reader pairs each gw line with its mw line. On a near-balanced
+        # dataset (EMBER is 53% malware) the gw lines do NOT sit flat near
+        # 1.0 the way they do on the 10%-malware Android set -- they fall
+        # into the same band as the mw lines and drop at the same January
+        # 2018 cliff. The drift is in the data, not in one class's priors.
+        for col, label in plotting.METRICS:
+            ax.plot(x, m[f"{col}_n"], color=theme.SERIES_COLORS[col],
+                    linewidth=1.5, linestyle=":", alpha=0.75,
+                    label=f"{label} (gw)")
         ax.set_title(f"EMBER — {arm}", fontsize=9.5)
         ax.set_xlabel("Testing period (month)")
         ax.set_ylim(0, 1.02)
