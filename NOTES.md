@@ -2027,3 +2027,193 @@ chỉ vì tôi thêm hai file probe mới. `_code_hash()` băm **toàn bộ** `s
 `experiments/`, nên một script không liên quan cũng làm mọi kết quả cũ trông
 như đã cũ. Cách đúng là băm theo tập module mà run đó thực sự import. Ghi
 nhận là nợ, không sửa trong phạm vi đồ án.
+
+---
+
+## EMBER §5.1 chạy trên toàn bộ dữ liệu công khai (25-12) — Phát hiện 20–25
+
+Bài báo không công bố cách lấy mẫu tập con EMBER của nó. Thay vì bỏ Hình 8a/9a,
+ta chạy trên **toàn bộ** phần công khai và nói rõ đây là thí nghiệm trên tập
+cha, không phải tái lập con số.
+
+### Dữ liệu — index và vector hoá
+
+| | |
+|---|---|
+| index toàn bộ hai bản phát hành | 2.100.000 dòng, quét 20 GB trong **2 ph 14** |
+| lọc nhãn ≠ −1 và `appeared` ∈ 2017–2018 | 725.652 benign / 800.000 malware |
+| sau khử trùng lặp chéo bản | **700.000 / 800.000 = 1.500.000** |
+| vector hoá 1.500.000 × 2.381 float32 | 14,29 GB, **175,6 giây**, 16 tiến trình |
+| lưới thời gian | **24 tháng = 3 huấn luyện + 21 test** |
+
+Index không parse JSON: chỉ khớp regex trong 512 byte đầu mỗi dòng, nơi cả
+`sha256`, `appeared`, `label` đều nằm trước trường `histogram`.
+
+### Phát hiện 20 — bộ trích đặc trưng EMBER không chạy trên sklearn hiện hành
+
+`ember/features.py` dòng 192 truyền **một chuỗi** vào `FeatureHasher(
+input_type="string")`, vốn đòi iterable *của các chuỗi*. Chính tác giả viết
+đúng dạng `[[...]]` ở các dòng 381/383/385 ngay bên dưới.
+
+sklearn < 1.0 **không báo lỗi** mà lặng lẽ duyệt từng **ký tự**; sklearn ≥ 1.2
+ném `ValueError`. Ta chạy sklearn 1.7, nên không vá thì chết ở mẫu đầu tiên.
+
+Hai bản vá hợp lý cho ra **hai tập đặc trưng khác nhau**:
+
+| bản vá | hành vi | 50 chiều `entry_name_hashed` |
+|---|---|---|
+| `[list(entry)]` ← ta chọn | băm từng ký tự | trùng sklearn cũ, tức trùng vector EMBER đã sinh |
+| `[[entry]]` | băm cả tên mục | khác hẳn |
+
+> Tái lập §5.1 **bắt buộc** phải vá mã bên thứ ba; bản vá đó không được mô tả ở
+> đâu; và việc chọn bản vá nào làm đổi định nghĩa đặc trưng. Đây đúng là khoảng
+> cách *As Designed Lineage* ↔ *As Implemented Lineage* (DMBOK Ch12 §4.1).
+
+### Phát hiện 21 — tập con của bài không đạt được từ dữ liệu công khai
+
+Quét cạn **32 tổ hợp**: hợp của bốn split EMBER (2017v2/train, 2017v2/test,
+2018/train, 2018/test) × có/không lọc năm × có/không khử trùng lặp.
+
+| | benign | malware |
+|---|---|---|
+| bài công bố | 255.499 | 148.231 |
+| tổ hợp gần nhất (hai tập test) | 200.000 | 200.000 |
+| **khoảng cách L1 nhỏ nhất** | **107.268 mẫu** | |
+
+Bài giữ 35,2 % benign nhưng chỉ 18,5 % malware — hai tỉ lệ khác nhau, nên cũng
+không phải một phép cắt ngẫu nhiên đồng nhất.
+
+Lưu ý loại trừ: câu *"labeled as having 40+ VirusTotal AV detections"* ở §5.1
+**không** phải bộ lọc bổ sung — đó là định nghĩa nhãn `label=1` sẵn có của
+EMBER, nên không giải thích được khoảng trống.
+
+### Phát hiện 22 — 25.652 mẫu nằm trong cả hai bản phát hành
+
+Tất cả đều benign, nhãn và `appeared` nhất quán. Bài §5.1 nói ghép EMBER 2017 v2
+với EMBER 2018 và **không nhắc khử trùng lặp**. Ghép thẳng thì cùng một file nhị
+phân vừa được huấn luyện vừa được kiểm thử, và mọi đếm theo tháng bị thổi lên.
+
+### Thiết kế bốn nhánh
+
+| nhánh | φ huấn luyện | δ test | vai trò |
+|---|---|---|---|
+| `natural` | 0,4913 (tự nhiên) | tự nhiên 33–66 % | xu hướng có tồn tại không |
+| `sigma` | 0,4913 (tự nhiên) | 0,3672 | **đối chứng thật** của Thuật toán 1 |
+| `paper-rate` | **0,25** | 0,3672 | đối chiếu trực tiếp với 0,80 |
+| `tuned` | φ\* từ Thuật toán 1 | 0,3672 | sau tinh chỉnh |
+
+`sigma` và `paper-rate` **không** thay thế được nhau. σ̂ của bài tình cờ bằng
+0,25, nên hai con số 0,80/0,83 của bài là "σ̂" và "φ\*". Khối huấn luyện của ta
+có σ̂ = 0,491, nên ép φ = 0,25 **là bắt chước điểm xuất phát của bài**, không
+phải σ̂ của ta. Đo độ lợi của Thuật toán 1 so với nó là đo độ lợi của một bước
+tinh chỉnh đã được áp sẵn.
+
+### Kết quả — AUT(F1, 21 tháng)
+
+| nhánh | AUT(F1) | AUT(Pr) | AUT(Rec) | bài báo |
+|---|---|---|---|---|
+| `natural` | 0,9133 | 0,9242 | 0,9052 | — |
+| `sigma` | 0,8832 | 0,8678 | 0,9054 | — |
+| `paper-rate` | **0,8744** | 0,8999 | 0,8539 | **0,80** |
+| `tuned` (φ\*=0,25) | 0,8744 | 0,8999 | 0,8539 | 0,83 |
+
+### Điều khớp — xu hướng của §5.1 tái lập chính xác
+
+Cả bốn nhánh đều sụt mạnh ở **kỳ 10 = tháng 1/2018**, đúng tháng §5.1 gọi tên
+("the F1-score decline post-January 2018"). Recall sụt sâu hơn Precision, cũng
+đúng như bài mô tả. Trên tập lớn gấp 3,7 lần tập của bài, **luận điểm định tính
+đứng vững**.
+
+### Phát hiện 23 — khoảng trống lấy mẫu đáng 0,0744 AUT
+
+Giao thức giống hệt (3 tháng huấn luyện, 21 kỳ, GBDT với tham số đọc từ chính
+`ember_model_2018.txt`), cả hai tỉ lệ ép đúng hai con số §5.1 nêu. Biến duy nhất
+còn khác là **thành phần mẫu**.
+
+> `paper-rate` = 0,8744 so với 0,80 của bài. **+0,0744 chính là cái giá của việc
+> không công bố danh sách mẫu, tính bằng AUT.**
+
+Phụ: cưỡng chế C3 đáng **0,0301** (0,9133 → 0,8832). `natural` và `sigma` chỉ
+khác nhau ở tỉ lệ test, nên khoảng cách này là C3 và không gì khác. Bài chỉ lập
+luận bằng lời rằng EMBER "lend credence to its adherence to constraint C3".
+
+### Phát hiện 24 — Thuật toán 1 chọn φ\* = 0,25, và làm **tệ đi** trên tập test
+
+Lưới φ trên tháng 1/2017, kiểm trên tháng 2–3 (đã ép về σ̂):
+
+| φ | AUT(F1) trên tập kiểm |
+|---|---|
+| 0,656 (σ̂ tháng 1) | 0,9238 ← xuất phát |
+| 0,20 | 0,9583 |
+| **0,25** | **0,9609 ← đỉnh** |
+| 0,50 | 0,9438 ← giá trị bài công bố |
+| 0,95 | 0,5767 |
+
+Trên **tập kiểm**, tinh chỉnh có vẻ thắng lớn: 0,9238 → 0,9609, **+0,0371**.
+Trên **tập test**, nó thua: 0,8832 → 0,8744, **−0,0088**, trong khi bài công bố
+**+0,03**.
+
+> Thuật toán 1 ở đây **khớp quá mức cửa sổ kiểm**. Độ lợi nó hứa trên hai tháng
+> kiểm không chuyển được sang 21 tháng test, và dấu thì ngược.
+
+Đây là lần thứ **ba** cùng một kiểu hỏng, ở ba chỗ độc lập:
+
+| nơi đo | miền | bài công bố | ta đo |
+|---|---|---|---|
+| Hình 7, sáu bảng | Android | 6/6 cải thiện | 1 cải thiện, 2 vô hiệu, 3 xấu đi |
+| Bảng 4, dòng Rejection | Android | +0,021 | **−0,0431** |
+| Hình 9a | Windows PE | +0,03 | **−0,0088** |
+
+Hai miền, hai bộ phân loại, hai họ đặc trưng hoàn toàn khác nhau. Không thể quy
+cho một lỗi cài đặt ở một chỗ.
+
+### Phát hiện 25 — "trước khi tinh chỉnh" của hai bên không cùng một thí nghiệm
+
+σ̂ khối huấn luyện của ta là **0,491**; của bài là **0,25** (bài tự gọi 0,25 là
+"the original φ on the training data"). Chênh gấp đôi, và nó lại là hệ quả của
+Phát hiện 21. Nghĩa là ngay cả cột "before" trong bảng của bài cũng không so
+sánh trực tiếp được với bất cứ thứ gì dựng từ dữ liệu công khai.
+
+Trùng hợp đáng ghi: Thuật toán 1 chạy trên dữ liệu công khai hội tụ về **đúng
+0,25** — con số bài lấy làm điểm xuất phát.
+
+### Hai kiểm tra phụ, đều đạt
+
+**Tất định.** `tuned` và `paper-rate` có cùng cấu hình (φ = 0,25, seed 0) và cho
+kết quả **trùng khít 21/21 kỳ** ở cả bốn chỉ số. LightGBM với `deterministic` +
+`force_row_wise` + seed ghim là tất định trên CPU.
+
+**Căn hàng vector.** 25 dòng ngẫu nhiên, trích lại độc lập từ JSONL gốc:
+**0/25 lệch**, không dòng nào toàn 0.
+
+### Lỗi 5 lần này — launcher luôn thoát mã 0
+
+Cả ba launcher kết thúc bằng `echo "---- end rc=$? ..."`, nên mã thoát của
+script là mã thoát của `echo`. Lần chạy nhánh `tuned` đầu tiên in `rc=1` trong
+log nhưng **báo thành công** cho bên gọi. Nếu không mở log ra đọc thì đã tưởng
+nhánh đó chạy xong.
+
+Đã sửa cả ba (`rc=$?` … `exit $rc`) và thêm test chặn tái phạm, đã
+mutation-verify: gỡ `exit $rc` khỏi một launcher thì đúng test đó đỏ.
+
+Đáng ghi vào báo cáo hơn lỗi datetime đi kèm: đây là một hệ thống *as-implemented*
+**báo cáo sai về chính nó** — đúng chủ đề của đồ án.
+
+### Sổ cái — thêm cột `sign_flip`
+
+Dòng "gain from Algorithm 1" (−0,0088 so với +0,03) ban đầu được chấm `match`,
+vì `TOL_AUT = 0,05` hiệu chỉnh cho **mức** AUT đang nuốt trọn một đại lượng vốn
+đã là **hiệu**, và có dấu ngược. Đã thêm:
+
+- `Row.tol` — dung sai riêng từng dòng; dòng độ lợi dùng 0,01
+- `Row.sign_flips()` + cột `sign_flip` trong `LEDGER.csv` — dung sai chỉ nói được
+  "xa bao nhiêu", không nói được "lệch về phía nào"
+
+Cột mới lập tức lôi ra **một trường hợp thứ hai đã nằm sẵn trong sổ cái**:
+Bảng 4 Drebin, −0,0431 so với +0,021.
+
+### Độ phủ
+
+**17/17 tạo tác của P2 đã có số.** Hình 8 và Hình 9 chuyển từ `missing` sang có
+giá trị ở nhánh ember; nhánh hidost vẫn `missing` (Hidost không có bản tải công
+khai, kiểm 2026-12-17). Sổ cái 198 dòng.

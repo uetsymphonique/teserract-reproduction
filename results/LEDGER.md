@@ -1,15 +1,15 @@
 # Reproduction results ledger — P2 (TESSERACT Extended)
 
-Generated 2026-12-25T13:20:29 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Generated 2026-12-25T14:54:00 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Each row: our number, the number the paper publishes (if any), and **the command that produced it**. `no_number` means the paper publishes no corresponding value — not that we failed.
 
 | status | rows |
 |---|---|
-| match | 81 |
-| mismatch | 31 |
-| no_number | 60 |
-| missing | 19 |
+| match | 83 |
+| mismatch | 35 |
+| no_number | 63 |
+| missing | 17 |
 
 ## Detail
 
@@ -64,10 +64,17 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Figure 7a/d | deepdrebin | delta AUT(F1,48m) after tuning | -0.0647 |  |  | no_number | exp05-deepdrebin-tr2014-*.json | P2 claims all 6 panels improve |
 | Figure 7b/e | deepdrebin | delta AUT(F1,24m) after tuning | -0.0408 |  |  | no_number | exp05-deepdrebin-tr2015-*.json | P2 claims all 6 panels improve |
 | Figure 7c/f | deepdrebin | delta AUT(F1,24m) after tuning | -0.0033 |  |  | no_number | exp05-deepdrebin-tr2016-*.json | P2 claims all 6 panels improve |
-| Figure 8 | ember | AUT(F1,21m) |  |  |  | missing | — | not run yet — see results/tables/ember-selection.csv for why the paper's own subset cannot be rebuilt |
-| Figure 9 | ember | AUT(F1,21m) after Algorithm 1 |  |  |  | missing | — | not run yet — see results/tables/ember-selection.csv for why the paper's own subset cannot be rebuilt |
-| Figure 8 | hidost | AUT(F1,10w) |  |  |  | missing | — | HIDOST has no public download |
-| Figure 9 | hidost | AUT(F1,10w) after Algorithm 1 |  |  |  | missing | — | HIDOST has no public download |
+| Figure 8 | ember | AUT(F1,21m) — natural ratio | 0.9133 |  |  | no_number | fig08-ember-summary.csv | no C3 enforcement; test months sit at 33-66% malware, train at 49.1%. P2 publishes nothing for this arm |
+| Figure 8 | ember | AUT(F1,21m) — C3 on test, phi untouched | 0.8832 |  |  | no_number | fig08-ember-summary.csv | Algorithm 1's true baseline: every test period at sigma-hat, training left at its own ratio |
+| Figure 8 | ember | cost of enforcing C3 | 0.0301 |  |  | no_number | — (derived) | natural minus sigma — these two differ in the TEST ratio alone, so the gap is C3 and nothing else |
+| Figure 8 | ember | AUT(F1,21m) | 0.8744 | 0.8 | 0.0744 | mismatch | fig08-ember-summary.csv | phi=0.25 and delta=sigma-hat=0.3672, both as stated in §5.1; only the sample membership differs |
+| Figure 8 | ember | test periods | 21 | 21 | 0.0 | match | fig08-ember-summary.csv | 24 months of public data = 3 training + 21 test |
+| Figure 8 | ember | our sigma-hat on the training block | 0.4913 | 0.25 | 0.2413 | mismatch | fig08-ember-summary.csv | P2 calls 0.25 'the original phi on the training data', so 0.25 IS its sigma-hat; ours is twice that, which is the subsetting gap showing up again |
+| Figure 9 | ember | AUT(F1,21m) after Algorithm 1 | 0.8744 | 0.83 | 0.0444 | match | fig08-ember-summary.csv |  |
+| Figure 9 | ember | phi* for F1 | 0.25 | 0.5 | -0.25 | mismatch | fig09-ember-grid.csv | grid step mu=0.05, as on the Android side. Algorithm 1 lands on the very ratio P2 started from |
+| Figure 9 | ember | gain from Algorithm 1 | -0.0088 | 0.03 | -0.0388 | mismatch | — (derived) | the claim of §5.1 is the GAIN, not the level. Measured against `sigma`, never against `paper-rate`: the latter already has a tuning step applied |
+| Figure 8 | hidost | AUT(F1,10w) |  |  |  | missing | — | HIDOST has no public download (checked 2026-12-17) |
+| Figure 9 | hidost | AUT(F1,10w) after Algorithm 1 |  |  |  | missing | — | HIDOST has no public download (checked 2026-12-17) |
 | Figure 10 | drebin | AUT(F1,48m) monthly retraining | 0.7939 | 0.79 | 0.0039 | match | exp07-drebin-incremental.json |  |
 | Figure 11 | drebin | AUT(F1,48m) @ 0%/month | 0.4962 | 0.496 | 0.0002 | match | fig11-drebin.csv | paper value taken from Table 4 (the figure prints none) |
 | Figure 11 | drebin | AUT(F1,48m) @ 1%/month | 0.6217 | 0.632 | -0.0103 | match | fig11-drebin.csv | paper value taken from Table 4 (the figure prints none) |

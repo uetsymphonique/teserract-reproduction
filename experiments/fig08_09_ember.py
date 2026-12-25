@@ -20,12 +20,23 @@ The three arms
 --------------
   natural     everything, each month at whatever ratio it has (33%-66%).
               Answers: does the §5.1 trend exist in the full PE domain?
+  sigma       C3 enforced on the test side only; training keeps its own
+              ratio. This is Algorithm 1's TRUE baseline: "what you get
+              without tuning phi".
   paper-rate  training forced to phi = 0.25, every test period forced to
               sigma-hat = 0.3672. Answers: with class balance held at P2's
               own figures, how far is 0.80?
-  tuned       Algorithm 1 on top of paper-rate: grid-search phi on January
+  tuned       Algorithm 1 on top of `sigma`: grid-search phi on January
               2017, validate on February and March, then re-run. Answers:
-              does phi* = 0.5 reappear, and does AUT rise 0.80 -> 0.83?
+              does phi* = 0.5 reappear, and does AUT rise by P2's +0.03?
+
+Why `sigma` and `paper-rate` are both here. P2's "before" and our "before"
+are not the same run. P2's training set happened to hold 25% malware, so
+its sigma-hat IS 0.25 and its two numbers (0.80 before, 0.83 after) are
+"sigma-hat" and "phi*". Our training block holds 49.1%, so pinning phi to
+0.25 is NOT our sigma-hat — it is an imitation of P2's starting point.
+Measuring Algorithm 1's gain against it would be measuring the gain of a
+tuning step that had already been applied.
 
 The difference between `paper-rate` and the paper is then attributable to
 sample membership alone, which is the quantity P2 did not publish.
@@ -52,7 +63,7 @@ log = logging.getLogger("fig08_09")
 
 MODEL = "ember-gbdt"
 SELECTION = "p2-full"
-ARMS = ("natural", "paper-rate", "tuned")
+ARMS = ("natural", "sigma", "paper-rate", "tuned")
 
 #: P2 §5.1: "data from the first three months". Named rather than derived, so
 #: the log says which months were trained on even when the data changes.
@@ -104,12 +115,31 @@ def _tuning_block(ds, seed: int):
     return np.concatenate(Xs), np.concatenate(ys), np.concatenate(ts)
 
 
+def _phi_star(grid: pd.DataFrame, target: str = "f1") -> float:
+    """Algorithm 1 lines 11-14, read off the stored grid.
+
+    It exists so the cached path and the fresh path cannot disagree. The
+    first version took a plain `idxmax` when reading from cache and the
+    error bound only when running fresh — two definitions of phi* inside
+    one function. `_tune` asserts this agrees with `tuning.pick_phi`, which
+    stays the project's canonical implementation.
+    """
+    emax = tuning.EMAX[target]
+    base = grid[grid["is_baseline"]].iloc[0]
+    ok = grid[(~grid["is_baseline"])
+              & (grid[f"aut_{target}"] > base[f"aut_{target}"])
+              & (grid[f"err_{target}"] <= emax)]
+    if not len(ok):
+        return float(base["phi"])
+    return float(ok.loc[ok[f"aut_{target}"].idxmax(), "phi"])
+
+
 def _tune(ds, seed: int, force: bool) -> float:
     """Algorithm 1 on EMBER. Returns phi*_F1 and writes the whole grid."""
     out = io.result_path("fig09-ember-grid.csv")
     if out.exists() and not force:
         grid = pd.read_csv(out, float_precision="round_trip")
-        phi_star = float(grid.loc[grid["aut_f1"].idxmax(), "phi"])
+        phi_star = _phi_star(grid)
         log.info("[cache] phi*_F1 = %.2f from %s", phi_star, out.name)
         return phi_star
 
@@ -123,6 +153,10 @@ def _tune(ds, seed: int, force: bool) -> float:
     reporting.emit(grid, "fig09-ember-grid", keys=["phi"])
 
     phi_star, aut_at, err_at = tuning.pick_phi(points, "f1")
+    if abs(_phi_star(grid) - phi_star) > 1e-9:
+        raise AssertionError(
+            f"phi* disagrees: pick_phi says {phi_star}, the stored grid "
+            f"says {_phi_star(grid)}")
     log.info("phi*_F1 = %.2f (AUT(F1)=%.4f, E=%.4f) — P2 §5.1 reports 0.50",
              phi_star, aut_at, err_at)
     return phi_star
@@ -153,7 +187,8 @@ def main() -> None:
     # Tuning is the expensive half (one fit per grid point), so it is done
     # lazily, immediately before the arm that needs it. Running it up front
     # would hold back the two cheap arms for the better part of an hour.
-    phi_of = {"natural": None, "paper-rate": reference.PAPER_EMBER["phi"]}
+    phi_of = {"natural": None, "sigma": None,
+              "paper-rate": reference.PAPER_EMBER["phi"]}
 
     rows, summary, results = [], [], {}
     for arm in sorted(args.arms, key=list(ARMS).index):
@@ -184,6 +219,12 @@ def main() -> None:
     _report(sm)
 
 
+def _integer_months(ax) -> None:
+    """A test period is the 1st month, the 2nd — never the 2.5th."""
+    from matplotlib.ticker import MaxNLocator
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+
+
 def _plot_decay(results: dict, arms) -> None:
     """Figure 8a: the three metrics over the 21 test periods, one panel each."""
     have = [a for a in arms if a in results]
@@ -197,6 +238,7 @@ def _plot_decay(results: dict, arms) -> None:
         ax.set_title(f"EMBER — {arm}", fontsize=9.5)
         ax.set_xlabel("Testing period (month)")
         ax.set_ylim(0, 1.02)
+        _integer_months(ax)
     axes[0].set_ylabel("Score")
     out = plotting.finish(
         fig, "fig08-ember", legend_from=axes[0],
@@ -207,11 +249,11 @@ def _plot_decay(results: dict, arms) -> None:
 
 def _plot_tuning(results: dict) -> None:
     """Figure 9a: mw and gw F1, before and after Algorithm 1."""
-    if not {"paper-rate", "tuned"} <= results.keys():
+    if not {"sigma", "tuned"} <= results.keys():
         return
     fig, axes = plotting.panel(1)
     ax = axes[0]
-    styles = {"paper-rate": ("-", "σ̂"), "tuned": ("--", "φ*")}
+    styles = {"sigma": ("-", "σ̂"), "tuned": ("--", "φ*")}
     for arm, (ls, tag) in styles.items():
         m = results[arm].metrics
         x = np.arange(1, len(m["f1"]) + 1)
@@ -222,6 +264,7 @@ def _plot_tuning(results: dict) -> None:
     ax.set_xlabel("Testing period (month)")
     ax.set_ylabel("F1")
     ax.set_ylim(0, 1.02)
+    _integer_months(ax)
     out = plotting.finish(
         fig, "fig09-ember", legend_from=ax,
         title="Figure 9a — EMBER before and after Algorithm 1")
@@ -232,21 +275,28 @@ def _report(sm: pd.DataFrame) -> None:
     p = reference.PAPER_EMBER
     print("\n=== EMBER §5.1 — ours against the paper ===")
     print(sm.to_string(index=False))
-    base = sm[sm.arm == "paper-rate"]
-    tuned = sm[sm.arm == "tuned"]
-    if len(base):
-        a = float(base.aut_f1.iloc[0])
-        print(f"\n  AUT(F1,21m) at P2's own ratios : {a:.4f}"
-              f"   paper {p['aut_f1_21m']:.2f}   delta {a - p['aut_f1_21m']:+.4f}")
-    if len(tuned) and len(base):
-        b = float(tuned.aut_f1.iloc[0])
-        print(f"  after Algorithm 1              : {b:.4f}"
+    def _aut_of(arm):
+        row = sm[sm.arm == arm]
+        return float(row.aut_f1.iloc[0]) if len(row) else None
+
+    pr, sig, tu = _aut_of("paper-rate"), _aut_of("sigma"), _aut_of("tuned")
+    if pr is not None:
+        print(f"\n  at P2's own ratios (phi=0.25)  : {pr:.4f}"
+              f"   paper {p['aut_f1_21m']:.2f}   delta {pr - p['aut_f1_21m']:+.4f}")
+    if sig is not None:
+        print(f"  before Algorithm 1 (sigma-hat) : {sig:.4f}")
+    if tu is not None:
+        print(f"  after Algorithm 1              : {tu:.4f}"
               f"   paper {p['aut_f1_21m_tuned']:.2f}   delta "
-              f"{b - p['aut_f1_21m_tuned']:+.4f}")
-        print(f"  the gain Algorithm 1 buys      : {b - a:+.4f}"
+              f"{tu - p['aut_f1_21m_tuned']:+.4f}")
+    if tu is not None and sig is not None:
+        print(f"  the gain Algorithm 1 buys      : {tu - sig:+.4f}"
               f"   paper {p['aut_f1_21m_tuned'] - p['aut_f1_21m']:+.2f}")
-        print(f"  phi* found                     : {tuned.phi.iloc[0]}"
-              f"   paper {p['phi_star']}")
+        print(f"  phi* found                     : "
+              f"{sm[sm.arm == 'tuned'].phi.iloc[0]}   paper {p['phi_star']}"
+              f"   (our sigma-hat is "
+              f"{sm[sm.arm == 'sigma'].train_mw_rate.iloc[0]:.3f}, "
+              f"P2's was 0.25)")
     print("\n  Sample membership is NOT matched and cannot be: see §5.1's "
           "255,499/148,231 against results/tables/ember-selection.csv.")
 

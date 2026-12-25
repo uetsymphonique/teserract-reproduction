@@ -32,6 +32,13 @@ class Row:
     delta: float | None = None
     status: str = ""
     note: str = ""
+    #: Tolerance for THIS row. `None` means TOL_AUT, which is calibrated for
+    #: AUT *levels* (0-1) and is far too loose for a quantity that is itself
+    #: a difference. P2's Algorithm 1 claims a gain of +0.03 on EMBER; we
+    #: measure -0.0088. Under TOL_AUT = 0.05 that scored `match`, i.e. the
+    #: ledger reported a claim as reproduced while our number had the
+    #: opposite SIGN. A row that compares two deltas must say so.
+    tol: float | None = None
 
     def finish(self) -> "Row":
         if self.status:
@@ -41,8 +48,21 @@ class Row:
         elif isinstance(self.ours, (int, float)) and isinstance(
                 self.paper, (int, float)):
             self.delta = round(float(self.ours) - float(self.paper), 4)
-            self.status = "match" if abs(self.delta) <= TOL_AUT else "mismatch"
+            tol = TOL_AUT if self.tol is None else self.tol
+            self.status = "match" if abs(self.delta) <= tol else "mismatch"
         return self
+
+    def sign_flips(self) -> bool:
+        """True when ours and the paper's value point opposite ways.
+
+        Only meaningful for a row whose quantity can be negative — a gain,
+        a difference, a trend. It is never a pass/fail by itself; it is the
+        thing a reader should be told about regardless of tolerance.
+        """
+        if not (isinstance(self.ours, (int, float))
+                and isinstance(self.paper, (int, float))):
+            return False
+        return float(self.ours) * float(self.paper) < 0
 
 
 def _res(name: str) -> Path:

@@ -42,6 +42,13 @@ def main() -> None:
             print(f"  {r.artifact:<10} {r.model:<11} {r.quantity:<46} "
                   f"ours={r.ours}  paper={r.paper}")
 
+    flipped = df[df.sign_flip.fillna(False).astype(bool)]
+    if len(flipped):
+        print("\nOPPOSITE SIGN (our number points the other way):")
+        for _, r in flipped.iterrows():
+            print(f"  {r.artifact:<10} {r.model:<11} {r.quantity:<46} "
+                  f"ours={r.ours}  paper={r.paper}  [{r.status}]")
+
     miss = df[df.status == "missing"]
     if len(miss):
         print("\nStill absent:")

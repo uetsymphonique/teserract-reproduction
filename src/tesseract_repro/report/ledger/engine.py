@@ -17,7 +17,7 @@ __all__ = ["collect", "to_markdown", "check_coverage", "coverage_summary",
            "_artifact_key", "INVENTORY", "EXTRA_ARTIFACTS"]
 
 COLUMNS = ["artifact", "model", "quantity", "ours", "paper", "delta",
-           "status", "source", "command", "note"]
+           "status", "sign_flip", "source", "command", "note"]
 
 def _artifact_key(name: str) -> str:
     """'Figure 2c' -> 'Figure 2'. A sub-panel belongs to its parent artifact."""
@@ -65,7 +65,16 @@ def collect() -> pd.DataFrame:
     rows: list[Row] = []
     for fn in COLLECTORS.values():
         rows += fn()
-    df = pd.DataFrame([vars(r.finish()) for r in rows])[COLUMNS]
+    recs = []
+    for r in rows:
+        rec = dict(vars(r.finish()))
+        # A tolerance can only say "how far"; it cannot say "which way".
+        # Recorded per row so a reader never has to work it out from two
+        # columns, and so nothing can score `match` while pointing the
+        # opposite way without the ledger saying so.
+        rec["sign_flip"] = r.sign_flips()
+        recs.append(rec)
+    df = pd.DataFrame(recs)[COLUMNS]
     check_coverage(df)
     return df
 

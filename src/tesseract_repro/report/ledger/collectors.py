@@ -324,6 +324,21 @@ def _ember() -> list[Row]:
                  f"train at {100 * float(a['train_mw_rate']):.1f}%. P2 "
                  f"publishes nothing for this arm"))
 
+    if "sigma" in arms:
+        a = arms["sigma"]
+        rows.append(Row(
+            "Figure 8", "ember", "AUT(F1,21m) — C3 on test, phi untouched",
+            round(float(a["aut_f1"]), 4), None, src, cmd,
+            note="Algorithm 1's true baseline: every test period at "
+                 "sigma-hat, training left at its own ratio"))
+        if "natural" in arms:
+            rows.append(Row(
+                "Figure 8", "ember", "cost of enforcing C3",
+                round(float(arms["natural"]["aut_f1"]) - float(a["aut_f1"]), 4),
+                None, "— (derived)", cmd,
+                note="natural minus sigma — these two differ in the TEST "
+                     "ratio alone, so the gap is C3 and nothing else"))
+
     if "paper-rate" in arms:
         a = arms["paper-rate"]
         rows += [
@@ -335,12 +350,14 @@ def _ember() -> list[Row]:
                 int(a["periods"]), p2["test_periods"], src, cmd,
                 note="24 months of public data = 3 training + 21 test"),
         ]
-        if "natural" in arms:
-            gap = float(arms["natural"]["aut_f1"]) - float(a["aut_f1"])
+        if "sigma" in arms:
             rows.append(Row(
-                "Figure 8", "ember", "cost of enforcing C3",
-                round(gap, 4), None, "— (derived)", cmd,
-                note="how much of the natural-ratio score was class balance"))
+                "Figure 8", "ember", "our sigma-hat on the training block",
+                round(float(arms["sigma"]["train_mw_rate"]), 4),
+                p2["phi"], src, cmd,
+                note="P2 calls 0.25 'the original phi on the training data', "
+                     "so 0.25 IS its sigma-hat; ours is twice that, which is "
+                     "the subsetting gap showing up again"))
 
     if "tuned" in arms:
         a = arms["tuned"]
@@ -351,16 +368,21 @@ def _ember() -> list[Row]:
             Row("Figure 9", "ember", "phi* for F1",
                 round(float(a["phi"]), 4), p2["phi_star"],
                 "fig09-ember-grid.csv", cmd,
-                note="grid step mu=0.05, the same as the Android side"),
+                note="grid step mu=0.05, as on the Android side. Algorithm 1 "
+                     "lands on the very ratio P2 started from"),
         ]
-        if "paper-rate" in arms:
-            gain = float(a["aut_f1"]) - float(arms["paper-rate"]["aut_f1"])
+        if "sigma" in arms:
+            gain = float(a["aut_f1"]) - float(arms["sigma"]["aut_f1"])
             rows.append(Row(
                 "Figure 9", "ember", "gain from Algorithm 1",
                 round(gain, 4),
                 round(p2["aut_f1_21m_tuned"] - p2["aut_f1_21m"], 4),
                 "— (derived)", cmd,
-                note="the claim of §5.1 is the GAIN, not the level"))
+                # A gain of 0.03 cannot be judged with a tolerance of 0.05.
+                tol=0.01,
+                note="the claim of §5.1 is the GAIN, not the level. Measured "
+                     "against `sigma`, never against `paper-rate`: the "
+                     "latter already has a tuning step applied"))
 
     rows += [
         Row("Figure 8", "hidost", "AUT(F1,10w)", None, None, "—",
