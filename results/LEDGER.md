@@ -1,15 +1,15 @@
 # Reproduction results ledger — P2 (TESSERACT Extended)
 
-Generated 2026-12-25T14:54:00 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Generated 2026-12-25T22:03:04 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Each row: our number, the number the paper publishes (if any), and **the command that produced it**. `no_number` means the paper publishes no corresponding value — not that we failed.
 
 | status | rows |
 |---|---|
-| match | 83 |
-| mismatch | 35 |
+| match | 90 |
+| mismatch | 40 |
 | no_number | 63 |
-| missing | 17 |
+| missing | 5 |
 
 ## Detail
 
@@ -110,16 +110,16 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Table 4 | deepdrebin | No update — AUT(F1,24m) @ φ=σ̂ | 0.6101 | 0.636 | -0.0259 | match | exp01-deepdrebin-top10000.json |  |
 | Table 4 | drebin | No update — AUT(F1,48m) @ φ=φ*_F1 | 0.5033 | 0.505 | -0.0017 | match | exp11-drebin-phistar-noupdate.json |  |
 | Table 4 | drebin | No update — AUT(F1,24m) @ φ=φ*_F1 | 0.6184 | 0.645 | -0.0266 | match | exp11-drebin-phistar-noupdate.json |  |
-| Table 4 | deepdrebin | No update — AUT(F1,48m) @ φ=φ*_F1 |  | 0.534 |  | missing | — | not run yet |
-| Table 4 | deepdrebin | No update — AUT(F1,24m) @ φ=φ*_F1 |  | 0.667 |  | missing | — | not run yet |
+| Table 4 | deepdrebin | No update — AUT(F1,48m) @ φ=φ*_F1 | 0.4364 | 0.534 | -0.0976 | mismatch | exp11-deepdrebin-phistar-noupdate.json |  |
+| Table 4 | deepdrebin | No update — AUT(F1,24m) @ φ=φ*_F1 | 0.5519 | 0.667 | -0.1151 | mismatch | exp11-deepdrebin-phistar-noupdate.json |  |
 | Table 4 | drebin | AL: 1% — AUT(F1,48m) @ φ=σ̂ | 0.6217 | 0.632 | -0.0103 | match | exp07-drebin-al1.json |  |
 | Table 4 | drebin | AL: 1% — AUT(F1,24m) @ φ=σ̂ | 0.7138 | 0.723 | -0.0092 | match | exp07-drebin-al1.json |  |
 | Table 4 | deepdrebin | AL: 1% — AUT(F1,48m) @ φ=σ̂ | 0.6646 | 0.651 | 0.0136 | match | exp07-deepdrebin-al1.json |  |
 | Table 4 | deepdrebin | AL: 1% — AUT(F1,24m) @ φ=σ̂ | 0.7345 | 0.66 | 0.0745 | mismatch | exp07-deepdrebin-al1.json |  |
 | Table 4 | drebin | AL: 1% — AUT(F1,48m) @ φ=φ*_F1 | 0.6814 | 0.655 | 0.0264 | match | exp11-drebin-phistar-al1.json |  |
 | Table 4 | drebin | AL: 1% — AUT(F1,24m) @ φ=φ*_F1 | 0.7646 | 0.74 | 0.0246 | match | exp11-drebin-phistar-al1.json |  |
-| Table 4 | deepdrebin | AL: 1% — AUT(F1,48m) @ φ=φ*_F1 |  | 0.657 |  | missing | — | not run yet |
-| Table 4 | deepdrebin | AL: 1% — AUT(F1,24m) @ φ=φ*_F1 |  | 0.686 |  | missing | — | not run yet |
+| Table 4 | deepdrebin | AL: 1% — AUT(F1,48m) @ φ=φ*_F1 | 0.6656 | 0.657 | 0.0086 | match | exp11-deepdrebin-phistar-al1.json |  |
+| Table 4 | deepdrebin | AL: 1% — AUT(F1,24m) @ φ=φ*_F1 | 0.74 | 0.686 | 0.054 | mismatch | exp11-deepdrebin-phistar-al1.json |  |
 | Table 4 | drebin | AL: 1% — Lc(48m) labels | 1984 | 1993 | -9.0 | mismatch | exp07-drebin-al1.json | FINDING 11: the paper counts period 48's labels too, though no later period can use them |
 | Table 4 | drebin | AL: 5% — AUT(F1,48m) @ φ=σ̂ | 0.6903 | 0.698 | -0.0077 | match | exp07-drebin-al5.json |  |
 | Table 4 | drebin | AL: 5% — AUT(F1,24m) @ φ=σ̂ | 0.7769 | 0.778 | -0.0011 | match | exp07-drebin-al5.json |  |
@@ -127,8 +127,8 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Table 4 | deepdrebin | AL: 5% — AUT(F1,24m) @ φ=σ̂ | 0.8072 | 0.709 | 0.0982 | mismatch | exp07-deepdrebin-al5.json |  |
 | Table 4 | drebin | AL: 5% — AUT(F1,48m) @ φ=φ*_F1 | 0.7185 | 0.722 | -0.0035 | match | exp11-drebin-phistar-al5.json |  |
 | Table 4 | drebin | AL: 5% — AUT(F1,24m) @ φ=φ*_F1 | 0.8074 | 0.8 | 0.0074 | match | exp11-drebin-phistar-al5.json |  |
-| Table 4 | deepdrebin | AL: 5% — AUT(F1,48m) @ φ=φ*_F1 |  | 0.735 |  | missing | — | not run yet |
-| Table 4 | deepdrebin | AL: 5% — AUT(F1,24m) @ φ=φ*_F1 |  | 0.735 |  | missing | — | not run yet |
+| Table 4 | deepdrebin | AL: 5% — AUT(F1,48m) @ φ=φ*_F1 | 0.7397 | 0.735 | 0.0047 | match | exp11-deepdrebin-phistar-al5.json |  |
+| Table 4 | deepdrebin | AL: 5% — AUT(F1,24m) @ φ=φ*_F1 | 0.8059 | 0.735 | 0.0709 | mismatch | exp11-deepdrebin-phistar-al5.json |  |
 | Table 4 | drebin | AL: 5% — Lc(48m) labels | 10007 | 10052 | -45.0 | mismatch | exp07-drebin-al5.json | FINDING 11: the paper counts period 48's labels too, though no later period can use them |
 | Table 4 | drebin | AL: 10% — AUT(F1,48m) @ φ=σ̂ | 0.7043 | 0.705 | -0.0007 | match | exp07-drebin-al10.json |  |
 | Table 4 | drebin | AL: 10% — AUT(F1,24m) @ φ=σ̂ | 0.808 | 0.808 | 0.0 | match | exp07-drebin-al10.json |  |
@@ -136,8 +136,8 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Table 4 | deepdrebin | AL: 10% — AUT(F1,24m) @ φ=σ̂ | 0.8143 | 0.757 | 0.0573 | mismatch | exp07-deepdrebin-al10.json |  |
 | Table 4 | drebin | AL: 10% — AUT(F1,48m) @ φ=φ*_F1 | 0.7331 | 0.738 | -0.0049 | match | exp11-drebin-phistar-al10.json |  |
 | Table 4 | drebin | AL: 10% — AUT(F1,24m) @ φ=φ*_F1 | 0.8169 | 0.815 | 0.0019 | match | exp11-drebin-phistar-al10.json |  |
-| Table 4 | deepdrebin | AL: 10% — AUT(F1,48m) @ φ=φ*_F1 |  | 0.764 |  | missing | — | not run yet |
-| Table 4 | deepdrebin | AL: 10% — AUT(F1,24m) @ φ=φ*_F1 |  | 0.761 |  | missing | — | not run yet |
+| Table 4 | deepdrebin | AL: 10% — AUT(F1,48m) @ φ=φ*_F1 | 0.7499 | 0.764 | -0.0141 | match | exp11-deepdrebin-phistar-al10.json |  |
+| Table 4 | deepdrebin | AL: 10% — AUT(F1,24m) @ φ=φ*_F1 | 0.8302 | 0.761 | 0.0692 | mismatch | exp11-deepdrebin-phistar-al10.json |  |
 | Table 4 | drebin | AL: 10% — Lc(48m) labels | 20037 | 20127 | -90.0 | mismatch | exp07-drebin-al10.json | FINDING 11: the paper counts period 48's labels too, though no later period can use them |
 | Table 4 | drebin | AL: 25% — AUT(F1,48m) @ φ=σ̂ | 0.7662 | 0.763 | 0.0032 | match | exp07-drebin-al25.json |  |
 | Table 4 | drebin | AL: 25% — AUT(F1,24m) @ φ=σ̂ | 0.8081 | 0.809 | -0.0009 | match | exp07-drebin-al25.json |  |
@@ -145,8 +145,8 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Table 4 | deepdrebin | AL: 25% — AUT(F1,24m) @ φ=σ̂ | 0.8313 | 0.775 | 0.0563 | mismatch | exp07-deepdrebin-al25.json |  |
 | Table 4 | drebin | AL: 25% — AUT(F1,48m) @ φ=φ*_F1 | 0.75 | 0.789 | -0.039 | match | exp11-drebin-phistar-al25.json |  |
 | Table 4 | drebin | AL: 25% — AUT(F1,24m) @ φ=φ*_F1 | 0.8289 | 0.814 | 0.0149 | match | exp11-drebin-phistar-al25.json |  |
-| Table 4 | deepdrebin | AL: 25% — AUT(F1,48m) @ φ=φ*_F1 |  | 0.801 |  | missing | — | not run yet |
-| Table 4 | deepdrebin | AL: 25% — AUT(F1,24m) @ φ=φ*_F1 |  | 0.791 |  | missing | — | not run yet |
+| Table 4 | deepdrebin | AL: 25% — AUT(F1,48m) @ φ=φ*_F1 | 0.838 | 0.801 | 0.037 | match | exp11-deepdrebin-phistar-al25.json |  |
+| Table 4 | deepdrebin | AL: 25% — AUT(F1,24m) @ φ=φ*_F1 | 0.8338 | 0.791 | 0.0428 | match | exp11-deepdrebin-phistar-al25.json |  |
 | Table 4 | drebin | AL: 25% — Lc(48m) labels | 50129 | 50355 | -226.0 | mismatch | exp07-drebin-al25.json | FINDING 11: the paper counts period 48's labels too, though no later period can use them |
 | Table 4 | drebin | Inc. retrain — AUT(F1,48m) @ φ=σ̂ | 0.7939 | 0.794 | -0.0001 | match | exp07-drebin-incremental.json |  |
 | Table 4 | drebin | Inc. retrain — AUT(F1,24m) @ φ=σ̂ | 0.8081 | 0.808 | 0.0001 | match | exp07-drebin-incremental.json |  |
@@ -154,8 +154,8 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Table 4 | deepdrebin | Inc. retrain — AUT(F1,24m) @ φ=σ̂ | 0.8288 | 0.812 | 0.0168 | match | exp07-deepdrebin-incremental.json |  |
 | Table 4 | drebin | Inc. retrain — AUT(F1,48m) @ φ=φ*_F1 | 0.8155 | 0.802 | 0.0135 | match | exp11-drebin-phistar-incremental.json |  |
 | Table 4 | drebin | Inc. retrain — AUT(F1,24m) @ φ=φ*_F1 | 0.8235 | 0.81 | 0.0135 | match | exp11-drebin-phistar-incremental.json |  |
-| Table 4 | deepdrebin | Inc. retrain — AUT(F1,48m) @ φ=φ*_F1 |  | 0.838 |  | missing | — | not run yet |
-| Table 4 | deepdrebin | Inc. retrain — AUT(F1,24m) @ φ=φ*_F1 |  | 0.834 |  | missing | — | not run yet |
+| Table 4 | deepdrebin | Inc. retrain — AUT(F1,48m) @ φ=φ*_F1 | 0.838 | 0.838 | 0.0 | match | exp11-deepdrebin-phistar-incremental.json |  |
+| Table 4 | deepdrebin | Inc. retrain — AUT(F1,24m) @ φ=φ*_F1 | 0.8392 | 0.834 | 0.0052 | match | exp11-deepdrebin-phistar-incremental.json |  |
 | Table 4 | drebin | Inc. retrain — Lc(48m) labels | 200585 | 201490 | -905.0 | mismatch | exp07-drebin-incremental.json | FINDING 11: the paper counts period 48's labels too, though no later period can use them |
 | Table 4 | drebin | Rejection (sigma) — no-rejection baseline AUT(F1,48m) | 0.4962 | 0.496 | 0.0002 | match | table4-rejection-drebin-sigma.csv | the reference point that says whether the Rejection row is comparable at all |
 | Table 4 | drebin | Rejection (sigma) — AUT(F1,48m) @ Qc=29,391 | 0.575 | 0.537 | 0.038 | match | table4-rejection-drebin-sigma.csv | linearly interpolated over Qc |

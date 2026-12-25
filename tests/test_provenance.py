@@ -284,6 +284,7 @@ def test_the_survey_separates_current_from_stale_from_unstamped(tmp_path):
     sv = provenance.survey(tmp_path)
     assert sv.current == ["a.json"]
     assert sv.stale == ["b.json"]
+    assert sv.uncommitted == []
     assert sv.unstamped == ["c.json"]
     assert sv.total == 3
 
@@ -303,7 +304,32 @@ def test_a_run_made_against_an_edited_tree_is_never_called_current(tmp_path):
         {"code": {"hash": _code_hash(), "dirty": "true"}}), encoding="utf-8")
 
     sv = provenance.survey(tmp_path)
-    assert sv.current == [] and sv.stale == ["d.json"]
+    assert sv.current == [] and sv.uncommitted == ["d.json"]
+
+
+def test_an_edited_tree_is_not_reported_as_other_code(tmp_path):
+    """"Dirty" and "different code" are two facts, and they need two buckets.
+
+    They shared one until the DeepDrebin Table 4 runs landed: the ledger
+    announced six runs finished minutes earlier as coming "from other code",
+    when their hash was character-for-character the code on disk and the only
+    blemish was an uncommitted launcher sitting beside them. A provenance
+    report that overstates its own doubt is as useless as one that hides it.
+    """
+    import json
+
+    from tesseract_repro.ml.experiment import _code_hash
+    from tesseract_repro.report import provenance
+
+    (tmp_path / "e.json").write_text(json.dumps(
+        {"code": {"hash": _code_hash(), "dirty": "true"}}), encoding="utf-8")
+
+    sv = provenance.survey(tmp_path)
+    assert sv.stale == [], (
+        "a run whose hash matches the code on disk did not come from other "
+        f"code, however dirty the tree was: {sv.stale}")
+    assert "1 from other code" not in sv.summary()
+    assert "1 from this code but an edited tree" in sv.summary()
 
 
 def test_the_survey_survives_an_unreadable_file(tmp_path):

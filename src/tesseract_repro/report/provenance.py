@@ -27,17 +27,20 @@ class Survey:
     """How `results/` stands against the code on disk."""
 
     current: list[str]      # stamped, and the stamp matches the code now
-    stale: list[str]        # stamped, but produced by different code
+    stale: list[str]        # stamped, but produced by DIFFERENT code
+    uncommitted: list[str]  # same code as now, but the tree was edited
     unstamped: list[str]    # written before the stamp existed
     code_hash: str          # what the code on disk hashes to
 
     @property
     def total(self) -> int:
-        return len(self.current) + len(self.stale) + len(self.unstamped)
+        return (len(self.current) + len(self.stale)
+                + len(self.uncommitted) + len(self.unstamped))
 
     def summary(self) -> str:
         return (f"Code provenance ({self.code_hash}): {len(self.current)} current, "
                 f"{len(self.stale)} from other code, "
+                f"{len(self.uncommitted)} from this code but an edited tree, "
                 f"{len(self.unstamped)} unstamped, of {self.total} runs")
 
 
@@ -49,6 +52,7 @@ def survey(runs_dir: Path | None = None) -> Survey:
     root = runs_dir or io.result_path("probe.json").parent
     current: list[str] = []
     stale: list[str] = []
+    uncommitted: list[str] = []
     unstamped: list[str] = []
 
     for path in sorted(root.glob("*.json")):
@@ -58,11 +62,19 @@ def survey(runs_dir: Path | None = None) -> Survey:
             continue            # a file we cannot read is not a verdict
         if not stamp.get("hash"):
             unstamped.append(path.name)
-        elif stamp["hash"] == now and stamp.get("dirty") != "true":
-            # A run made against an edited working tree gets no clean bill:
-            # its hash describes code that was never committed anywhere.
-            current.append(path.name)
-        else:
+        elif stamp["hash"] != now:
             stale.append(path.name)
+        elif stamp.get("dirty") == "true":
+            # A run made against an edited working tree gets no clean bill:
+            # its hash describes code that was never committed anywhere, so
+            # nobody else can check it out and re-run it. But it is NOT "from
+            # other code" -- that bucket used to swallow this case, and the
+            # ledger then reported six runs finished minutes earlier as
+            # coming from code they had not come from. Separate verdicts for
+            # separate facts.
+            uncommitted.append(path.name)
+        else:
+            current.append(path.name)
 
-    return Survey(current=current, stale=stale, unstamped=unstamped, code_hash=now)
+    return Survey(current=current, stale=stale, uncommitted=uncommitted,
+                  unstamped=unstamped, code_hash=now)

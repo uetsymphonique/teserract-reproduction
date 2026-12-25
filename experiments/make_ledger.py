@@ -61,9 +61,11 @@ def main() -> None:
     sv = provenance.survey()
     print()
     print(sv.summary())
-    if sv.stale:
-        print(f"  from other code: {', '.join(sv.stale[:6])}"
-              f"{' …' if len(sv.stale) > 6 else ''}")
+    for label, names in (("from other code", sv.stale),
+                         ("this code, edited tree", sv.uncommitted)):
+        if names:
+            print(f"  {label}: {', '.join(names[:6])}"
+                  f"{' …' if len(names) > 6 else ''}")
 
     print(f"\n-> {csv}\n-> {md}")
 
