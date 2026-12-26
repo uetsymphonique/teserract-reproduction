@@ -395,6 +395,43 @@ def _ember() -> list[Row]:
     return rows
 
 
+def _ember_tenfold() -> list[Row]:
+    """Figure 8a's seventh series: the flat `F1 (10-fold CV)` reference line.
+
+    P2 prints no value for it -- it is a line on a plot -- so both rows are
+    `no_number`. They are here because the line is the thing the six curves
+    are evidence *against*, and a ledger that carried the curves but not the
+    baseline would be recording the measurement while dropping its point.
+
+    The sigma-hat ratio is the one collected: three of the four time-aware
+    arms are tested at 36.72%, and so was P2's own subset, so this line and
+    those curves describe the same distribution. The `natural` variant costs
+    31.2 h against 22.6 h and pairs with only one arm.
+    """
+    cmd = ("experiments/fig08_tenfold_ember.py "
+           "(via fig08_tenfold_ember.sh --ratio sigma)")
+    src = "fig08-ember-tenfold-sigma-mean.csv"
+    d = _load_csv(src)
+    if d is None:
+        return [_missing("Figure 8", "ember", "F1 (10-fold CV)", src, cmd)]
+    f1 = float(d.f1.iloc[0])
+    rows = [Row("Figure 8", "ember", "F1 (10-fold CV), 10 folds at sigma-hat",
+                round(f1, 4), None, src, cmd,
+                note=f"std across folds {float(d.f1_std.iloc[0]):.4f}; "
+                     "P2 draws this line but prints no value for it")]
+    arms = _load_csv("fig08-ember-summary.csv")
+    if arms is not None and "paper-rate" in set(arms.arm):
+        aut = float(arms.set_index("arm").loc["paper-rate", "aut_f1"])
+        rows.append(Row(
+            "Figure 8", "ember",
+            "cost of ignoring time: 10-fold CV minus AUT(F1,21m)",
+            round(f1 - aut, 4), None, "— (derived)", cmd,
+            note="the whole argument of TESSERACT, in one number: what a "
+                 "paper with no C1 would report, minus what the same model "
+                 "and data deliver when tested forward in time"))
+    return rows
+
+
 def _ember_selection() -> list[Row]:
     """What the public EMBER holds for 2017-2018, against P2 §5.1's counts.
 
@@ -784,4 +821,5 @@ COLLECTORS: dict[str, callable] = {
     "Probe: seeds": _seeds,
     "Probe: GPU determinism": _gpudet,
     "Dataset: EMBER": _ember_selection,
+    "Figure 8 10-fold": _ember_tenfold,
 }

@@ -1,6 +1,6 @@
 # Reproduction results ledger — P2 (TESSERACT Extended)
 
-Generated 2026-12-26T02:00:21 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Generated 2026-12-26T19:10:38 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Each row: our number, the number the paper publishes (if any), and **the command that produced it**. `no_number` means the paper publishes no corresponding value — not that we failed.
 
@@ -9,7 +9,7 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | match | 90 |
 | mismatch | 40 |
 | no_number | 63 |
-| missing | 5 |
+| missing | 6 |
 
 ## Detail
 
@@ -213,6 +213,7 @@ Each row: our number, the number the paper publishes (if any), and **the command
 | Dataset: EMBER | — | total | 1500000 | 403730 | 1096270.0 | mismatch | ember-selection.csv |  |
 | Dataset: EMBER | — | overall malware rate | 0.5333 | 0.3672 | 0.1661 | mismatch | ember-selection.csv | P2's own ratio is below EVERY month of the public data but one, so malware was downsampled by some unstated rule |
 | Dataset: EMBER | — | months covered | 24 | 24 | 0.0 | match | ember-selection.csv | 24 months = 3 training + 21 test, matching P2's AUT(F1,21m) |
+| Figure 8 | ember | F1 (10-fold CV) |  |  |  | missing | fig08-ember-tenfold-sigma-mean.csv | not run yet |
 
 ## Commands to regenerate
 
@@ -227,6 +228,7 @@ Each row: our number, the number the paper publishes (if any), and **the command
 - `experiments/fig07_algorithm1.py --model deepdrebin --part tune table3 fig7`
 - `experiments/fig07_algorithm1.py --model drebin --part tune table3 fig7`
 - `experiments/fig08_09_ember.py (via fig08_09_ember.sh)`
+- `experiments/fig08_tenfold_ember.py (via fig08_tenfold_ember.sh --ratio sigma)`
 - `experiments/fig10_11_delay.py (φ=σ̂)`
 - `experiments/fig10_11_delay.py --model deepdrebin`
 - `experiments/fig10_11_delay.py --model drebin`

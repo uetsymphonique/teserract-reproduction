@@ -12,3 +12,6 @@ __pycache__/
 # CÓ THEO DÕI: results/ (3,3 MB). Đây là chủ ý, không phải sơ suất —
 # mục đích của repo này là buộc kết quả vào đúng phiên bản mã sinh ra nó
 # (as-implemented lineage, DMBOK Ch12 §4.1). Một commit = mã + số liệu.
+
+# Nhat ky cac lan chay dai (khong vao git; ket qua that nam o results/)
+logs/

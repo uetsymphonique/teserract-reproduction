@@ -197,3 +197,4 @@ Dataset: EMBER,—,malware in 2017-2018,800000,148231,651769.0,mismatch,False,em
 Dataset: EMBER,—,total,1500000,403730,1096270.0,mismatch,False,ember-selection.csv,experiments/ember_prepare.py,
 Dataset: EMBER,—,overall malware rate,0.5333,0.3672,0.1661,mismatch,False,ember-selection.csv,experiments/ember_prepare.py,"P2's own ratio is below EVERY month of the public data but one, so malware was downsampled by some unstated rule"
 Dataset: EMBER,—,months covered,24,24,0.0,match,False,ember-selection.csv,experiments/ember_prepare.py,"24 months = 3 training + 21 test, matching P2's AUT(F1,21m)"
+Figure 8,ember,F1 (10-fold CV),,,,missing,False,fig08-ember-tenfold-sigma-mean.csv,experiments/fig08_tenfold_ember.py (via fig08_tenfold_ember.sh --ratio sigma),not run yet
