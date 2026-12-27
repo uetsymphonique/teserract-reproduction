@@ -239,9 +239,31 @@ def _integer_months(ax) -> None:
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
 
 
+def _tenfold_f1() -> float | None:
+    """Figure 8a's seventh series, if `fig08_tenfold_ember.py` has been run.
+
+    P2 draws `F1 (10-fold CV)` as a flat line across the whole x-axis: a
+    10-fold CV has no notion of a test period, so the one number it produces
+    is the same at every month. The gap between that line and the decaying
+    mw-F1 curve IS the paper's argument, which is why it is worth the five
+    hours the run costs.
+
+    Returns None when the CSV is absent, so the figure still builds with six
+    series instead of failing. Reading it here rather than recomputing keeps
+    the expensive run and the cheap plot in separate scripts.
+    """
+    path = io.result_path("fig08-ember-tenfold-sigma-mean.csv")
+    if not path.exists():
+        log.info("no 10-fold CSV at %s — plotting 6 of Figure 8a's 7 series",
+                 path.name)
+        return None
+    return float(pd.read_csv(path, float_precision="round_trip").f1.iloc[0])
+
+
 def _plot_decay(results: dict, arms) -> None:
     """Figure 8a: the three metrics over the 21 test periods, one panel each."""
     have = [a for a in arms if a in results]
+    tenfold = _tenfold_f1()
     fig, axes = plotting.panel(len(have))
     for ax, arm in zip(axes, have):
         m = results[arm].metrics
@@ -259,13 +281,27 @@ def _plot_decay(results: dict, arms) -> None:
             ax.plot(x, m[f"{col}_n"], color=theme.SERIES_COLORS[col],
                     linewidth=1.5, linestyle=":", alpha=0.75,
                     label=f"{label} (gw)")
+        if tenfold is not None:
+            # Grey, not a fourth hue: this is a baseline that recedes, which
+            # is the documented purpose of TUNING_COLORS["baseline"]. Drawing
+            # it in a series colour would claim it is a peer measurement, and
+            # it is not -- it is what the same classifier scores when the
+            # time axis is shuffled away.
+            ax.axhline(tenfold, color=theme.TUNING_COLORS["baseline"],
+                       linewidth=1.5, linestyle="--",
+                       label=f"F1 (10-fold CV) = {tenfold:.4f}")
         ax.set_title(f"EMBER — {arm}", fontsize=9.5)
         ax.set_xlabel("Testing period (month)")
         ax.set_ylim(0, 1.02)
         _integer_months(ax)
     axes[0].set_ylabel("Score")
+    # Seven entries, so seven columns: at the default six the legend wrapped
+    # to a second row and sat on top of "Testing period (month)" in three of
+    # the four panels. `legend_y` then has to drop to clear the x-label --
+    # exactly the adjustment `plotting.finish`'s docstring warns about.
     out = plotting.finish(
         fig, "fig08-ember", legend_from=axes[0],
+        legend_cols=7, legend_y=-0.15,
         title="Figure 8a — EMBER time decay on the FULL public dataset "
               "(P2's subset is not reconstructible)")
     print(f"-> {out}")

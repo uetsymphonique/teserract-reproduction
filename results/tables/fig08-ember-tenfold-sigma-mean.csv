@@ -1,0 +1,2 @@
+ratio,folds,f1,precision,recall,f1_gw,f1_std
+sigma,10,0.988727,0.994196,0.983318,0.993515,0.000388
