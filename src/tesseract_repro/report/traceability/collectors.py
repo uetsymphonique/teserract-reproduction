@@ -1,6 +1,6 @@
 """One collector function per P2 artifact — this is the *knowledge of the paper*.
 
-These 515 lines used to share a file with the ledger engine. The two change
+These 515 lines used to share a file with the traceability matrix engine. The two change
 for entirely different reasons: the engine changes when we change how we
 score, while the functions below change when we read one more figure, or
 discover we had misread a table.
@@ -15,7 +15,7 @@ from __future__ import annotations
 import numpy as np
 
 from tesseract_repro.paper import reference
-from tesseract_repro.report.ledger.row import TOL_AUT, Row, _aut, _load_csv, _load_json, _missing
+from tesseract_repro.report.traceability.row import TOL_AUT, Row, _aut, _load_csv, _load_json, _missing
 
 # ======================================================================
 #  One artifact at a time. Each function returns list[Row].
@@ -400,7 +400,7 @@ def _ember_tenfold() -> list[Row]:
 
     P2 prints no value for it -- it is a line on a plot -- so both rows are
     `no_number`. They are here because the line is the thing the six curves
-    are evidence *against*, and a ledger that carried the curves but not the
+    are evidence *against*, and a traceability matrix that carried the curves but not the
     baseline would be recording the measurement while dropping its point.
 
     The sigma-hat ratio is the one collected: three of the four time-aware
@@ -678,7 +678,7 @@ def _table4_rejection() -> list[Row]:
 #
 #  `collect()` used to call a hand-written chain of functions. The
 #  consequence: an artifact with no collector quietly vanished from the
-#  ledger — exactly how Table 4 was missed round after round. Declaring it
+#  traceability matrix — exactly how Table 4 was missed round after round. Declaring it
 #  here puts the two lists side by side so `engine.check_coverage` can compare
 #  them.
 #

@@ -83,9 +83,9 @@ def _ensure_parent(path: Path) -> Path:
 _BUCKETS = {".json": "runs", ".csv": "tables", ".png": "figures",
             ".pdf": "figures", ".svg": "figures"}
 
-#: The ledger is the index of everything else, so it stays at the top where
+#: The traceability matrix is the index of everything else, so it stays at the top where
 #: someone opening `results/` sees it first.
-_AT_ROOT = frozenset({"LEDGER.csv", "LEDGER.md"})
+_AT_ROOT = frozenset({"TRACEABILITY.csv", "TRACEABILITY.md"})
 
 
 def bucket_of(filename: str) -> str:

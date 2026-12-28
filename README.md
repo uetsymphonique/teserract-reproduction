@@ -65,7 +65,7 @@ codespace/
 │   │   │   └── conformal.py     ICE/CCE cho TRANSCENDENT
 │   │   └── report/            tầng 3 — đối chiếu
 │   │       ├── reporting.py     so kết quả với bài báo
-│   │       └── ledger/          sổ cái: row / collectors / inventory / engine
+│   │       └── traceability/    traceability matrix: row / collectors / inventory / engine
 │   └── vendor/              ◄ mã ĐI MƯỢN **có chạy** — gốc nguồn thứ hai
 │       ├── tesseract/         thư viện gốc S2Lab; 25 chỗ import, KHÔNG bỏ được
 │       ├── ember/             dùng ở ml/datasets/ember.py (Hình 8/9 còn tắc)
@@ -82,16 +82,16 @@ codespace/
 │   ├── tab01_bias_settings.py       Bảng 1
 │   ├── tab04_costs.py               Bảng 4
 │   ├── probe_timestamp_axis.py      phản biện C1 — KHÔNG phải hiện vật của P2
-│   └── make_ledger.py               dựng sổ cái
+│   └── make_traceability.py         dựng traceability matrix
 ├── vendor-reference/      mã bên thứ ba giữ để THAM KHẢO — NGOÀI đường import
 │   └── transcend/           không ai import; vật chứng cho os.urandom
 ├── cache/                 sản phẩm trung gian (sinh lại được, xoá thoải mái)
 ├── results/               CÓ theo dõi trong git
-│   ├── LEDGER.csv           chỉ mục — mở results/ là thấy đầu tiên
-│   ├── LEDGER.md
-│   ├── runs/      44 JSON   một file = một lượt experiment.run(): bằng chứng thô
-│   ├── tables/    27 CSV    bảng số để đối chiếu với bài báo
-│   └── figures/   15 PNG
+│   ├── TRACEABILITY.csv           chỉ mục — mở results/ là thấy đầu tiên
+│   ├── TRACEABILITY.md
+│   ├── runs/      54 JSON   một file = một lượt experiment.run(): bằng chứng thô
+│   ├── tables/    38 CSV    bảng số để đối chiếu với bài báo
+│   └── figures/   17 PNG
 └── tests/                 pipeline · layering · provenance · vendor_boundary
                            · script_conventions · results_layout
 ```
@@ -103,8 +103,8 @@ Hình 13 *và* đường cơ sở của Hình 12 — gom theo hiện vật thì 
 bản hoặc chọn một chỗ tuỳ tiện.
 
 Quy tắc nằm gọn trong `io._BUCKETS` và được `tests/test_results_layout.py`
-cưỡng chế. Sổ cái lưu **tên file trần** chứ không lưu đường dẫn, nên đổi bố
-cục chỉ sửa một hàm; 148 dòng `source`/`command` không phải viết lại.
+cưỡng chế. Traceability matrix lưu **tên file trần** chứ không lưu đường dẫn,
+nên đổi bố cục chỉ sửa một hàm; 200 dòng `source`/`command` không phải viết lại.
 
 Ba quy ước của `experiments/` được **test cưỡng chế**
 (`tests/test_script_conventions.py`), không phải nhắc nhau giữ:

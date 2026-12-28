@@ -2,7 +2,7 @@
 
 WHY THIS TEST EXISTS. A directory layout is only a suggestion: Python is
 perfectly happy to let `tesseract_repro/core/io.py` import
-`tesseract_repro.report.ledger` and create an invisible dependency cycle,
+`tesseract_repro.report.traceability` and create an invisible dependency cycle,
 until some harmless `import` elsewhere breaks. Before the layers were split
 out, all 19 modules sat flat in one directory and `config` was imported by 11
 of them — there was no way to *detect* a dependency pointing the wrong way.
@@ -13,7 +13,7 @@ Four layers; imports may only go downwards:
        tesseract_repro.settings  run configuration
     1  tesseract_repro.core      infrastructure: config, io, cli, theme, plotting
     2  tesseract_repro.ml        domain logic: models, features, sampling, runners
-    3  tesseract_repro.report    comparison and the ledger
+    3  tesseract_repro.report    comparison and the traceability matrix
 
 To add a layer or change the rule, edit `LAYER` here — deliberately.
 """

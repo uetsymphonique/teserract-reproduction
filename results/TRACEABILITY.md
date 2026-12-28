@@ -1,6 +1,6 @@
-# Reproduction results ledger — P2 (TESSERACT Extended)
+# Reproduction traceability matrix — P2 (TESSERACT Extended)
 
-Generated 2026-12-27T18:52:49 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
+Generated 2026-12-29T00:44:04 · Python 3.12.16 · numpy 2.0.2 · pandas 2.2.3
 
 Each row: our number, the number the paper publishes (if any), and **the command that produced it**. `no_number` means the paper publishes no corresponding value — not that we failed.
 

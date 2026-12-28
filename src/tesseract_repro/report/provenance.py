@@ -69,7 +69,7 @@ def survey(runs_dir: Path | None = None) -> Survey:
             # its hash describes code that was never committed anywhere, so
             # nobody else can check it out and re-run it. But it is NOT "from
             # other code" -- that bucket used to swallow this case, and the
-            # ledger then reported six runs finished minutes earlier as
+            # traceability matrix then reported six runs finished minutes earlier as
             # coming from code they had not come from. Separate verdicts for
             # separate facts.
             uncommitted.append(path.name)

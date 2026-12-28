@@ -1,4 +1,4 @@
-"""The ledger's unit: one row, plus a few shared result-reading helpers.
+"""The traceability matrix's unit: one row, plus a few shared result-reading helpers.
 
 Kept apart from `collectors.py` because the two change for different reasons:
 `Row` changes when we change *how we record* (a new column, a new tolerance),
@@ -36,7 +36,7 @@ class Row:
     #: AUT *levels* (0-1) and is far too loose for a quantity that is itself
     #: a difference. P2's Algorithm 1 claims a gain of +0.03 on EMBER; we
     #: measure -0.0088. Under TOL_AUT = 0.05 that scored `match`, i.e. the
-    #: ledger reported a claim as reproduced while our number had the
+    #: traceability matrix reported a claim as reproduced while our number had the
     #: opposite SIGN. A row that compares two deltas must say so.
     tol: float | None = None
 

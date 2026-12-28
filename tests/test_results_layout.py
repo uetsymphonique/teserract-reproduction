@@ -5,8 +5,8 @@ month: a new script calls `open("results/x.csv", "w")`, nobody notices, and
 the tree becomes a lie. These tests make the layout a property of the code.
 
     results/
-    ├── LEDGER.csv          the index — stays at the top
-    ├── LEDGER.md
+    ├── TRACEABILITY.csv          the index — stays at the top
+    ├── TRACEABILITY.md
     ├── runs/               one JSON per `experiment.run()`: the raw evidence
     ├── tables/             CSV tables of numbers, read against the paper
     └── figures/            PNG
@@ -41,8 +41,8 @@ def test_there_are_results_to_check():
     ("table3-drebin.csv", "tables"),
     ("fig3-drebin.csv", "tables"),
     ("fig1-distribution.png", "figures"),
-    ("LEDGER.csv", ""),
-    ("LEDGER.md", ""),
+    ("TRACEABILITY.csv", ""),
+    ("TRACEABILITY.md", ""),
 ])
 def test_bucket_of_routes_by_kind(name, sub):
     assert io.bucket_of(name) == sub
@@ -76,21 +76,21 @@ def test_no_unexpected_subdirectories():
         "Add the kind to io._BUCKETS and to ALLOWED_DIRS here, deliberately.")
 
 
-def test_the_ledger_stays_at_the_top():
-    """`results/LEDGER.csv` is the entry point; burying it defeats the point."""
-    for name in ("LEDGER.csv", "LEDGER.md"):
+def test_the_matrix_stays_at_the_top():
+    """`results/TRACEABILITY.csv` is the entry point; burying it defeats the point."""
+    for name in ("TRACEABILITY.csv", "TRACEABILITY.md"):
         assert (RESULTS / name).is_file(), f"{name} is not at results/ top level"
 
 
-def test_the_ledger_cites_bare_file_names_not_paths():
+def test_the_matrix_cites_bare_file_names_not_paths():
     """The `source` column names a file, and `io.result_path` finds it.
 
     This is what lets the layout change in one function: no stored path ever
     has to be rewritten.
     """
     import pandas as pd
-    df = pd.read_csv(RESULTS / "LEDGER.csv")
+    df = pd.read_csv(RESULTS / "TRACEABILITY.csv")
     with_sep = sorted({s for s in df.source.dropna() if "/" in str(s)})
     assert not with_sep, (
-        f"the ledger stores paths, not names: {with_sep}. Store the bare file "
+        f"the traceability matrix stores paths, not names: {with_sep}. Store the bare file "
         "name so a layout change stays inside io.result_path.")

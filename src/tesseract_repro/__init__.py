@@ -9,7 +9,7 @@ Layout — four layers, dependencies may only point downwards
     tesseract_repro.core       layer 1  config, io, cli, theme, plotting
     tesseract_repro.ml         layer 2  models, features, sampling, experiment,
                                         tuning, conformal, datasets/
-    tesseract_repro.report     layer 3  reporting, ledger/
+    tesseract_repro.report     layer 3  reporting, traceability matrix/
 
 `tests/test_layering.py` parses every file's AST and fails on any dependency
 that points up a layer. The directory tree is only a hint; the test is the

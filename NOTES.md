@@ -2217,3 +2217,57 @@ Bảng 4 Drebin, −0,0431 so với +0,021.
 **17/17 tạo tác của P2 đã có số.** Hình 8 và Hình 9 chuyển từ `missing` sang có
 giá trị ở nhánh ember; nhánh hidost vẫn `missing` (Hidost không có bản tải công
 khai, kiểm 2026-12-17). Sổ cái 198 dòng.
+
+---
+
+## Đổi tên: "sổ cái" → traceability matrix (2026-12-29)
+
+Khi soạn quy ước thuật ngữ cho bài viết, phát hiện ba term trong bản nháp là
+**vay mượn của chuyên ngành khác**, và "sổ cái" là chỗ nặng nhất:
+
+| bản nháp | vay từ | term đúng |
+|---|---|---|
+| sổ cái | kế toán | **traceability matrix** |
+| hiện vật / tạo tác *(dùng lẫn hai từ)* | khảo cổ, bảo tàng | **artifact** |
+| độ đặc hiệu | chẩn đoán y khoa | **recall (gw)** |
+
+Không chỉ sai ngành — "sổ cái" còn bỏ phí một term đúng. Thứ tạo tác này nối
+mỗi con số bài báo công bố → giá trị ta đo → file nguồn → lệnh sinh ra nó.
+Đó đúng định nghĩa *traceability matrix* trong software/requirements
+engineering, và traceability cùng họ khái niệm với *lineage* (DMBOK Ch12 §4.1),
+nên gọi đúng tên thì artifact tự neo vào khung lý thuyết của báo cáo thay vì
+là một ẩn dụ đi mượn.
+
+**Đã đổi trong mã, không chỉ trong bài viết.** Nếu tên trong văn bản lệch tên
+trong repo thì đó chính là một lỗi lineage — đúng thứ báo cáo phê phán.
+
+```
+results/LEDGER.csv                  -> results/TRACEABILITY.csv
+results/LEDGER.md                   -> results/TRACEABILITY.md
+src/tesseract_repro/report/ledger/  -> .../report/traceability/
+experiments/make_ledger.py          -> experiments/make_traceability.py
+```
+
+Kèm theo: fixture `ledger_df` → `traceability_df`, ba tên test, và toàn bộ
+docstring/comment. `git mv` nên lịch sử từng file giữ nguyên.
+
+Nghiệm thu: **201 test xanh**, pyflakes sạch trên `src/tesseract_repro/`,
+`tests/`, `experiments/`; dựng lại matrix cho **đúng 200 dòng, 17/17 artifact,
+90 khớp / 40 lệch / 65 no_number / 5 missing** — không ô nào đổi.
+
+**Các mục nhật ký phía trên vẫn dùng tên cũ.** Đó là chủ ý: chúng ghi việc đã
+xảy ra vào thời điểm đó. Sửa lại thành tên mới sẽ làm bản ghi nói sai về quá
+khứ của chính nó.
+
+### Một lỗi môi trường lộ ra nhân tiện
+
+`pytest` báo một lỗi **không liên quan đến việc đổi tên**:
+`ModuleNotFoundError: No module named 'hypercube'`. Nguyên nhân: thư mục
+`midterm-project/` đã được đổi tên thành `brainstorm/`, trong khi hai gói cài
+chế độ editable (`hypercube-ml`, `android_malware_detectors`) vẫn giữ đường dẫn
+tuyệt đối cũ trong `__editable___*_finder.py` ở site-packages.
+
+Đáng ghi lại vì nó đúng chủ đề: **một liên kết trỏ tới đường dẫn tuyệt đối,
+không ai kiểm, mục đi lúc nào không biết** — cùng một lớp lỗi với hai URL 404
+trong mục Availability của P2, chỉ khác là lần này xảy ra trong chính repo của
+người đi phê phán.

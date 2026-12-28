@@ -1,4 +1,4 @@
-"""The ledger engine: gather the collectors, check coverage, render Markdown.
+"""The traceability engine: gather the collectors, check coverage, render Markdown.
 
 It knows nothing about P2's content — that knowledge lives in `collectors.py`
 and `inventory.py`. So changing how we score, or how we print the table, does
@@ -9,9 +9,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from tesseract_repro.report.ledger.collectors import COLLECTORS
-from tesseract_repro.report.ledger.inventory import EXTRA_ARTIFACTS, INVENTORY
-from tesseract_repro.report.ledger.row import Row
+from tesseract_repro.report.traceability.collectors import COLLECTORS
+from tesseract_repro.report.traceability.inventory import EXTRA_ARTIFACTS, INVENTORY
+from tesseract_repro.report.traceability.row import Row
 
 __all__ = ["collect", "to_markdown", "check_coverage", "coverage_summary",
            "_artifact_key", "INVENTORY", "EXTRA_ARTIFACTS"]
@@ -29,7 +29,7 @@ def _artifact_key(name: str) -> str:
 def check_coverage(df: pd.DataFrame) -> None:
     """Assert that every inventoried artifact has at least one row.
 
-    Raises `AssertionError` rather than printing a warning: a ledger that
+    Raises `AssertionError` rather than printing a warning: a traceability matrix that
     builds successfully while missing an artifact becomes itself a source of
     wrong numbers.
     """
@@ -43,7 +43,7 @@ def check_coverage(df: pd.DataFrame) -> None:
     if unknown:
         problems.append(f"rows for artifacts not in the inventory: {unknown}")
     if problems:
-        raise AssertionError("the ledger does not cover the inventory — " + " | ".join(problems))
+        raise AssertionError("the traceability matrix does not cover the inventory — " + " | ".join(problems))
 
 
 def coverage_summary(df: pd.DataFrame) -> tuple[int, int, list[str]]:
@@ -51,7 +51,7 @@ def coverage_summary(df: pd.DataFrame) -> tuple[int, int, list[str]]:
 
     "Has a number" = at least one row that is not `missing`. An artifact whose
     rows are all `missing` is not reproduced yet, even though it appears in
-    the ledger.
+    the traceability matrix.
     """
     done = {_artifact_key(a) for a in df[df.status != "missing"].artifact}
     have = [k for k in INVENTORY if k in done]
@@ -71,7 +71,7 @@ def collect() -> pd.DataFrame:
         # A tolerance can only say "how far"; it cannot say "which way".
         # Recorded per row so a reader never has to work it out from two
         # columns, and so nothing can score `match` while pointing the
-        # opposite way without the ledger saying so.
+        # opposite way without the traceability matrix saying so.
         rec["sign_flip"] = r.sign_flips()
         recs.append(rec)
     df = pd.DataFrame(recs)[COLUMNS]
@@ -84,7 +84,7 @@ def to_markdown(df: pd.DataFrame) -> str:
     from datetime import datetime
 
     counts = df.status.value_counts().to_dict()
-    out = ["# Reproduction results ledger — P2 (TESSERACT Extended)", "",
+    out = ["# Reproduction traceability matrix — P2 (TESSERACT Extended)", "",
            f"Generated {datetime.now().isoformat(timespec='seconds')} · "
            f"Python {platform.python_version()} · numpy {np.__version__} · "
            f"pandas {pd.__version__}", "",

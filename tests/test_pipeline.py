@@ -588,7 +588,7 @@ def test_logits_are_batch_size_invariant():
 
 
 # ======================================================================
-#  Refactor 2026-12-22: a shared dataset interface + ledger coverage checks
+#  Refactor 2026-12-22: a shared dataset interface + traceability coverage checks
 # ======================================================================
 
 def test_both_datasets_satisfy_the_protocol():
@@ -659,34 +659,34 @@ def test_coverage_check_catches_a_missing_artifact():
     """This is the check that caught the missing Table 4 and the folded-in Figure 9."""
     import pandas as pd
     import pytest
-    from tesseract_repro.report import ledger
+    from tesseract_repro.report import traceability
 
-    full = pd.DataFrame({"artifact": list(ledger.INVENTORY),
-                         "status": ["match"] * len(ledger.INVENTORY)})
-    ledger.check_coverage(full)                      # complete -> no error
+    full = pd.DataFrame({"artifact": list(traceability.INVENTORY),
+                         "status": ["match"] * len(traceability.INVENTORY)})
+    traceability.check_coverage(full)                      # complete -> no error
 
     with pytest.raises(AssertionError, match="Table 4"):
-        ledger.check_coverage(full[full.artifact != "Table 4"])
+        traceability.check_coverage(full[full.artifact != "Table 4"])
 
     with pytest.raises(AssertionError, match="not in the inventory"):
-        ledger.check_coverage(pd.concat([full, pd.DataFrame(
+        traceability.check_coverage(pd.concat([full, pd.DataFrame(
             {"artifact": ["Table 99"], "status": ["match"]})]))
 
 
 def test_inventory_matches_paper_structure():
     """P2 has exactly 13 figures + 4 tables. Table 4 was once missing from this count."""
-    from tesseract_repro.report import ledger
+    from tesseract_repro.report import traceability
 
-    figs = [k for k in ledger.INVENTORY if k.startswith("Figure")]
-    tabs = [k for k in ledger.INVENTORY if k.startswith("Table")]
+    figs = [k for k in traceability.INVENTORY if k.startswith("Figure")]
+    tabs = [k for k in traceability.INVENTORY if k.startswith("Table")]
     assert len(figs) == 13, figs
     assert len(tabs) == 4, tabs
-    assert "Figure 14" in ledger.EXTRA_ARTIFACTS      # ours, not P2's
-    assert "Figure 14" not in ledger.INVENTORY
+    assert "Figure 14" in traceability.EXTRA_ARTIFACTS      # ours, not P2's
+    assert "Figure 14" not in traceability.INVENTORY
 
 
 def test_panel_names_fold_into_parent_artifact():
-    from tesseract_repro.report.ledger import _artifact_key
+    from tesseract_repro.report.traceability import _artifact_key
     assert _artifact_key("Figure 2c") == "Figure 2"
     assert _artifact_key("Table 4") == "Table 4"
 
@@ -696,8 +696,8 @@ def test_panel_names_fold_into_parent_artifact():
 # mistakenly wrote `from tesseract_repro import config  # noqa: E402, theme` —
 # `theme` landed in the COMMENT, not in the import list. `plotting.base_style()`
 # and 6 figure scripts therefore raised NameError. Neither the 53 tests nor the
-# ledger md5 comparison noticed, because no test called a plotting function and
-# the ledger only reads JSON/CSV already on disk.
+# traceability md5 comparison noticed, because no test called a plotting function and
+# the traceability matrix only reads JSON/CSV already on disk.
 # This class of bug is STATIC; catch it with a static tool, not by eye.
 def test_no_undefined_names_in_source():
     import subprocess

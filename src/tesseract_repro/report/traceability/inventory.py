@@ -9,12 +9,12 @@ __all__ = ["INVENTORY", "EXTRA_ARTIFACTS"]
 #  P2's Table 4 was missed across several rounds of reporting. The cause was
 #  not one moment of carelessness: `collect()` used to call a hand-written
 #  list of functions, so an artifact with NO collector simply never appeared —
-#  no error, no warning, not one ledger row. A silent omission.
+#  no error, no warning, not one traceability row. A silent omission.
 #
 #  INVENTORY is an independent claim: "P2 has exactly these 17 artifacts". It
 #  is read off the paper's contents, not off the code. `collect()` compares
 #  the two sides and **raises** if they differ. Adding an artifact to the
-#  inventory and forgetting to write its collector makes the ledger fail to
+#  inventory and forgetting to write its collector makes the traceability matrix fail to
 #  build — which is the behaviour we want.
 #
 #  This is a deliberately reduced version of the "each experiment declares its

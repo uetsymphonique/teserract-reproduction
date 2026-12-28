@@ -1,5 +1,5 @@
 #!/bin/bash
-# Table 4, the phi = phi*_F1 column for DeepDrebin -- the last 12 ledger cells
+# Table 4, the phi = phi*_F1 column for DeepDrebin -- the last 12 traceability cells
 # that are neither blocked by the paper nor by missing data.
 #
 # WHY A LAUNCHER AND NOT A BARE COMMAND

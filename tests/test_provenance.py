@@ -1,10 +1,10 @@
-"""The ledger must trace back to code that still exists — not just to a string.
+"""The traceability matrix must trace back to code that still exists — not just to a string.
 
-WHY THIS TEST EXISTS. The ledger's `command` column is a promise that "running
+WHY THIS TEST EXISTS. The traceability matrix's `command` column is a promise that "running
 this command reproduces that number". The promise was never checked. Two ways
 it fails silently:
 
-  1.  Rename a script -> 146/148 ledger rows point at nothing. This very
+  1.  Rename a script -> 146/148 traceability rows point at nothing. This very
       refactor renamed all 11 scripts; a missed `sed` would go unreported.
   2.  Error 3 (see NOTES.md): `results/` once held numbers from TWO code
       versions for the same figure, because nothing tied a result to the code
@@ -24,40 +24,40 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(scope="module")
-def ledger_df():
-    from tesseract_repro.report import ledger
-    return ledger.collect()
+def traceability_df():
+    from tesseract_repro.report import traceability
+    return traceability.collect()
 
 
 def _scripts_in(cmd: str) -> list[str]:
     return re.findall(r"experiments/([A-Za-z_0-9]+)\.py", str(cmd))
 
 
-def test_every_command_names_a_script_that_exists(ledger_df):
+def test_every_command_names_a_script_that_exists(traceability_df):
     missing = sorted({
-        name for cmd in ledger_df["command"].dropna()
+        name for cmd in traceability_df["command"].dropna()
         for name in _scripts_in(cmd)
         if not (ROOT / "experiments" / f"{name}.py").exists()})
     assert not missing, (
-        f"the ledger points at scripts that do not exist: {missing}. "
+        f"the traceability matrix points at scripts that do not exist: {missing}. "
         "Renaming a script must update the `command` column in the same commit.")
 
 
-def test_most_rows_actually_carry_a_command(ledger_df):
+def test_most_rows_actually_carry_a_command(traceability_df):
     """A row without a regeneration command cannot be verified."""
-    has = ledger_df["command"].fillna("").str.contains("experiments/").sum()
-    assert has >= 0.9 * len(ledger_df), (
-        f"only {has}/{len(ledger_df)} rows carry a regeneration command")
+    has = traceability_df["command"].fillna("").str.contains("experiments/").sum()
+    assert has >= 0.9 * len(traceability_df), (
+        f"only {has}/{len(traceability_df)} rows carry a regeneration command")
 
 
-def test_every_experiment_script_is_reachable_from_the_ledger(ledger_df):
-    """A script in no ledger row means its results are never compared."""
-    named = {n for cmd in ledger_df["command"].dropna() for n in _scripts_in(cmd)}
+def test_every_experiment_script_is_reachable_from_the_matrix(traceability_df):
+    """A script in no traceability row means its results are never compared."""
+    named = {n for cmd in traceability_df["command"].dropna() for n in _scripts_in(cmd)}
     on_disk = {p.stem for p in (ROOT / "experiments").glob("*.py")
-               if p.stem != "make_ledger"}
+               if p.stem != "make_traceability"}
     orphan = sorted(on_disk - named)
     assert not orphan, (
-        f"scripts the ledger never mentions: {orphan}. Either write a collector "
+        f"scripts the traceability matrix never mentions: {orphan}. Either write a collector "
         "for it, or state why it produces no artifact.")
 
 
@@ -310,7 +310,7 @@ def test_a_run_made_against_an_edited_tree_is_never_called_current(tmp_path):
 def test_an_edited_tree_is_not_reported_as_other_code(tmp_path):
     """"Dirty" and "different code" are two facts, and they need two buckets.
 
-    They shared one until the DeepDrebin Table 4 runs landed: the ledger
+    They shared one until the DeepDrebin Table 4 runs landed: the traceability matrix
     announced six runs finished minutes earlier as coming "from other code",
     when their hash was character-for-character the code on disk and the only
     blemish was an uncommitted launcher sitting beside them. A provenance
