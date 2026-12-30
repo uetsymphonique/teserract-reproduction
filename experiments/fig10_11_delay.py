@@ -115,7 +115,7 @@ def _plot_fig11(model: str, curves: dict, fig10_res=None):
     # legend it raises its height and covers the middle panel's x-axis label.
     return plotting.finish(
         fig, f"fig11-{model}", legend_from=axes[0], legend_y=-0.13,
-        title=f"Figure 11 — {model}: uncertainty-based active learning "
+        title=f"{model}: uncertainty-based active learning "
               f"(each curve = % of samples relabelled per month)")
 
 
@@ -133,9 +133,9 @@ def _plot_fig10(model: str, res, base):
     ax.set_ylabel("Score (malware class)")
     ax.set_ylim(0, 1.02)
     ax.legend(fontsize=8, loc="lower left")
-    fig.suptitle(f"Figure 10 — {model}: incremental retraining "
+    fig.suptitle(f"{model}: incremental retraining "
                  f"(solid F1, dashed Recall, dotted Precision)",
-                 x=0.01, ha="left", fontsize=10)
+                 fontsize=10)
     return plotting.save(fig, f"fig10-{model}")
 
 

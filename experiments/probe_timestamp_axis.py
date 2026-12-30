@@ -262,7 +262,7 @@ def plot(arms: dict, model: str, t_dex, t_vts) -> Path:
         for s in ("top", "right"):
             a.spines[s].set_visible(False)
 
-    fig.suptitle("Figure 14 — C1 holds on both axes, yet they give different results",
+    fig.suptitle("C1 holds on both axes, yet they give different results",
                  y=1.02, fontsize=13)
     fig.tight_layout()
     out = plotting.save(fig, f"fig14-timestamp-axis-{model}", dpi=150)

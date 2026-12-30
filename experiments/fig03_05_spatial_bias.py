@@ -120,11 +120,11 @@ def main() -> None:
                      keys=["mw_rate_train", "mw_rate_test"])
 
     p = _plot(f3, "mw_rate_test",
-              f"Figure 3 — {args.model}: sweeping %mw in the test set",
+              f"{args.model}: sweeping %mw in the test set",
               f"fig3-{args.model}")
     print(f"  -> {p}")
     p = _plot(f5, "mw_rate_train",
-              f"Figure 5 — {args.model}: sweeping %mw in the training set",
+              f"{args.model}: sweeping %mw in the training set",
               f"fig5-{args.model}", panels="mw_rate_test")
     print(f"  -> {p}")
 

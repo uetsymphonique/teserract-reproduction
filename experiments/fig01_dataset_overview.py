@@ -71,7 +71,7 @@ def main() -> None:
     ax.set_xticklabels([df.index[i][:4] for i in ticks])
     ax.set_xlabel("Month")
     ax.set_ylabel("Applications")
-    ax.set_title(f"Figure 1 — {df['total'].sum():,} Android applications "
+    ax.set_title(f"{df['total'].sum():,} Android applications "
                  f"by month", loc="left", fontsize=10)
     ax.legend(loc="upper right", ncols=2)
     ax.set_axisbelow(True)

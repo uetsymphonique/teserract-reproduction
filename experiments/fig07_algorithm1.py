@@ -239,8 +239,8 @@ def fig7(ds, model: str, scenarios: list[str], tuned_by_year: dict,
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(handles, labels, ncols=4, fontsize=8, loc="lower center",
                bbox_to_anchor=(0.5, -0.07))
-    fig.suptitle(f"Figure 7 — {model}: before and after Algorithm 1 "
-                 f"(grey = σ̂, blue = φ*)", x=0.01, ha="left", fontsize=10.5)
+    fig.suptitle(f"{model}: before and after Algorithm 1 "
+                 f"(grey = σ̂, blue = φ*)", fontsize=10.5)
     out = plotting.save(fig, f"fig7-{model}")
     print(f"  -> {out}")
     return out

@@ -80,7 +80,7 @@ def _ensure_parent(path: Path) -> Path:
 #: curve, Figure 13 and Figure 12's baseline. Grouping by artifact would force
 #: either six copies of it or one arbitrary home — and an arbitrary home is
 #: exactly the kind of silent decision this project is about.
-_BUCKETS = {".json": "runs", ".csv": "tables", ".png": "figures",
+_BUCKETS = {".json": "runs", ".csv": "tables", ".png": "figures", ".pdf": "figures",
             ".pdf": "figures", ".svg": "figures"}
 
 #: The traceability matrix is the index of everything else, so it stays at the top where

@@ -65,7 +65,7 @@ def main() -> None:
     axes[0].set_ylabel("Cumulative estimate")
     out = plotting.finish(
         fig, "fig13-cumulative", legend_from=axes[0],
-        title="Figure 13 — cumulative estimate (Figure 6 is the point estimate)")
+        title="Cumulative estimate of time decay, against the point estimate")
 
     df = pd.DataFrame(rows)
     reporting.emit(df, "fig13-cumulative", keys=["model", "metric"])

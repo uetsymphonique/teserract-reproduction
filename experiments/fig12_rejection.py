@@ -139,9 +139,9 @@ def _plot(df: pd.DataFrame, model: str, reject_rate: float):
     ax.set_ylabel("Score / rate")
     ax.set_ylim(0, 1.02)
     ax.legend(ncols=3, fontsize=7.5, loc="upper center")
-    fig.suptitle(f"Figure 12 — {model}: rejection via ICE "
+    fig.suptitle(f"{model}: rejection via ICE "
                  f"({reject_rate:.0%} quantile threshold on the calibration set)",
-                 x=0.01, ha="left", fontsize=10.5)
+                 fontsize=10.5)
     return plotting.save(fig, f"fig12-{model}")
 
 

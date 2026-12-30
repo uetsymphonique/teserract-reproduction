@@ -724,7 +724,7 @@ def test_plotting_entry_points_actually_run():
     try:
         # Where the PNG lands is `io.result_path`'s decision, so compare
         # against it instead of spelling the directory out here.
-        assert out.exists() and out == io.result_path("_pytest_smoke.png")
+        assert out.exists() and out == io.result_path("_pytest_smoke.pdf")
     finally:
         out.unlink(missing_ok=True)
 

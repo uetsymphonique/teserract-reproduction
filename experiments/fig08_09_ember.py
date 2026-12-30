@@ -302,7 +302,7 @@ def _plot_decay(results: dict, arms) -> None:
     out = plotting.finish(
         fig, "fig08-ember", legend_from=axes[0],
         legend_cols=7, legend_y=-0.15,
-        title="Figure 8a — EMBER time decay on the FULL public dataset "
+        title="EMBER time decay on the FULL public dataset "
               "(P2's subset is not reconstructible)")
     print(f"-> {out}")
 
@@ -327,7 +327,7 @@ def _plot_tuning(results: dict) -> None:
     _integer_months(ax)
     out = plotting.finish(
         fig, "fig09-ember", legend_from=ax,
-        title="Figure 9a — EMBER before and after Algorithm 1")
+        title="EMBER before and after Algorithm 1")
     print(f"-> {out}")
 
 

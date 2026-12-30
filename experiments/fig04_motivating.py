@@ -104,7 +104,7 @@ def main() -> None:
     out = plotting.finish(
         fig, "fig4-motivating", legend_from=axes[0], legend_cols=3,
         legend_y=-0.1, title_y=1.04,
-        title="Figure 4 — the test set is fixed (90% gw / 10% mw); only the "
+        title="the test set is fixed (90% gw / 10% mw); only the "
               "training composition changes")
 
     df = pd.DataFrame(rows)

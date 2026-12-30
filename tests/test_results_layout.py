@@ -40,7 +40,7 @@ def test_there_are_results_to_check():
     ("alg1-phistar-drebin.json", "runs"),
     ("table3-drebin.csv", "tables"),
     ("fig3-drebin.csv", "tables"),
-    ("fig1-distribution.png", "figures"),
+    ("fig1-distribution.pdf", "figures"),
     ("TRACEABILITY.csv", ""),
     ("TRACEABILITY.md", ""),
 ])
