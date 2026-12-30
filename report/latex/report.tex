@@ -1,0 +1,1368 @@
+\documentclass[12pt, a4paper, reqno, oneside]{book}
+\usepackage[left=2.5cm, right=2cm, top=2cm, bottom=2cm]{geometry}
+\usepackage{amsmath,amsxtra,amssymb,latexsym, amscd,amsthm}
+\usepackage{microtype}
+\usepackage{indentfirst}
+\usepackage{color}
+\usepackage{empheq}
+%+ Ho tro tieng Viet
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}   % can goi vntex
+\else
+  \usepackage{fontspec}
+  \defaultfontfeatures{Ligatures=TeX}
+\fi
+\usepackage[main=vietnamese,english]{babel}
+\usepackage{amsmath}
+\usepackage[mathscr]{eucal}
+\usepackage{amsfonts}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{listings}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{verbatim}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{tkz-graph}
+\usetikzlibrary {positioning}
+\usepackage{float}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\floatname{algorithm}{Thuật toán}
+\usepackage{subfigure}
+\usepackage{pgfplots}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{rotating}
+\usepackage{longtable}
+\usepackage{supertabular}
+\fancyhf{}
+\fancyhead[LO,RE]{\small{\leftmark}}
+\fancyfoot[C]{ \thepage}
+\usepackage[normalem]{ulem}
+\usepackage{pdfpages}
+\usepackage{niceframe}
+\usepackage[square,numbers]{natbib}
+\usepackage{subcaption,booktabs}
+\usepackage{chngcntr}
+\usepackage{tabularray}
+\usepackage[labelfont=bf, textfont=it, justification=centering]{caption}
+\captionsetup{labelfont={color=blue, bf}, textfont={color=black, it}}
+
+\hyphenation{op-tical net-works semi-conduc-tor}
+%\input setbmp
+\usepackage[hyphens,spaces,obeyspaces]{url}
+\usepackage[colorlinks,bookmarksopen,bookmarksnumbered,citecolor=blue, colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+
+\renewcommand{\baselinestretch}{1.25}
+
+%Chương không số
+\newcommand \chap[1]{%
+  \chapter*{#1}%
+  \addcontentsline{toc}{chapter}{#1}
+  \markboth{#1}{}
+}
+\newcommand \sect[1]{%
+  \section*{#1}%
+  \addcontentsline{toc}{section}{#1}}
+
+%+ Dinh nghia mot so ky hieu toan hoc.
+\def\B{\mathscr B}
+\def\one{\mathbf 1}
+\def\R{{\mathbb R}}
+\def\LL{{\mathbb L}}
+\newcommand\abs[1]{|#1|}
+\newcommand\set[1]{\{#1\}}
+\newcommand\norm[1]{||#1||}
+\DeclareMathOperator{\vrai}{vrai}
+\DeclareMathOperator{\const}{const}
+\newcommand{\eoproof}{\hfill $\square$}
+\newcommand{\spro}[1]{\left<#1\right>}
+\newcommand{\argmin}{\arg\min}
+
+\counterwithin{algorithm}{chapter}
+\renewcommand{\thealgorithm}{\thechapter.\arabic{algorithm}}
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+\newtheorem{lemma}{\bf Bổ đề}[chapter]
+\newtheorem{theorem}{\bf Định lý}[chapter]
+\newtheorem{proposition}{\bf Mệnh đề}[chapter]
+\newtheorem{corollary}{\bf Hệ quả}[chapter]
+\newtheorem{definition}{\bf Định nghĩa}[chapter]
+\newtheorem{remark}{\bf Chú ý}[section]
+
+%mức tiêu đề
+\titleclass{\subsubsubsection}{straight}[\subsection]
+
+\newcounter{subsubsubsection}[subsubsection]
+\renewcommand\thesubsubsubsection{\thesubsubsection.\arabic{subsubsubsection}}
+\renewcommand\theparagraph{\thesubsubsubsection.\arabic{paragraph}}
+
+\titleformat{\subsubsubsection}
+  {\normalfont\normalsize\bfseries}{\thesubsubsubsection}{1em}{}
+\titlespacing*{\subsubsubsection}
+{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
+
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{5}{\z@}%
+  {3.25ex \@plus1ex \@minus.2ex}%
+  {-1em}%
+  {\normalfont\normalsize\bfseries}}
+\renewcommand\subparagraph{\@startsection{subparagraph}{6}{\parindent}%
+  {3.25ex \@plus1ex \@minus .2ex}%
+  {-1em}%
+  {\normalfont\normalsize\bfseries}}
+\def\toclevel@subsubsubsection{4}
+\def\toclevel@paragraph{5}
+\def\toclevel@paragraph{6}
+\def\l@subsubsubsection{\@dottedtocline{4}{7em}{4em}}
+\def\l@paragraph{\@dottedtocline{5}{10em}{5em}}
+\def\l@subparagraph{\@dottedtocline{6}{14em}{6em}}
+\makeatother
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+%thư mục hình
+\graphicspath{{./figs/}}
+
+\definecolor{mygreen}{rgb}{0,0.6,0}
+\definecolor{mygray}{rgb}{0.5,0.5,0.5}
+\definecolor{mymauve}{rgb}{0.58,0,0.82}
+
+\lstdefinestyle{customc}{
+  belowcaptionskip=1\baselineskip,
+  breaklines=true,
+  frame=single,
+  xleftmargin=\parindent,
+  language=C,
+  showstringspaces=false,
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\bfseries\color{green!40!black},
+  commentstyle=\itshape\color{purple!40!black},
+  identifierstyle=\color{blue},
+  stringstyle=\color{orange},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+}
+
+\lstset{escapechar=@,style=customc}
+
+\definecolor {processblue}{cmyk}{0.96,0,0,0}
+
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+
+\begin{titlepage}
+\begin{center}
+	\begin{tikzpicture}[overlay,remember picture]
+	    \draw [line width=3pt,rounded corners=0pt,
+	        ]
+	        ($ (current page.north west) + (20mm,-20mm) $)
+	        rectangle
+	        ($ (current page.south east) + (-15mm,20mm) $);
+	    \draw [line width=1pt,rounded corners=0pt]
+	        ($ (current page.north west) + (21.5mm,-21.5mm) $)
+	        rectangle
+	        ($ (current page.south east) + (-16.5mm,21.5mm) $);
+	\end{tikzpicture}
+	\\[1mm]
+    \centerline{\bf ĐẠI HỌC QUỐC GIA HÀ NỘI}
+    \centerline{\bf TRƯỜNG ĐẠI HỌC CÔNG NGHỆ}
+    
+    \vspace*{1.8cm}
+    \large
+        \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.23\linewidth]{figs/uet.jpg}
+        \end{figure}
+    \vspace*{1cm}
+    \centerline{\bf TRẦN QUANG MINH}
+    \vspace*{2.5cm}
+    \centerline{\bf PHÂN TÍCH CÁC VẤN ĐỀ QUẢN LÝ DỮ LIỆU}
+    \centerline{\bf TRONG XÂY DỰNG TẬP DỮ LIỆU}
+    \centerline{\bf VÀ HỆ THỐNG AI PHÁT HIỆN MÃ ĐỘC}
+    \vspace*{2.5cm}
+    \centerline{\bf BÁO CÁO GIỮA KỲ}
+    \vspace*{0.2cm}
+    \centerline{\bf Môn học: Quản lý Dữ liệu}
+    
+    \vfill
+    \centerline{\bf Hà Nội - 2026}
+    \vspace{13pt}
+\end{center}
+\end{titlepage}
+
+\newpage
+
+\begin{titlepage}
+\begin{center}
+	\begin{tikzpicture}[overlay,remember picture]
+	    \draw [line width=3pt,rounded corners=0pt,
+	        ]
+	        ($ (current page.north west) + (20mm,-20mm) $)
+	        rectangle
+	        ($ (current page.south east) + (-15mm,20mm) $);
+	    \draw [line width=1pt,rounded corners=0pt]
+	        ($ (current page.north west) + (21.5mm,-21.5mm) $)
+	        rectangle
+	        ($ (current page.south east) + (-16.5mm,21.5mm) $);
+	\end{tikzpicture}
+	\\[1mm]
+    \centerline{\bf ĐẠI HỌC QUỐC GIA HÀ NỘI}
+    \centerline{\bf TRƯỜNG ĐẠI HỌC CÔNG NGHỆ}
+    \vspace*{1.8cm}
+    \large
+        \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.23\linewidth]{figs/uet.jpg}
+        \end{figure}
+    \vspace*{0.9cm}
+    \large
+    \centerline{\bf TRẦN QUANG MINH}
+    \vspace*{2.2cm}
+    \centerline{\bf PHÂN TÍCH CÁC VẤN ĐỀ QUẢN LÝ DỮ LIỆU}
+    \centerline{\bf TRONG XÂY DỰNG TẬP DỮ LIỆU}
+    \centerline{\bf VÀ HỆ THỐNG AI PHÁT HIỆN MÃ ĐỘC}
+    \vspace*{1.7cm}
+    \centerline{\bf Môn học: Quản lý Dữ liệu}
+    
+    \vspace*{1.6cm}
+    \centerline{\bf Giảng viên: }
+    \centerline{\bf TS. Nguyễn Thị Hậu}
+    
+    \vfill
+    \centerline{\bf Hà Nội - 2026}
+    \vspace{13pt}
+\end{center}
+\end{titlepage}
+
+\newpage
+\hypersetup{pageanchor=true}
+
+%% Báo cáo chỉ gồm từ mục lục trở đi; template được mượn lại phần định dạng.
+
+\tableofcontents
+
+\newpage
+\listoffigures
+
+\newpage
+\listoftables
+
+\newpage
+
+\chap{Introduction}
+
+\sect{Motivation}
+
+Trong gần một thập kỷ, các công bố về phát hiện malware bằng machine learning liên tục báo cáo mức hiệu năng gần như hoàn hảo, từ Drebin \cite{ref5} tới các mô hình \emph{deep learning} kế tiếp \cite{ref6}. Chính bài báo được phân tích ở đây, TESSERACT \cite{ref1}, mở đầu bằng nhận xét rằng F1-score trong nhiều nghiên cứu đạt tới ngưỡng 0,99. Nếu đọc đúng như những con số ấy phát biểu thì bài toán coi như đã được giải xong.
+
+Hiệu năng quan sát được khi triển khai thật lại thấp hơn nhiều so với những con số ấy. Các classifier này suy giảm nhanh khi gặp dữ liệu mới, vì hệ điều hành, thư viện và kỹ thuật tấn công đều thay đổi liên tục -- hiện tượng \emph{concept drift} \cite{ref10}. Bài báo \cite{ref1} đo được rằng khi loại bỏ các thiên lệch trong thiết kế thực nghiệm, hiệu năng thực có thể giảm tới 50 \% so với con số công bố.
+
+Khoảng cách giữa 0,99 và một nửa của nó không sinh ra từ thuật toán. Nó sinh ra từ cách tập dữ liệu đánh giá được xây dựng: lấy mẫu theo tỉ lệ nào, chia train/test theo trục thời gian nào, nhãn lấy từ nguồn nào và tại thời điểm nào. Đó là các quyết định quản lý dữ liệu, không phải quyết định mô hình hoá. Và vì chúng nằm ở khâu chuẩn bị dữ liệu chứ không nằm trong mô hình, chúng thường không được ghi lại, không được kiểm tra, và không xuất hiện trong bất kỳ \emph{artifact} nào -- tức sản phẩm cụ thể công bố kèm bài báo, chẳng hạn tập dữ liệu, mã nguồn hay bảng số liệu -- mà người đọc có thể đối chiếu.
+
+Một classifier là một hàm số và được đánh giá như một hàm số. Nhưng thứ quyết định con số đánh giá lại là tập dữ liệu đánh giá, và nó không phải hàm số. Nó có nguồn gốc, có tiêu chí lọc, có mô tả đi kèm, có vòng đời, và hỏng được theo những cách mà bản thân mô hình không phát hiện ra. Nói về nó cần những khái niệm không thuộc machine learning mà thuộc quản lý dữ liệu, và chúng đã được DAMA-DMBOK \cite{ref4} định nghĩa sẵn; chương~\ref{ch:background} trình bày các khái niệm ấy.
+
+Bài báo được phân tích trong báo cáo này có tên đầy đủ là \emph{TESSERACT: Eliminating Experimental Bias in Malware Classification across Space and Time}. Cùng một cái tên được dùng cho ba khái niệm không quy về nhau được: bài báo, phương pháp mà nó đề xuất, và framework mã nguồn mở mà nó phát hành. Công trình này được công bố ở hai bản khác nhau. Bản hội nghị \cite{ref2} do Feargus Pendlebury, Fabio Pierazzi, Roberto Jordaney, Johannes Kinder và Lorenzo Cavallaro công bố tại USENIX Security Symposium 2019, trang 729--746. Bản mở rộng \cite{ref1} đưa lên arXiv với số hiệu 2402.01359 từ tháng 2 năm 2024, phiên bản v2 ngày 9 tháng 4 năm 2025; nhóm tác giả tăng lên tám người với sự tham gia của Zeliang Kan, Shae McFadden và Daniel Arp. Các tác giả thuộc University College London, King's College London, Royal Holloway University of London, LMU Munich và HiddenLayer.
+
+Báo cáo này lấy \emph{bản mở rộng \cite{ref1} làm đối tượng phân tích}, và chỉ dẫn bản hội nghị \cite{ref2} khi cần đối chiếu giữa hai bản. Phân biệt hai bản không phải chuyện hình thức. Bản mở rộng gấp đôi quy mô dữ liệu, kéo dài khung thời gian từ ba năm lên năm năm, thay MaMaDroid bằng DeepDrebin, và thêm hai case study ngoài Android. Đáng kể hơn cả, nó \emph{rút lại một kết luận của bản 2019} về \emph{robustness} của mô hình \emph{deep learning}. Mọi con số mà chương~\ref{ch:experiments-and-evaluation} đem đối chiếu đều lấy từ bản mở rộng.
+
+\sect{Research Challenges and Research Problem}
+
+Bài báo \cite{ref1} không coi thiên lệch thực nghiệm là sơ suất cá biệt của vài công trình mà quy nó về hai nguyên nhân có tính hệ thống: các nguồn thiên lệch đánh giá chưa được biết rộng rãi, và việc đưa yếu tố thời gian vào làm kết quả không còn so sánh được với công trình khác bằng những metric quen thuộc. Cộng thêm bài toán lớp thiểu số, đó là ba thách thức mà \cite{ref1} đặt ra cho mình. Không thách thức nào là bài toán mô hình hoá; cả ba nằm ở khâu dữ liệu: dữ liệu nào được đưa vào, theo trục thời gian nào, và theo tỉ lệ nào.
+
+\textbf{Thứ nhất: người làm thực nghiệm không biết thiên lệch tồn tại.} Thiên lệch không gian là giả định không thực tế về tỉ lệ goodware/malware; thiên lệch thời gian là việc chia tập huấn luyện và tập kiểm thử sai theo trục thời gian. Cả hai đều không làm chương trình báo lỗi, nên người mắc phải chúng không có dấu hiệu nào để nhận ra.
+
+\textbf{Thứ hai: không có metric chung cho các thực nghiệm có tính tới thời gian.} Một phép đánh giá tôn trọng trục thời gian cho ra một chuỗi điểm đo kéo dài nhiều tháng chứ không phải một con số, và mỗi nhóm nghiên cứu tóm tắt chuỗi đó theo cách riêng. Hai công trình cùng lĩnh vực vì thế không còn đặt cạnh nhau được.
+
+\textbf{Thứ ba: malware là lớp thiểu số và không có quy trình chọn tỉ lệ huấn luyện.} Tỉ lệ trong tập kiểm thử bị khoá vì phải phản ánh thực tế; tỉ lệ trong tập huấn luyện thì không bị ràng buộc gì, nhưng cũng không có cơ sở nào để chọn, nên trên thực tế nó là một quyết định ngầm.
+
+Bài toán mà \cite{ref1} rút ra từ ba thách thức đó là bài toán thiết kế thực nghiệm, không phải bài toán xây dựng classifier tốt hơn. Cho một tập dữ liệu hai lớp mà mỗi mẫu mang một mốc thời gian, phải chia huấn luyện và kiểm thử theo trục thời gian như thế nào, tóm tắt kết quả bằng metric nào, và chọn tỉ lệ lớp ra sao, để con số thu được phản ánh đúng hiệu năng khi triển khai thật và đặt cạnh được kết quả của công trình khác. Bài báo thêm vào đó một ràng buộc về quy trình: dù người làm thực nghiệm có sẵn nhãn của tập kiểm thử, mọi phép đánh giá và mọi bước tinh chỉnh đều phải tiến hành như thể những nhãn đó chưa biết. Phần~\ref{sec:problem-statement} phát biểu đầy đủ bài toán này.
+
+Đặt vào quản lý dữ liệu, đây là bài toán về điều kiện hợp lệ của một tập dữ liệu đánh giá. Tập dữ liệu phải được định nghĩa theo đúng tổng thể nơi hệ thống sẽ chạy; mọi phép chia trên nó phải tôn trọng trục thời gian; và tỉ lệ lớp đã dùng phải được ghi lại, vì tỉ lệ ấy vừa là thuộc tính của dữ liệu vừa là tham số của thuật toán. Ràng buộc về quy trình thì khác hẳn ba điều trên: nó không nằm trong dữ liệu nên không để lại dấu vết nào. Cùng một tập dữ liệu cho kết quả hợp lệ hay không hợp lệ tuỳ người làm có tôn trọng nó hay không, và người đọc không kiểm tra được điều đó từ những gì được công bố.
+
+Cả ba thách thức đều có tên gọi và cách xử lý sẵn có trong quản lý dữ liệu, nên chúng không phải vấn đề riêng của lĩnh vực an toàn thông tin mà là biến thể của ba vấn đề dữ liệu đã được mô tả từ trước: nguồn gốc và độ tin cậy của nhãn, sự suy giảm giá trị của dữ liệu theo thời gian, và việc thiếu một quy ước chung để hai nhóm khác nhau báo cáo kết quả theo cùng một metric.
+
+\sect{Objective and Contents}
+
+Xuất phát từ việc các nguồn thiên lệch thực nghiệm chưa được nhận diện và chưa có cách kiểm, \cite{ref1} tập trung vào thiết kế phép đánh giá chứ không vào việc xây dựng một classifier tốt hơn. Bài báo lấy Drebin \cite{ref5} và DeepDrebin \cite{ref6} làm hai \emph{baseline} trên tập dữ liệu AndroZoo \cite{ref9}, rồi mở rộng cách đánh giá hai mô hình ấy thành một quy trình có tính tới trục thời gian và tỉ lệ lớp thực tế.
+
+Mục tiêu trung tâm là làm cho con số đo được trong phòng thí nghiệm phản ánh đúng hiệu năng khi triển khai, và làm cho kết quả của hai công trình khác nhau đặt cạnh nhau được. Để đạt mục tiêu ấy, \cite{ref1} định lượng tác động của thiên lệch không gian và thiên lệch thời gian lên hiệu năng công bố, phát biểu điều kiện hợp lệ của một phép đánh giá dưới dạng ràng buộc kiểm được trên chính tập dữ liệu, định nghĩa một metric tóm tắt hiệu năng theo thời gian, và cài đặt cả ba thứ đó thành công cụ dùng lại được. Toàn bộ phương pháp được đánh giá trên AndroZoo giai đoạn 2014--2018, cùng hai case study EMBER \cite{ref7} và Hidost \cite{ref8}.
+
+Để đạt các mục tiêu đó, bài báo được tổ chức quanh các nhiệm vụ sau:
+
+\begin{itemize}\setlength\itemsep{2pt}
+  \item Dựng bối cảnh phân loại malware trên Android, gồm hai \emph{baseline} classifier, tập dữ liệu AndroZoo và cách ước lượng tỉ lệ malware ngoài thực tế.
+  \item Nhận diện thiên lệch không gian và thiên lệch thời gian, rồi đo tác động của chúng lên hiệu năng công bố.
+  \item Phát biểu ba ràng buộc thực nghiệm, định nghĩa metric AUT, và đưa ra thuật toán chọn tỉ lệ malware cho tập huấn luyện.
+  \item Kiểm phương pháp ngoài phạm vi Android bằng hai case study trên Windows PE và PDF.
+  \item So sánh ba nhóm biện pháp làm chậm \emph{time decay} theo cả hiệu năng lẫn chi phí.
+  \item Phát hành framework TESSERACT mã nguồn mở để nhóm khác áp dụng lại quy trình đánh giá.
+\end{itemize}
+
+\sect{Contribution Highlights}
+
+Bài báo \cite{ref1} tự phát biểu ba đóng góp. Hai đóng góp đầu trả lời trực tiếp ba thách thức đã nêu ở trên; đóng góp thứ ba là điều kiện để hai đóng góp kia dùng được. Chương~\ref{ch:related-work} đặt từng đóng góp cạnh khoảng trống nghiên cứu mà nó lấp vào.
+
+\textbf{Nhận diện hai nguồn thiên lệch và định lượng tác động của chúng.} Thiên lệch không gian và thiên lệch thời gian được gọi tên, kiểm chứng trên 259.230 ứng dụng Android trải năm năm, và đo được là có thể làm hiệu năng giảm tới một nửa so với con số công bố. Công trình trước đó hoặc chỉ đưa hướng dẫn định tính, hoặc chỉ nêu ràng buộc thời gian, mà không đo tác động.
+
+\textbf{Bộ công cụ để dựng một phép đánh giá đáng tin hơn.} \cite{ref1} phát biểu ba ràng buộc thực nghiệm dưới dạng bất đẳng thức kiểm được trên chính tập dữ liệu, định nghĩa metric AUT để hai thuật toán đo trên cùng một khung thời gian so sánh được với nhau, và đưa ra một thuật toán tinh chỉnh tỉ lệ malware trong tập huấn luyện khi tỉ lệ ấy không bị ràng buộc bởi thực tế. Bước chuyển ở đây là từ lời khuyên sang artifact kiểm tra được.
+
+\textbf{Framework TESSERACT mã nguồn mở.} Không có công cụ thì ràng buộc và metric vẫn chỉ là văn bản. Bài báo phát hành \emph{tesseract-ml} như một công cụ tích hợp sẵn ba ràng buộc và metric AUT, kèm mã của toàn bộ thực nghiệm trong \emph{tesseract-journal-experiments}, để nhóm khác áp dụng mà không phải dựng lại pipeline đánh giá.
+
+\sect{Outline}
+
+Bốn chương tiếp theo được bố trí như sau.
+
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{Chương~\ref{ch:background} -- Background.} Các khái niệm Data Management được dùng xuyên suốt, những chương của DAMA-DMBOK mà báo cáo neo vào, và những khái niệm phát hiện malware mà bài báo dựa vào, gồm hai \emph{baseline} cùng không gian đặc trưng của chúng.
+  \item \textbf{Chương~\ref{ch:related-work} -- Related Work.} Đọc lại phần related work của \cite{ref1} từ góc nhìn quản lý dữ liệu, xác lập lại khoảng trống mà \cite{ref1} tự đặt mình vào so với các công trình đi trước.
+  \item \textbf{Chương~\ref{ch:tesseract-the-method-under-analysis} -- TESSERACT.} Trình bày bài toán mà \cite{ref1} đặt ra, ba ràng buộc thực nghiệm cùng dạng hình thức của chúng, metric AUT và Algorithm 1, ba biện pháp giảm nhẹ mà bài báo so sánh, và dữ liệu của ba domain mà nó thực nghiệm trên.
+  \item \textbf{Chương~\ref{ch:experiments-and-evaluation} -- Experiments.} Mô tả bố trí thực nghiệm và dữ liệu dùng để đối chiếu, rồi trình bày tám thực nghiệm E1 tới E8, mỗi thực nghiệm đặt con số của bản tái lập cạnh con số đã công bố, và khép lại bằng các giới hạn của chính bản tái lập.
+\end{itemize}
+
+\chapter{Background}
+\label{ch:background}
+
+Quản lý dữ liệu là lĩnh vực bàn về cách dữ liệu được tạo ra, lưu giữ, mô tả, kiểm soát chất lượng và chuyển giao trong suốt thời gian nó còn giá trị. Tài liệu chuẩn của lĩnh vực này là DAMA-DMBOK bản thứ hai \cite{ref4}, do DAMA International biên soạn; nó chia phạm vi trên thành các mảng chức năng và định nghĩa từ vựng cho từng mảng.
+
+\section{Data Management Fundamentals}
+\label{sec:data-management-fundamentals}
+
+Dù được chia thành bao nhiêu mảng chức năng, quản lý dữ liệu vẫn đứng trên một ý niệm chung: dữ liệu không phải vật tĩnh mà có vòng đời, và mọi vấn đề về nó đều xảy ra tại một điểm nào đó trong vòng đời ấy. Ý niệm này quyết định cách đọc toàn bộ chương: mỗi Knowledge Area dưới đây phụ trách một chặng của vòng đời hoặc một thuộc tính phải được giữ xuyên suốt vòng đời, và hỏng hóc ở chặng trước thì chặng sau không sửa được.
+
+\textbf{Vòng đời dữ liệu.} DAMA-DMBOK đặt dữ liệu vào cùng một khung với các loại tài sản khác: nó có vòng đời, và vòng đời ấy phỏng theo vòng đời sản phẩm chứ không phải vòng đời phát triển phần mềm \cite[Ch01 §2.5.9]{ref4}. Vòng đời gồm các quá trình tạo ra hoặc thu nhận dữ liệu, các quá trình di chuyển, biến đổi, lưu trữ, duy trì và chia sẻ nó, các quá trình sử dụng nó, và cuối cùng là huỷ bỏ. Vì dữ liệu sinh ra dữ liệu, vòng đời có những vòng lặp bên trong: một vector đặc trưng trích từ một ứng dụng là dữ liệu mới, với vòng đời riêng của nó.
+
+\textbf{Quá trình data science.} Khi dữ liệu được dùng để xây dựng mô hình, vòng đời ấy mang một hình dạng cụ thể gồm bảy pha nối tiếp, đầu ra của pha trước là đầu vào của pha sau: xác định chiến lược và nhu cầu nghiệp vụ, chọn nguồn dữ liệu, thu nhận và nạp dữ liệu, xây dựng mô hình, tích hợp, khảo sát dữ liệu qua mô hình, rồi triển khai kèm giám sát \cite[Ch14 §1.3.2]{ref4}. Mọi quyết định về nguồn dữ liệu và về dữ liệu nào được đưa vào vì thế nằm ở thượng nguồn của việc xây dựng mô hình.
+
+\textbf{Bias.} Theo nghĩa thống kê, \emph{bias} là độ lệch khỏi giá trị kỳ vọng, và độ lệch ấy thường sinh ra từ sai số có hệ thống ở khâu lấy mẫu hoặc khâu chọn dữ liệu. Nó phát sinh được ở nhiều thời điểm khác nhau trong vòng đời của một thực nghiệm: khi dữ liệu được thu thập hoặc tạo ra, khi nó được chọn để đưa vào phân tích, qua phương pháp phân tích, và qua cách trình bày kết quả \cite[Ch02 §3.4.4]{ref4}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      stagebox/.style={draw, rounded corners=2pt, text width=3.0cm, align=center,
+                   font=\scriptsize, inner sep=3pt, minimum height=11mm},
+      moment/.style={align=center, font=\scriptsize\itshape, text width=3.3cm,
+                 inner sep=2pt}]
+    \foreach \i/\txt in {%
+        0/{Thu thập dữ liệu},
+        1/{Gán nhãn, lọc và chọn mẫu},
+        2/{Chia tập huấn luyện và tập kiểm thử},
+        3/{Đánh giá và báo cáo kết quả}}
+      {\node[stagebox] (s\i) at (\i*4.0, 0) {\txt};}
+    \foreach \i/\txt in {%
+        0/{khi dữ liệu được thu thập hoặc tạo ra},
+        1/{khi dữ liệu được chọn để đưa vào phân tích},
+        2/{qua phương pháp phân tích},
+        3/{qua cách trình bày kết quả}}
+      {\node[moment] (p\i) at (\i*4.0, 2.2) {\txt};
+       \draw[dashed, gray] (p\i) -- (s\i);}
+    \foreach \a/\b in {0/1, 1/2, 2/3} {\draw[->, thick] (s\a) -- (s\b);}
+  \end{tikzpicture}
+  \caption[Bốn thời điểm thiên lệch phát sinh trong vòng đời một thực
+  nghiệm.]{Bốn thời điểm mà \cite[Ch02 §3.4.4]{ref4} nêu là nơi thiên lệch
+  phát sinh, đặt lên các bước của một thực nghiệm phân loại malware. Chia tập
+  huấn luyện và tập kiểm thử là bước mà ba ràng buộc ở
+  phần~\ref{sec:the-three-experimental-design-constraints} can thiệp vào.}
+  \label{fig:bias-lifecycle}
+\end{figure}
+
+DAMA-DMBOK nêu tên năm loại thiên lệch. Bốn loại mô tả tình huống người phân tích chịu sức ép đi tới một kết luận định sẵn, hoặc để bối cảnh và văn hoá chi phối cách nhìn. Loại còn lại là \emph{biased sampling methodology}: thiên lệch do chính phương pháp chọn mẫu gây ra. Với loại này, nhận định đi kèm là gần như không thể lấy mẫu mà không mang thiên lệch nào đó, nên khuyến nghị là dùng công cụ thống kê để chọn mẫu và xác lập cỡ mẫu đủ lớn; riêng với các tập dữ liệu dùng để huấn luyện, việc ý thức về thiên lệch được nhấn mạnh là đặc biệt quan trọng.
+
+Yêu cầu mà DAMA-DMBOK đặt ra không phải loại bỏ mọi thiên lệch -- điều đó được nói thẳng là không phải lúc nào cũng khả thi hay đáng mong muốn -- mà là người phân tích ghi lại tiêu chí đã dùng để định nghĩa tổng thể mình nghiên cứu. Việc \emph{bias} được bàn trong chương về đạo đức xử lý dữ liệu chứ không trong chương về chất lượng dữ liệu phản ánh cách nhìn rằng thiên lệch do cách chọn dữ liệu gây ra là vấn đề ở cách người phân tích hành xử với dữ liệu, không phải một khiếm khuyết kỹ thuật của dữ liệu.
+
+\section{The DAMA-DMBOK Framework}
+\label{sec:the-dama-dmbok-framework}
+
+DAMA-DMBOK mô tả phạm vi quản lý dữ liệu bằng ba hình, trong đó hình trung tâm là DAMA Wheel. Hình này định nghĩa các Knowledge Area và đặt Data Governance ở tâm, vì quản trị là điều kiện để các chức năng còn lại nhất quán với nhau và cân bằng lẫn nhau. Có mười một Knowledge Area, ứng với Ch03 tới Ch13 của DAMA-DMBOK \cite[Ch01 §3.3]{ref4}: Data Governance, Data Architecture, Data Modeling and Design, Data Storage and Operations, Data Security, Data Integration and Interoperability, Document and Content Management, Reference and Master Data, Data Warehousing and Business Intelligence, Metadata Management, và Data Quality.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      ka/.style={draw, rounded corners=2pt, text width=2.5cm, align=center,
+                 font=\scriptsize, inner sep=3pt, minimum height=10mm, fill=white},
+      used/.style={ka, fill=black!12, line width=0.8pt},
+      core/.style={draw, circle, align=center, font=\scriptsize,
+                   minimum size=24mm, fill=black!12, line width=0.8pt}]
+    \node[core] (dg) at (0,0) {\textbf{Data}\\\textbf{Governance}\\Ch03};
+    \foreach \i/\sty/\txt in {%
+        0/ka/{Data Architecture\\Ch04},
+        1/ka/{Data Modeling\\and Design\\Ch05},
+        2/ka/{Data Storage\\and Operations\\Ch06},
+        3/ka/{Data Security\\Ch07},
+        4/ka/{Data Integration and\\Interoperability\\Ch08},
+        5/ka/{Document and\\Content Management\\Ch09},
+        6/ka/{Reference and\\Master Data\\Ch10},
+        7/ka/{Data Warehousing\\and BI\\Ch11},
+        8/used/{Metadata\\Management\\Ch12},
+        9/used/{Data Quality\\Ch13}}
+      {\node[\sty] (n\i) at ({90-36*\i}:5.2) {\txt};
+       \draw[gray!60] (dg) -- (n\i);}
+  \end{tikzpicture}
+  \caption[DAMA Wheel: mười một Knowledge Area quanh Data Governance.]{DAMA
+  Wheel, vẽ lại theo \cite[Ch01 §3.3]{ref4}. Data Governance nằm ở tâm vì nó
+  là điều kiện để mười mảng còn lại nhất quán với nhau. Nền xám đánh dấu ba
+  Knowledge Area mà báo cáo tập trung vào.}
+  \label{fig:dama-wheel}
+\end{figure}
+
+Trong mười một mảng ấy, báo cáo tập trung vào ba mảng là Metadata Management, Data Quality và Data Governance, mỗi mảng đóng góp một loại mệnh đề khác nhau về điều kiện hợp lệ của một tập dữ liệu đánh giá.
+
+\begin{table}[H]
+\centering
+\caption{Ba Knowledge Area của DAMA-DMBOK và khái niệm lấy từ mỗi mảng.}
+\label{tab:1}
+\small
+\begin{tabular}{|l|c|p{9.0cm}|}
+\hline
+Knowledge Area & DAMA-DMBOK & Concepts used \\ \hline
+Data Quality & Ch13 & định nghĩa dữ liệu đạt chất lượng theo từng bối cảnh; \emph{data quality dimension}; quy tắc nghiệp vụ kiểm được trên dữ liệu; theo dõi thường trực thay cho khắc phục một lần \\ \hline
+Data Governance & Ch03 & chuẩn dữ liệu dưới dạng mệnh đề quy định quan hệ giữa các trường; điều kiện để một chuẩn có hiệu lực \\ \hline
+Metadata Management & Ch12 & \emph{operational metadata}, tức các tham số của quá trình xử lý phải được ghi lại cùng kết quả \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Metadata Management}
+
+Khi một hệ dữ liệu đủ lớn, bản thân dữ liệu không còn đủ để hiểu nó: không ai nhớ hết tổ chức đang có dữ liệu gì, nó từ đâu tới, ai được dùng, và một con số trong một bản báo cáo nghiệp vụ được tính ra sao. Knowledge Area này mở đầu bằng một mệnh đề dứt khoát -- không có metadata thì không quản lý được dữ liệu, và bản thân metadata cũng phải được quản lý \cite[Ch12 §1.1]{ref4}. Metadata được quản lý tốt làm tăng độ tin cậy của dữ liệu vì nó cung cấp ngữ cảnh và làm cho chất lượng dữ liệu đo được, ngăn việc dùng nhầm dữ liệu cũ hoặc sai, và cho phép đánh giá chính xác tác động của một thay đổi. Quản lý kém thì hậu quả không phải là thiếu thông tin mà là thừa thông tin mâu thuẫn: nhiều nguồn và nhiều phiên bản metadata cạnh tranh nhau, dẫn tới nghi ngờ về độ tin cậy của cả metadata lẫn dữ liệu mà nó mô tả.
+
+Metadata thường được chia làm ba loại: \emph{business metadata} nói nội dung và ý nghĩa nghiệp vụ của dữ liệu, \emph{technical metadata} nói chi tiết kỹ thuật của dữ liệu cùng các hệ thống lưu và di chuyển nó, còn \emph{operational metadata} nói chi tiết của việc xử lý và truy cập dữ liệu -- nhật ký chạy tác vụ, lịch sử các lần trích xuất và kết quả của chúng, bất thường về lịch, nhật ký lỗi, mức vá và kế hoạch bảo trì phiên bản, ngày tạo, quy tắc lưu trữ và quy tắc xoá \cite[Ch12 §1.3.2.3]{ref4}. DAMA-DMBOK lưu ý nên hiểu ba loại này theo nơi metadata sinh ra chứ không theo ai dùng nó, vì xét theo cách dùng thì ranh giới giữa chúng không chặt. Ngoài ngành công nghệ thông tin còn một cách phân loại khác, của thư viện học, gồm \emph{descriptive}, \emph{structural} và \emph{administrative metadata}, trong đó loại thứ ba -- số hiệu phiên bản, ngày lưu trữ -- dùng để quản lý một tài nguyên suốt vòng đời của nó.
+
+Khái niệm cốt lõi thứ hai là lineage: đường đi của một phần tử dữ liệu từ nguồn tới đích cuối cùng, kèm mọi phép biến đổi dọc đường. Lineage tồn tại ở hai dạng không nhất thiết trùng nhau. Dạng dựng từ mã chương trình đang chạy gọi là \emph{as implemented}; dạng mô tả trong tài liệu đặc tả ánh xạ gọi là \emph{as designed}. Công việc của Knowledge Area này là nối hai dạng lại -- nhập dạng thứ nhất từ những công cụ trích được nó, bù dạng thứ hai vào chỗ không trích được -- và thao tác nối ấy gọi là \emph{stitching} \cite[Ch12 §4.1]{ref4}. Việc nối chỉ đi xa tới ranh giới mà hệ thống metadata quan sát được; những gì xảy ra với dữ liệu bên ngoài ranh giới đó không hiện lên trong lineage.
+
+Trong số các nguyên tắc triển khai của Knowledge Area này, có một nguyên tắc nói riêng về nơi metadata được sinh ra: metadata phần lớn là sản phẩm phụ của những quy trình vốn đã có, như mô hình hoá dữ liệu hay vòng đời phát triển phần mềm, nên trách nhiệm về chất lượng của nó thuộc về người chủ các quy trình ấy chứ không thuộc về một bộ phận riêng \cite[Ch12 §1.2]{ref4}.
+
+\subsection{Data Quality}
+
+Knowledge Area này phụ trách việc làm cho dữ liệu dùng được, và điểm đáng chú ý là nó định nghĩa chất lượng theo quan hệ chứ không theo thuộc tính tuyệt đối. Dữ liệu có chất lượng cao khi nó đáp ứng kỳ vọng và nhu cầu của người tiêu thụ nó, tức khi nó \emph{fit for purpose} với mục đích mà nó được dùng cho \cite[Ch13 §1.3.1]{ref4}. Cùng một tập dữ liệu vì thế có thể đạt chất lượng cho mục đích này và không đạt cho mục đích khác, mà bản thân nó không đổi; tính phụ thuộc mục đích này là điều phân biệt chất lượng dữ liệu với một thuộc tính cố hữu của dữ liệu. Khó khăn thường trực là kỳ vọng ấy ít khi được phát biểu ra, nên phải chủ động thu thập mới xác định được. Bản thân việc bảo đảm dữ liệu \emph{fit for purpose} được xếp vào nhóm nguyên tắc nền của quản lý dữ liệu \cite[Ch01 §2.4]{ref4}.
+
+Chất lượng chỉ trở thành thứ quản lý được, chứ không chỉ bàn luận được, khi nó được đo. Khía cạnh dùng để đo gọi là \emph{data quality dimension}, một đặc tính đo được của dữ liệu; tên gọi mượn từ các chiều trong phép đo vật thể như dài, rộng, cao. Một \emph{data quality dimension} chỉ dùng được khi nó vừa có ý nghĩa với quá trình nghiệp vụ vừa đo được trên thực tế; từ các dimension ấy mới dựng ra những quy tắc đo cụ thể, gắn với rủi ro của các quá trình trọng yếu \cite[Ch13 §1.3.3]{ref4}. Ví dụ mà DAMA-DMBOK dùng cho thấy đường đi từ dimension tới quy tắc: nếu trường địa chỉ thư điện tử của khách hàng không đầy đủ thì không gửi được thông tin sản phẩm và mất doanh số tiềm năng, nên đại lượng cần đo là tỉ lệ khách hàng có địa chỉ dùng được, và mục tiêu cải thiện là đưa tỉ lệ ấy lên ít nhất 98 \%.
+
+Không có một danh sách dimension nào được công nhận chung. DAMA-DMBOK dẫn lại nhiều bộ dimension đã công bố, trong đó khung Strong-Wang xếp mười lăm dimension vào bốn nhóm theo cảm nhận của người tiêu thụ dữ liệu -- nhóm nội tại, nhóm theo bối cảnh, nhóm biểu diễn, và nhóm khả năng truy cập -- còn Redman xây bộ dimension của mình trên cấu trúc dữ liệu, gắn dimension vào mô hình, vào giá trị, và vào cách ghi. Điểm chung là dimension không phải thuộc tính có sẵn của dữ liệu mà là thứ người dùng dữ liệu phải chọn và định nghĩa.
+
+Cách DAMA-DMBOK hình dung việc cải thiện chất lượng mượn từ quản lý chất lượng trong sản xuất: dữ liệu được coi là sản phẩm của một chuỗi quá trình, mỗi quá trình biến đầu vào thành đầu ra, và dữ liệu có thể bị hỏng ở bất kỳ bước nào -- thu thập sai, thất lạc hoặc bị nhân bản khi chuyển giữa các hệ thống, gộp sai. Vì đầu ra của quá trình này là đầu vào của quá trình kế tiếp, yêu cầu chất lượng phải được định nghĩa dọc toàn bộ chuỗi chứ không chỉ ở điểm cuối. Quy trình cải thiện là một biến thể của vòng lặp \emph{plan-do-check-act}: đo tình trạng dữ liệu đối chiếu với chuẩn, và nếu không đạt thì phải truy ra nguyên nhân gốc của khoảng lệch rồi khắc phục; nguyên nhân gốc có thể nằm ở bất kỳ bước nào của quá trình, kỹ thuật hoặc phi kỹ thuật. Khắc phục xong thì dữ liệu phải tiếp tục được theo dõi để bảo đảm nó vẫn còn đáp ứng yêu cầu \cite[Ch13 §1.3.6]{ref4}.
+
+DAMA-DMBOK không dừng ở khái niệm mà đặc tả một chuỗi hoạt động để đưa chúng vào thực tế, và thứ tự của chuỗi ấy đáng chú ý. Việc đầu tiên không phải đo mà là định nghĩa thế nào là dữ liệu chất lượng cao trong bối cảnh đang xét \cite[Ch13 §2.1]{ref4}. Tiếp theo là xác định dữ liệu trọng yếu và các quy tắc nghiệp vụ phát biểu kỳ vọng về chất lượng của nó; ở đây DAMA-DMBOK lưu ý rằng các quy tắc ấy thường không được ghi lại tường minh ở đâu cả, nên phải dựng ngược từ quy trình nghiệp vụ, từ chuẩn, từ chính mã chương trình và các thủ tục đang chạy \cite[Ch13 §2.3]{ref4}. Sau đó mới tới đánh giá hiện trạng, chọn ưu tiên cải thiện, đặt mục tiêu, và cuối cùng là vận hành: quản lý tập quy tắc, rồi đo và theo dõi liên tục. Việc đo thường trực ấy phục vụ hai mục đích mà DAMA-DMBOK coi là quan trọng ngang nhau -- cho người tiêu thụ dữ liệu biết mức chất lượng họ đang nhận, và quản lý rủi ro phát sinh khi quy trình nghiệp vụ hoặc quy trình kỹ thuật thay đổi \cite[Ch13 §2.7.2]{ref4}.
+
+Mục vận hành ấy khép vòng với Knowledge Area trước: bản thân các quy tắc chất lượng và chuẩn là một dạng metadata trọng yếu, nên muốn có hiệu lực thì phải được quản lý như metadata, trước hết là được ghi lại theo một khuôn thống nhất \cite[Ch13 §2.7.1]{ref4}. Metadata là phương tiện chính để làm việc đó. Chất lượng dữ liệu là chuyện đáp ứng kỳ vọng, mà metadata là thứ nói rõ dữ liệu biểu diễn cái gì, nên một quy trình định nghĩa dữ liệu chặt chẽ chính là thứ cho phép tổ chức hình thức hoá và ghi lại các chuẩn dùng để đo chất lượng; kết quả đo cũng được lưu trong kho metadata để dùng chung \cite[Ch13 §1.3.4]{ref4}.
+
+\subsection{Data Governance}
+
+Nằm ở tâm DAMA Wheel, Data Governance quy định ai có quyền quyết định gì về dữ liệu và các quyết định ấy được thi hành ra sao. Nó bao quanh mười Knowledge Area còn lại theo nghĩa mọi quy tắc mà các mảng kia đặt ra đều cần một nơi quyết định ra chúng và một cơ chế buộc tuân thủ. Một trong những công cụ của nó là chuẩn dữ liệu.
+
+Chuẩn là thứ được một \emph{authority} thiết lập để làm thước đo. Nó giúp định nghĩa chất lượng vì cung cấp một cơ sở so sánh, và nó đơn giản hoá công việc vì tổ chức ra quyết định một lần rồi ghi quyết định ấy thành một tập mệnh đề, thay vì quyết lại cho từng dự án. Hiệu lực của chuẩn đến từ việc nó được thực thi: có cơ chế buộc tuân thủ thì các quá trình dùng chuẩn mới cho ra kết quả nhất quán. Đáng chú ý là DAMA-DMBOK không xếp chuẩn vào loại sản phẩm mà vào loại hoạt động thường trực của Data Governance -- đứng sau các chuẩn và thủ tục dữ liệu -- tức là chuẩn cần có người đứng sau nó liên tục, không chỉ có người viết ra nó một lần \cite[Ch03 §2.13]{ref4}. Đây cũng là chỗ việc triển khai hay thất bại trên thực tế: xây dựng hay tiếp nhận một chuẩn thường kéo theo thương lượng giữa nhiều bên có lợi ích khác nhau, và phần lớn tổ chức không thạo cả việc xây dựng chuẩn lẫn việc buộc tuân thủ, nên mức độ chặt chẽ của chuẩn chênh lệch rất lớn cả trong một tổ chức lẫn giữa các tổ chức.
+
+\subsection{Other Knowledge Areas}
+
+Tám Knowledge Area còn lại chia thành ba nhóm công việc. Nhóm thứ nhất làm việc trước khi dữ liệu tồn tại: Data Architecture xác lập bản thiết kế chung cho dữ liệu của tổ chức và cách nó khớp với chiến lược chung, còn Data Modeling and Design phát hiện, phân tích và biểu diễn yêu cầu dữ liệu thành các mô hình ở nhiều mức trừu tượng. Nhóm thứ hai làm việc với dữ liệu đã có. Data Storage and Operations phụ trách thiết kế, cài đặt và vận hành nơi dữ liệu thực sự nằm, trong đó có \emph{data lifecycle management}, tập hoạt động giữ cho dữ liệu đi hết các giai đoạn của nó \cite[Ch06 §1.3.2]{ref4}. Data Security bảo đảm dữ liệu chỉ được truy cập đúng người và đúng mục đích, theo các nguyên tắc như trách nhiệm rõ ràng kèm \emph{chain of custody}, phân loại dữ liệu theo mức nhạy cảm dựa trên metadata, và giảm rủi ro bằng cách thu hẹp phạm vi dữ liệu bị để lộ \cite[Ch07 §1.2.2]{ref4}. Data Integration and Interoperability quy định cách dữ liệu di chuyển và hợp nhất giữa các hệ thống, ứng dụng và tổ chức, còn Document and Content Management phụ trách phần dữ liệu phi cấu trúc nằm trong tài liệu và nội dung cùng các yêu cầu pháp lý đi kèm. Khép nhóm này là Reference and Master Data, mảng giữ cho các bộ giá trị dùng chung nhất quán giữa những hệ thống khác nhau: \emph{reference data} là dữ liệu dùng để mô tả hoặc phân loại dữ liệu khác, từ các bảng mã kèm diễn giải cho tới những bộ mang cả ánh xạ lẫn phân cấp \cite[Ch10 §1.3.2]{ref4}. Vì các giá trị ấy thay đổi theo thời gian, mảng này đòi phải duy trì thông tin về \emph{lineage} và tính hiện hành của từng bộ thì mới biết một giá trị cụ thể có hiệu lực ở thời điểm nào \cite[Ch10 §1.3.2.6]{ref4}. Nhóm thứ ba chỉ có một mảng, Data Warehousing and Business Intelligence, gom dữ liệu từ nhiều hệ thống nguồn vào một \emph{data warehouse} để phục vụ phân tích và ra quyết định \cite[Ch11 §1.3.5]{ref4}.
+
+\section{Malware Detection}
+\label{sec:malware-detection}
+
+\textbf{Bài toán và hai cách trích đặc trưng.} Phát hiện malware bằng machine learning được đặt như bài toán phân loại nhị phân trên biểu diễn vector của một tệp hoặc một ứng dụng, nên toàn bộ khác biệt giữa các cách tiếp cận nằm ở chỗ vector ấy được trích ra thế nào. Phân tích tĩnh đọc mã, tệp mô tả và cấu trúc tệp mà không chạy đối tượng; nó rẻ và mở rộng được lên hàng triệu mẫu, nhưng suy yếu trước các kỹ thuật làm rối mã và đóng gói \cite{ref35}. Phân tích động chạy đối tượng trong môi trường cách ly rồi ghi lại hành vi; nó quan sát được thứ mà phân tích tĩnh không thấy, nhưng tốn tài nguyên cho mỗi mẫu và bị né bằng các kỹ thuật phát hiện môi trường phân tích \cite{ref36}. Vì lý do chi phí, các nghiên cứu làm việc trên tập dữ liệu lớn phần lớn dùng đặc trưng tĩnh \cite{ref35}.
+
+\textbf{Không gian đặc trưng.} Đặc trưng tĩnh thường là tập các dấu hiệu rời rạc, chẳng hạn quyền truy cập, \emph{API call}, chuỗi ký tự hay tên thành phần, mã hoá thành vector nhị phân mà mỗi chiều cho biết một dấu hiệu có mặt hay không trong mẫu \cite{ref5}. Số chiều của không gian ấy lên tới hàng trăm nghìn hoặc hàng triệu, trong khi mỗi mẫu chỉ bật một phần rất nhỏ trong số đó. Quy mô ấy là trở ngại thực tế chứ không chỉ là một con số lớn, vì số tham số của mô hình và thời gian của cả huấn luyện lẫn kiểm thử đều tăng theo số chiều, nên feature selection là điều kiện để thực nghiệm chạy được chứ không phải một bước tuỳ chọn.
+
+Danh sách đặc trưng được giữ lại sau bước rút gọn là dữ liệu sinh ra từ dữ liệu. Nó có vòng đời riêng và phải được lưu kèm tập dữ liệu: thiếu nó thì cùng một mẫu cho hai vector đầu vào khác nhau, và hai lần đánh giá không còn so được với nhau. Đây là trường hợp cụ thể của điều mà phần~\ref{sec:data-management-fundamentals} đã nêu về việc dữ liệu sinh ra dữ liệu, với yêu cầu mô tả và yêu cầu lưu trữ của riêng nó.
+
+\textbf{Hai \emph{baseline} được dẫn lại xuyên suốt.} Các chương sau nhắc tới hai classifier cụ thể, cùng thuộc nhánh phân tích tĩnh và cùng đóng vai trò \emph{baseline}, tức mốc đối chiếu mà mọi cấu hình khác được đo so với. Drebin \cite{ref5} là \emph{linear SVM} trên vector đặc trưng nhị phân trích từ tám khía cạnh của một ứng dụng Android, trong đó có \emph{permission}, \emph{intent} và \emph{API call}. DeepDrebin \cite{ref6} là \emph{multi-layer perceptron} trên đúng tập đặc trưng đầu vào ấy, nên nó đại diện cho nhánh \emph{deep learning} trong mọi phép so sánh về sau. Vì hai mô hình dùng chung một biểu diễn dữ liệu, mọi khác biệt giữa chúng đều quy về thuật toán học chứ không về cách mô tả mẫu.
+
+\textbf{Ground truth.} Theo định nghĩa, goodware là đối tượng không chứa hành vi độc hại, còn malware là đối tượng đã bị xác định là có hành vi ấy. Trên thực tế không có cơ quan nào phát hành danh sách chính thức, nên nhãn phải tổng hợp từ kết quả của nhiều \emph{antivirus engine}, thường thông qua dịch vụ VirusTotal, rồi đặt một ngưỡng trên số engine kết luận mẫu là độc hại. Ba tính chất của nguồn nhãn này đã được đo trong tài liệu. Thứ nhất, các engine bất đồng với nhau, nên nhãn thu được phụ thuộc vào quy tắc tổng hợp chứ không phải một sự thật có sẵn \cite{ref37}. Thứ hai, nhãn của cùng một đối tượng thay đổi theo thời gian khi các engine cập nhật \emph{signature}, và chỉ ổn định sau một khoảng trễ tính bằng tuần \cite{ref38}. Thứ ba, ngưỡng đặt càng cao thì nhãn càng ổn định nhưng số mẫu dùng được càng ít \cite{ref38,ref12}.
+
+Nhãn dựng theo cách đó là \emph{reference data} theo đúng định nghĩa của DAMA-DMBOK, tức dữ liệu dùng để phân loại dữ liệu khác \cite[Ch10 §1.3.2]{ref4}. Nhưng nó biến động theo thời gian nhiều hơn một bảng mã thông thường, nên một nhãn chỉ xác định được khi kèm theo thời điểm quét. Đây chính là yêu cầu mà Knowledge Area ấy đặt ra cho mọi bộ reference data: vì chúng thay đổi theo thời gian, phải duy trì metadata về lineage và tính hiện hành của từng bộ \cite[Ch10 §1.3.2.6]{ref4}. Những mẫu rơi vào vùng giữa, tức có engine báo độc hại nhưng chưa đủ chạm ngưỡng, được gọi là grayware và thường bị loại khỏi tập đánh giá vì giữ lại thì nhãn của chúng phụ thuộc hoàn toàn vào ngưỡng đã chọn.
+
+\textbf{Tỉ lệ giữa hai lớp.} Học trên dữ liệu mất cân bằng là bài toán đã được nghiên cứu từ lâu ngoài phạm vi an toàn thông tin: tỉ lệ giữa hai lớp ảnh hưởng tới cả quá trình học lẫn con số đo được, và phần lớn kỹ thuật xử lý mất cân bằng thực chất là can thiệp vào tỉ lệ ấy \cite{ref40,ref33}. Trong phát hiện tấn công có thêm một đặc thù: tỉ lệ thực tế của lớp dương thường rất nhỏ, và khi đó precision sụp xuống ngay cả với tỉ lệ dương tính giả rất thấp, tức \emph{base-rate fallacy} \cite{ref15}.
+
+Tỉ lệ thực tế khác nhau theo từng miền, nên việc đầu tiên khi dựng một tập đánh giá là xác định xem ở miền đang xét, malware là lớp thiểu số, lớp đa số hay ngang bằng goodware. Malware là lớp thiểu số trong lưu lượng mạng \cite{ref15} và trên Android \cite{ref19}, nhưng là lớp đa số trong các sự kiện tải phần mềm về máy \cite{ref23}. Vì vậy tỉ lệ lớp không phải một tham số tự do của thực nghiệm mà là thuộc tính của tổng thể (\emph{population}) nơi hệ thống sẽ chạy, tức toàn bộ các đối tượng mà mô hình sẽ gặp khi triển khai, trong đó tập dữ liệu đánh giá chỉ là một mẫu rút ra: nó phải được ước lượng từ nguồn bên ngoài, và tiêu chí dùng để ước lượng phải được ghi lại cùng kết quả, vì cùng một mô hình đánh giá ở hai tỉ lệ khác nhau cho hai con số khác nhau.
+
+\textbf{Concept drift và time decay.} \emph{Concept drift} xảy ra khi phân phối của dữ liệu đến ở thời điểm kiểm thử lệch khỏi phân phối của dữ liệu huấn luyện, tức khi giả thiết dữ liệu độc lập và cùng phân phối không còn đúng \cite{ref39}; trong cộng đồng machine learning hiện tượng này cũng được gọi là \emph{dataset shift} \cite{ref22,ref29}. \emph{Time decay} là sự suy giảm hiệu năng của mô hình theo thời gian do drift gây ra. Ở miền malware, nguyên nhân là hệ điều hành, thư viện, thị trường ứng dụng và kỹ thuật tấn công đều thay đổi liên tục, và mức drift tại đây nghiêm trọng hơn ở phân loại ảnh hay văn bản \cite{ref21,ref10}.
+
+Drift cộng thêm một đặc điểm riêng của dữ liệu malware là các mẫu trong cùng một họ rất giống nhau. Hai thứ ấy cộng lại làm \emph{k-fold cross validation} thiên lệch theo hướng dương, vì phép chia ngẫu nhiên gần như chắc chắn đưa ít nhất một mẫu của mỗi họ vào tập huấn luyện, trong khi lúc triển khai thật thì các họ mới chưa từng có mặt lúc huấn luyện \cite{ref11,ref12}. Một phép đánh giá tại một thời điểm duy nhất vì thế không nói được gì về mức suy giảm ấy.
+
+\textbf{Ba nghĩa của từ \emph{bias}.} Từ này mang ba nghĩa khác nhau trong ba văn cảnh mà báo cáo này đều dùng tới, và ba nghĩa ấy không quy về nhau được.
+
+\begin{table}[H]
+\centering
+\caption{Ba nghĩa của từ \emph{bias} trong ba văn cảnh khác nhau.}
+\label{tab:2}
+\small
+\begin{tabular}{|l|p{8.0cm}|}
+\hline
+Context & Meaning of \emph{bias} \\ \hline
+machine learning & một vế của đánh đổi giữa độ chệch và phương sai \\ \hline
+\cite{ref1} & khoảng chênh giữa bố trí thực nghiệm và điều kiện triển khai thật \\ \hline
+Data Handling Ethics \cite[Ch02 §3.4.4]{ref4} & độ lệch sinh ra từ sai số có hệ thống ở khâu chọn dữ liệu \\ \hline
+\end{tabular}
+\end{table}
+
+Hai nghĩa cuối mô tả cùng một hiện tượng đặt trong hai lĩnh vực khác nhau, nên chúng dùng thay nhau được mà không đổi nội dung mệnh đề. Nghĩa đầu thì không: nó nói về quan hệ giữa độ phức tạp của mô hình và sai số dự đoán, một chuyện hoàn toàn khác, và \cite{ref1} nói rõ không dùng nghĩa ấy.
+
+Bốn điều sau cùng -- nguồn gốc của nhãn, tỉ lệ giữa hai lớp, concept drift, và ba nghĩa của từ \emph{bias} -- giải thích vì sao một phép đánh giá đúng đắn trong lĩnh vực này phải tôn trọng trục thời gian và phải cố định tỉ lệ lớp theo thực tế. Đó chính là nội dung ba ràng buộc mà phần~\ref{sec:the-three-experimental-design-constraints} trình bày. Điểm đáng chú ý là cả bốn điều ấy đều là mệnh đề về dữ liệu chứ không phải về thuật toán, nên chúng kiểm được mà không cần biết classifier bên trong hoạt động thế nào.
+
+\chapter{Related Work}
+\label{ch:related-work}
+
+Thiên lệch thực nghiệm trong đánh giá hệ thống an toàn thông tin không phải phát hiện của \cite{ref1}. Nó đã được nêu từ trước dưới nhiều tên gọi, ở nhiều lĩnh vực, và với những mức độ cụ thể rất khác nhau -- từ nhận xét về việc chọn metric, qua các bộ hướng dẫn thực hành, tới một ràng buộc hình thức về trục thời gian. Điều \cite{ref1} tuyên bố là mới không phải việc nhận ra vấn đề, mà là việc đo nó và đưa ra giải pháp kiểm tra được.
+
+\section{Experimental Bias in Security Evaluations}
+\label{sec:experimental-bias-in-security-evaluations}
+
+\emph{Base-rate fallacy} \cite{ref15} là dạng thiên lệch thực nghiệm được biết tới sớm nhất trong an toàn thông tin. Nó chỉ ra giới hạn của TPR và FPR khi hai lớp lệch nhau nhiều: trong phát hiện xâm nhập mạng, nơi phần lớn lưu lượng là lưu lượng bình thường, một FPR thấp cỡ 1 \% vẫn có thể ứng với hàng triệu cảnh báo sai trong khi số cảnh báo đúng chỉ vài nghìn. \cite{ref1} phân biệt công trình của mình với mạch này ở một điểm: \emph{base-rate fallacy} nói rằng một số metric gây hiểu nhầm, còn các bố trí thực nghiệm mà \cite{ref1} chỉ ra thì sai bất kể dùng metric nào, kể cả khi metric đã chọn đúng. Một nhánh khác nhấn mạnh việc chọn metric cho đúng để khỏi diễn giải sai kết quả, chẳng hạn các phân tích cho thấy đường cong ROC gây hiểu nhầm trên tập dữ liệu mất cân bằng \cite{ref31,ref32}.
+
+Một mạch khác là các bộ hướng dẫn thực hành cho thực nghiệm an toàn thông tin: Sommer và Paxson \cite{ref13}, Rossow và cộng sự \cite{ref14}, van der Kouwe và cộng sự \cite{ref24}. \cite{ref1} ghi nhận giá trị của chúng nhưng chỉ ra rằng chúng không nhắm vào thiên lệch thời gian và thiên lệch không gian trên nền tảng Android, và rằng làm theo chúng cũng không loại trừ hết các nguồn thiên lệch mà \cite{ref1} nêu. Ví dụ cụ thể mà bài đưa ra là Rossow và cộng sự \cite{ref14} đo tỉ lệ đối tượng bị gán nhãn sai trong các tập dữ liệu đã được dùng trước đó, nhưng không đánh giá xem sai sót ấy ảnh hưởng thế nào tới hiệu năng của classifier.
+
+Chỉ bản mở rộng mới phải xử lý Arp và cộng sự \cite{ref18}, công trình nêu mười cạm bẫy của machine learning trong an toàn thông tin. \cite{ref1} thừa nhận bốn cạm bẫy chồng lên hai loại thiên lệch mà mình bàn: \emph{sampling bias} và \emph{base-rate fallacy} chồng lên thiên lệch không gian, còn \emph{data snooping} và \emph{spurious correlation} chồng lên thiên lệch thời gian. Bài giải thích rằng sự chồng lấn này một phần là vì \cite{ref18} xây trên bản phát hành TESSERACT gốc \cite{ref2}, và phân biệt hai bên ở chỗ \cite{ref18} đưa ra mức phổ biến, hệ quả và khuyến nghị cho từng cạm bẫy, còn \cite{ref1} đưa ra giải pháp cụ thể cho thiên lệch không-thời gian. Cần ghi nhận thêm một chi tiết mà bài không nêu: bốn trong tám tác giả của \cite{ref18} -- Arp, Pendlebury, Pierazzi và Cavallaro -- cũng là tác giả của \cite{ref1}, nên đây không hẳn là hai nhóm độc lập.
+
+\section{Time-aware Evaluation}
+\label{sec:time-aware-evaluation}
+
+Allix và cộng sự \cite{ref11} là công trình đầu tiên đánh giá classifier malware có tính tới thời gian và chỉ ra rằng kiến thức về tương lai làm hiệu năng bị thổi phồng. Nhưng họ không đề xuất giải pháp cho việc so sánh được giữa các công trình, và chỉ nhận ra một ràng buộc, chính là ràng buộc mà \cite{ref1} gọi là C1. Cũng nhóm tác giả ấy \cite{ref25} khảo sát khoảng cách giữa kịch bản trong phòng thí nghiệm và kịch bản ngoài thực tế, và thấy rằng tỉ lệ goodware càng cao thì hiệu năng đo được càng thấp.
+
+Miller và cộng sự \cite{ref12} nêu khái niệm \emph{temporal sample consistency}, tương đương C1, nhưng không nhận ra C2 và C3, hai ràng buộc mà \cite{ref1} lập luận là thiết yếu. Họ cũng coi toàn bộ giai đoạn kiểm thử là một khoảng thời gian đồng nhất, trong khi \cite{ref1} chia nhỏ giai đoạn ấy để nhìn thấy mức \emph{time decay}. Roy và cộng sự \cite{ref26} đặt câu hỏi nên lấy malware mới hay malware cũ làm dữ liệu huấn luyện, và bàn tới mức suy giảm hiệu năng khi kiểm thử ở tỉ lệ sát thực tế, nhưng thực nghiệm của họ được thiết kế không tính tới thời gian, nên theo \cite{ref1} kết luận rút ra kém tin cậy.
+
+MaMaDroid \cite{ref30} là ví dụ mà \cite{ref1} dùng để cho thấy C1 một mình là chưa đủ: công trình này tôn trọng C1 nhưng vẫn vi phạm các ràng buộc còn lại. Sau khi bản hội nghị \cite{ref2} được công bố, nhiều nghiên cứu đã áp dụng đánh giá có tính tới thời gian để trình bày hiệu năng của mình qua các giai đoạn khác nhau. Việc chọn hai mô hình để so sánh cũng nằm trong mạch này: \cite{ref1} giữ Drebin \cite{ref5} vì nó là \emph{baseline} phổ biến trong nghiên cứu machine learning cho an toàn thông tin, đưa DeepDrebin \cite{ref6} vào vì mô hình \emph{deep learning} có khả năng tìm ra không gian đặc trưng tiềm ẩn nên về nguyên tắc có thể chịu \emph{time decay} tốt hơn, và loại MaMaDroid khỏi phạm vi so sánh vì trong phân tích giai đoạn 2014--2016 của chính nhóm tác giả, hiệu năng của đặc trưng chuỗi Markov đã chững lại.
+
+Bài báo \cite{ref1} nêu thêm một nhận xét chung cho cả mạch này: các công trình đi trước đã chỉ ra một số nguồn thiên lệch thực nghiệm nhưng ít quan tâm tới mục tiêu của classifier. Những kịch bản triển khai khác nhau có mục tiêu khác nhau, và không phải kịch bản nào cũng nhằm tối đa hoá F1.
+
+\section{Bias Outside the Security Domain}
+\label{sec:bias-outside-the-security-domain}
+
+Việc theo đuổi các phương pháp không thiên lệch không phải chuyện riêng của an toàn thông tin. \cite{ref1} ghi nhận nhiều công trình ở các lĩnh vực khác, nhưng chỉ ra rằng vì không xuất phát từ bối cảnh an toàn thông tin, chúng chỉ chạm tới vài khía cạnh của thiên lệch không gian và không xét tới thiên lệch thời gian. Bài cũng lưu ý \emph{concept drift} trong malware trên Android nghiêm trọng hơn nhiều so với phân loại ảnh hay văn bản \cite{ref21,ref10}.
+
+Fawcett \cite{ref27} nêu các thách thức trong lọc thư rác, trong đó một thách thức giống thiên lệch không gian, nhưng không đưa ra giải pháp. Torralba và Efros \cite{ref28} bàn về thiên lệch tập dữ liệu trong thị giác máy tính; \cite{ref1} phân biệt bối cảnh ấy với bối cảnh an toàn thông tin ở hai điểm, là an toàn thông tin có ít tập chuẩn hơn, và lớp âm trong phân loại ảnh có thể mở rộng tuỳ ý, còn lớp goodware thì không. Cuối cùng, Moreno-Torres và cộng sự \cite{ref29} hệ thống hoá các dạng dataset shift và có nhắc tới \emph{sample-selection bias}, một khái niệm gần với thiên lệch không gian, nhưng không đề xuất giải pháp và cũng không có thực nghiệm đo tác động của nó lên hiệu năng.
+
+\section{Research Gaps}
+\label{sec:research-gaps}
+
+Câu chốt mà \cite{ref1} rút ra từ toàn bộ mạch trên là không công trình nào trong số đó xử lý trọn vẹn vấn đề trong bối cảnh dữ liệu thay đổi theo thời gian, nơi giả thiết dữ liệu độc lập và cùng phân phối không còn đúng. Phát biểu thành ba khoảng trống cụ thể, chúng ứng đúng với ba thách thức đã nêu ở chương Introduction.
+
+\textbf{Khoảng trống thứ nhất: vấn đề được mô tả nhưng không được đo.} Thiên lệch không gian và thiên lệch thời gian đều đã có tên trước \cite{ref1}, dưới dạng cạm bẫy cần tránh \cite{ref18}, dưới dạng hướng dẫn định tính \cite{ref13,ref14,ref24}, hoặc dưới dạng \emph{sample-selection bias} trong một bảng phân loại các dạng dataset shift \cite{ref29}. Không công trình nào trong số đó đo tác động của chúng lên hiệu năng; ngay cả \cite{ref14}, công trình có đo một metric cụ thể là tỉ lệ nhãn sai, cũng dừng ở chỗ đếm lỗi mà không nối sang hiệu năng.
+
+Đặt vào Data Quality thì cái còn thiếu có tên gọi rõ ràng: một \emph{data quality dimension}. Knowledge Area này yêu cầu một \emph{data quality dimension} phải vừa có ý nghĩa với quá trình đang xét vừa đo được, và giá trị của nó nằm ở chỗ nó làm cơ sở cho các quy tắc đo được gắn với rủi ro \cite[Ch13 §1.3.3]{ref4}. Chiếu theo đó, một hướng dẫn định tính không phải là dimension vì không đo được; một nhận xét rằng metric nào đó gây hiểu nhầm cũng không phải là dimension vì nó nói về metric chứ không nói về tập dữ liệu. Trước \cite{ref1}, thiên lệch không-thời gian là một vấn đề đã được đặt tên nhưng chưa được đưa về dạng đo được trên chính tập dữ liệu, nên cũng chưa có quy tắc nào để kiểm.
+
+\textbf{Khoảng trống thứ hai: không có chuẩn chung nên kết quả không đặt cạnh nhau được.} Allix và cộng sự \cite{ref11} chỉ ra vấn đề nhưng không đề xuất cách so sánh; Miller và cộng sự \cite{ref12} nêu một ràng buộc nhưng coi giai đoạn kiểm thử là một khối đồng nhất. Hệ quả là mỗi nhóm tôn trọng trục thời gian theo cách riêng và tóm tắt chuỗi kết quả theo cách riêng, nên hai công trình cùng lĩnh vực không còn đặt cạnh nhau được.
+
+Với Data Governance, đây là vấn đề của chuẩn dữ liệu. Chuẩn là thứ do một \emph{authority} thiết lập làm thước đo, và hiệu lực của nó đến từ việc được thực thi, vì chỉ khi có cơ chế buộc tuân thủ thì các quá trình dùng chuẩn mới cho ra kết quả nhất quán \cite[Ch03 §2.13]{ref4}. Cộng đồng nghiên cứu không có authority như vậy, nên không có cơ chế nào buộc hai nhóm cùng lĩnh vực chia dữ liệu theo cùng một quy tắc hay tóm tắt chuỗi kết quả theo cùng một metric. Khả năng so sánh vì thế không phải thuộc tính có sẵn của các con số mà là sản phẩm của những quy ước được thống nhất trước.
+
+\textbf{Khoảng trống thứ ba: tỉ lệ lớp huấn luyện là quyết định không để lại dấu vết.} Ảnh hưởng của tỉ lệ lớp lên hiệu năng đã được quan sát: Allix và cộng sự \cite{ref25} thấy goodware càng nhiều thì hiệu năng càng thấp, Roy và cộng sự \cite{ref26} bàn tới mức suy giảm khi kiểm thử ở tỉ lệ sát thực tế. Nhưng quan sát ấy chưa được chuyển thành một quy trình chọn tỉ lệ cho tập huấn luyện, và như \cite{ref1} nhận xét, các công trình đi trước ít quan tâm tới việc mục tiêu của classifier khác nhau thì tỉ lệ tốt nhất cũng khác nhau.
+
+Tỉ lệ lớp có một tính chất kép làm nó khó xử lý, và hai nửa của nó rơi vào hai chỗ khác nhau. Ở tập kiểm thử, tỉ lệ là thuộc tính của tổng thể nơi hệ thống sẽ chạy nên không được phép chọn tuỳ ý; đây là tình huống mà Data Handling Ethics đặt ra yêu cầu ghi lại tiêu chí đã dùng để định nghĩa tổng thể \cite[Ch02 §3.4.4]{ref4}. Ở tập huấn luyện thì ngược lại, tỉ lệ là một tham số của quy trình, nên nó thuộc về Metadata Management dưới dạng \emph{operational metadata}, tức chi tiết của việc xử lý dữ liệu \cite[Ch12 §1.3.2.3]{ref4}. Vì tham số ấy không nằm trong bản thân tập dữ liệu, không ghi lại thì không ai tái dựng được, kể cả khi có đủ dữ liệu trong tay.
+
+Ba khoảng trống trên có chung một điều kiện để lấp: phải có artifact. Hướng dẫn định tính, ràng buộc hình thức và định nghĩa metric đều chỉ là văn bản cho tới khi có một công cụ chạy được để kiểm chúng. Điều này nối lại với vấn đề thực thi chuẩn ở khoảng trống thứ hai: Data Governance ghi nhận rằng phần lớn tổ chức không thạo cả việc xây dựng chuẩn lẫn việc buộc tuân thủ \cite[Ch03 §2.13]{ref4}, và một cộng đồng nghiên cứu thì không có cơ chế buộc tuân thủ nào cả, nên một công cụ chạy được là thứ gần nhất với một cơ chế buộc tuân thủ mà cộng đồng ấy có. Đó là lý do \cite{ref1} kể framework mã nguồn mở là một đóng góp ngang hàng với ràng buộc và metric, và cũng là đóng góp mà chương~\ref{ch:experiments-and-evaluation} kiểm lại bằng một bản tái lập độc lập.
+
+\chapter{TESSERACT: The Method Under Analysis}
+\label{ch:tesseract-the-method-under-analysis}
+
+\section{Problem Statement}
+\label{sec:problem-statement}
+
+Bài toán đặt ra trên một tập dữ liệu có nhãn hai lớp, malware là lớp dương và goodware là lớp âm, trong đó mỗi mẫu mang một mốc thời gian. Tập dữ liệu được chia làm hai phần: một tập huấn luyện trải trên một cửa sổ thời gian, và một tập kiểm thử trải trên một cửa sổ dài hơn. Bài báo yêu cầu cửa sổ kiểm thử phải dài hơn cửa sổ huấn luyện, vì mục tiêu là ước lượng hiệu năng dài hạn và khả năng giữ được hiệu năng trước \emph{time decay}, chứ không phải hiệu năng tại một thời điểm.
+
+Tập kiểm thử tiếp tục được chia thành các khoảng thời gian bằng nhau. Trong \cite{ref1}, mỗi khoảng là một tháng. Độ dài khoảng do người làm thực nghiệm chọn, với ràng buộc thực tế là mỗi khoảng phải còn đủ mẫu để các chỉ số có ý nghĩa thống kê.
+
+Một điểm bài báo nhấn mạnh và có hệ quả trực tiếp tới thiết kế thực nghiệm: dù người làm thực nghiệm có sẵn nhãn của tập kiểm thử, mọi phép đánh giá và mọi bước tinh chỉnh đều phải tiến hành như thể những nhãn đó chưa biết. Đây là ràng buộc về quy trình chứ không phải về dữ liệu. Cùng một tập dữ liệu có thể cho kết quả hợp lệ hoặc không hợp lệ tuỳ theo người làm có tôn trọng nó hay không, và không có artifact nào trong quy trình nghiên cứu thông thường ghi lại việc đó đã được tôn trọng. Bài toán của \cite{ref1} vì vậy không phải xây dựng một classifier tốt hơn. Nó là bài toán thiết kế thực nghiệm sao cho con số đo được phản ánh đúng hiệu năng khi triển khai thật.
+
+Đặt vào Data Quality, việc mà mục này làm chính là hoạt động đứng đầu chuỗi triển khai của Knowledge Area ấy: định nghĩa thế nào là dữ liệu đạt chất lượng trong bối cảnh cụ thể đang xét, trước khi đo bất cứ thứ gì \cite[Ch13 §2.1]{ref4}. Định nghĩa ở đây là định nghĩa một tập dữ liệu đánh giá hợp lệ, và nó mang đúng tính chất mà DAMA-DMBOK gán cho chất lượng dữ liệu: nó phụ thuộc mục đích \cite[Ch13 §1.3.1]{ref4}. Cùng một tập dữ liệu có thể đạt cho mục đích so sánh hai thuật toán trong phòng thí nghiệm và không đạt cho mục đích ước lượng hiệu năng triển khai.
+
+\section{The Three Experimental Design Constraints}
+\label{sec:the-three-experimental-design-constraints}
+
+Bài báo hình thức hoá ba ràng buộc phải được áp khi chia dữ liệu thành tập huấn luyện và tập kiểm thử. Ràng buộc thứ nhất đã được nêu trong công trình trước \cite{ref11,ref12}; hai ràng buộc còn lại là đóng góp của \cite{ref1}. Cả ba đều nói về phép chia dữ liệu chứ không về mô hình, nên chúng áp được cho bất kỳ classifier nào và kiểm được trước khi một dòng mã huấn luyện nào chạy.
+
+Ba ràng buộc này, nhìn từ Data Quality, là các quy tắc phát biểu kỳ vọng về chất lượng của tập dữ liệu, ở dạng kiểm được trên chính dữ liệu. Điểm đáng chú ý nằm ở hình thức: DAMA-DMBOK ghi nhận rằng những quy tắc loại này thường không tồn tại ở dạng văn bản mà phải dựng ngược từ quy trình, từ chuẩn hay từ mã chương trình đang chạy \cite[Ch13 §2.3]{ref4}, còn \cite{ref1} thì viết hẳn chúng ra dưới dạng bất đẳng thức, nên chúng kiểm được bằng một phép so sánh trên chính tập dữ liệu thay vì bằng việc đọc lại mô tả quy trình.
+
+Nhìn từ Data Governance thì ba ràng buộc ấy là một chuẩn dữ liệu, và chúng mang đúng hình thức mà DAMA-DMBOK liệt kê cho loại chuẩn này, tức các mệnh đề quy định quan hệ giữa các trường của tập dữ liệu \cite[Ch03 §2.13]{ref4}. C1 quy định quan hệ giữa trường thời gian của tập huấn luyện và trường thời gian của tập kiểm thử; C2 quy định quan hệ giữa trường thời gian và trường nhãn bên trong cùng một khoảng kiểm thử; C3 quy định quan hệ giữa phân phối của trường nhãn và một đại lượng ước lượng từ bên ngoài tập dữ liệu. Giá trị của việc phát biểu chúng thành chuẩn nằm ở chỗ quyết định được đưa ra một lần rồi ghi lại thành một tập mệnh đề, nên mỗi công trình sau không phải tự quyết lại cách chia dữ liệu; và chỉ khi các công trình chia theo cùng một tập mệnh đề thì kết quả của chúng mới đặt cạnh nhau được, tức đúng mục tiêu thứ hai mà \cite{ref1} đặt ra.
+
+\subsection{C1 -- Temporal Training Consistency}
+
+Ràng buộc thứ nhất khoá thứ tự thời gian giữa hai tập. Gọi $\mathit{Tr}$ là tập huấn luyện và $\mathit{Ts}$ là tập kiểm thử, mọi mẫu huấn luyện phải có mốc thời gian thực sự trước mọi mẫu kiểm thử, không chỉ trung bình mà với từng cặp mẫu một:
+
+\begin{equation*}
+\forall\, s_i \in \mathit{Tr},\; \forall\, s_j \in \mathit{Ts}
+\;:\; \mathrm{time}(s_i) < \mathrm{time}(s_j)
+\end{equation*}
+
+Bất đẳng thức là nghiêm ngặt, nên không mẫu nào được phép trùng mốc. Vi phạm ràng buộc này nghĩa là đưa thông tin của tương lai vào giai đoạn huấn luyện, và kết quả bị thổi phồng. Điều đáng chú ý là k-fold cross-validation với xáo trộn ngẫu nhiên vi phạm nó một cách mặc định: phép xáo trộn đẩy mẫu của tháng cuối cùng vào tập huấn luyện của fold chứa mẫu tháng đầu tiên, nên mô hình không bao giờ phải dự đoán tương lai.
+
+\subsection{C2 -- Temporal Goodware/Malware Window Consistency}
+
+Trong mỗi khoảng kiểm thử, mọi mẫu phải đến từ cùng khoảng thời gian đó. Ràng buộc này bị vi phạm khi goodware và malware được thu thập từ hai giai đoạn khác nhau -- chẳng hạn malware lấy từ một bộ sưu tập cũ còn goodware tải mới từ chợ ứng dụng.
+
+Hậu quả tinh vi hơn C1. Khi hai lớp đến từ hai giai đoạn, classifier có thể đạt hiệu năng cao bằng cách học những đặc điểm hoàn toàn không liên quan tới hành vi độc hại, ví dụ phiên bản API mà ứng dụng sử dụng. Nó phân biệt được hai lớp vì chúng được biên dịch ở hai thời điểm, chứ không vì một bên độc hại. Bài báo lưu ý rằng vi phạm ràng buộc này trong tập huấn luyện không làm sai lệch phép đánh giá, nhưng làm classifier nhạy với các đặc điểm nhiễu loạn không liên quan.
+
+\subsection{C3 -- Realistic Malware Ratio in Testing}
+
+Ràng buộc thứ ba nói về tỉ lệ giữa hai lớp, nên nó cần ba đại lượng mà hai ràng buộc trước không dùng tới: một tỉ lệ cho tập huấn luyện, một cho tập kiểm thử, và một cho thực tế mà tập kiểm thử phải mô phỏng.
+
+\begin{table}[H]
+\centering
+\caption{Ba đại lượng của ràng buộc C3 và ký hiệu dùng xuyên suốt báo cáo.}
+\label{tab:3}
+\small
+\begin{tabular}{|c|l|}
+\hline
+Symbol & Meaning \\ \hline
+$\varphi$ & tỉ lệ malware trung bình trong tập huấn luyện \\ \hline
+$\delta$ & tỉ lệ malware trung bình trong tập kiểm thử \\ \hline
+$\hat{\sigma}$ & tỉ lệ malware ước lượng ngoài thực tế \\ \hline
+\end{tabular}
+\end{table}
+
+Với ba ký hiệu ấy, ràng buộc thứ ba phát biểu gọn trong một dòng: tỉ lệ malware của tập kiểm thử phải xấp xỉ tỉ lệ malware ngoài thực tế, chứ không phải một tỉ lệ do người làm thực nghiệm chọn cho tiện. Dấu xấp xỉ ở đây là có chủ ý, vì tỉ lệ thực tế chỉ ước lượng được chứ không đo được trực tiếp:
+
+\begin{equation*}
+\delta \simeq \hat{\sigma}
+\end{equation*}
+
+Với Android trong giai đoạn 2014--2018, \cite{ref1} ước lượng tỉ lệ thực tế vào khoảng 10 \%. Nếu tập kiểm thử chứa nhiều malware hơn thực tế thì kết quả bị thổi phồng theo chiều dương, vì mẫu dương trở nên dễ gặp hơn so với điều kiện mà mô hình sẽ gặp khi triển khai.
+
+Hai tỉ lệ này không có cùng địa vị trong một thiết kế thực nghiệm. Tỉ lệ ở tập kiểm thử bị khoá, vì nó phải phản ánh thực tế. Tỉ lệ ở tập huấn luyện thì không, vì nó chỉ là một lựa chọn của người xây dựng mô hình. Khe hở đó chính là chỗ Algorithm 1 khai thác.
+
+\section{AUT -- The Central Metric}
+\label{sec:aut-the-central-metric}
+
+Một classifier được đánh giá đúng ba ràng buộc trên không còn cho ra một con số duy nhất. Nó cho ra một đường cong hiệu năng theo thời gian. Điều đó làm mất khả năng so sánh bằng các metric quen thuộc như F1 hay AUROC, và theo \cite{ref1} đây là một trong hai lý do khiến các thiên lệch này tồn tại dai dẳng: tính tới thời gian làm phép đánh giá phức tạp lên và khiến kết quả không còn so sánh được với công trình khác.
+
+Trước khi định nghĩa metric mới, bài báo phân biệt hai cách đọc hiệu năng của từng khoảng thời gian. Cách thứ nhất chỉ dùng các dự đoán và nhãn \emph{trong riêng khoảng đó}. Cách thứ hai dùng toàn bộ dữ liệu tích luỹ từ đầu tập kiểm thử tới hết khoảng đó. \cite{ref1} khẳng định cách thứ nhất luôn được ưu tiên, vì nó bám sát hiệu năng thật tại từng thời điểm. Cách tích luỹ chỉ nên dùng để làm mượt xu hướng, và có thể gây hiểu nhầm nếu báo cáo một mình, nhất là khi một số khoảng có quá ít mẫu. Toàn bộ phần thân bài của \cite{ref1} dùng cách thứ nhất.
+
+\emph{AUT, viết tắt của Area Under Time, là diện tích dưới đường cong hiệu năng theo thời gian.} Nói bằng lời: nối các điểm đo hàng tháng thành một đường gấp khúc, lấy diện tích dưới đường đó theo quy tắc hình thang, rồi chia cho bề rộng để kết quả luôn nằm trong khoảng từ 0 tới 1.
+
+Phát biểu chính xác thì AUT là trung bình của các hình thang dựng trên hai điểm đo liên tiếp. Với $\mathbb{P}$ là metric được chọn và $N$ là số ô kiểm thử, mỗi hình thang có đáy nhỏ là giá trị đo tại ô này và đáy lớn là giá trị đo tại ô kế tiếp, còn chiều cao luôn bằng một ô:
+
+\begin{equation*}
+\mathrm{AUT}(\mathbb{P}, N) \;=\; \frac{1}{N-1} \sum_{k=1}^{N-1}
+\frac{\mathbb{P}(X_{k+1}) + \mathbb{P}(X_{k})}{2}
+\end{equation*}
+
+trong đó $\mathbb{P}(X_k)$ là giá trị metric đo tại ô thứ $k$, và thừa số $1/(N-1)$ chuẩn hoá để $\mathrm{AUT} \in [0, 1]$. Một classifier hoàn hảo và không chịu \emph{time decay} đạt AUT bằng 1. Cách viết $\mathrm{AUT}(F_1, 12m)$ nghĩa là AUT của F1 trong 12 tháng với bước một tháng. Nếu tính trên cách đọc tích luỹ thì bài báo yêu cầu ghi rõ bằng ký hiệu riêng.
+
+AUT là một \emph{data quality dimension} theo đúng nghĩa Data Quality định nghĩa: một đặc tính đo được, vừa đáng đo đối với quá trình đang xét vừa tính ra được từ dữ liệu \cite[Ch13 §1.3.3]{ref4}. Việc đo nó lặp lại theo từng khoảng thời gian cũng ứng với lý do thứ hai mà DAMA-DMBOK nêu cho việc đo thường trực -- không chỉ để biết mức chất lượng hiện tại, mà để phát hiện rủi ro phát sinh khi điều kiện xung quanh thay đổi \cite[Ch13 §2.7.2]{ref4}.
+
+Bài báo chủ động bảo vệ sự đơn giản của metric này. Theo \cite{ref1}, đơn giản là ưu điểm chứ không phải nhược điểm, vì một metric đơn giản mới có khả năng được cộng đồng áp dụng rộng rãi, và chỉ khi được áp dụng rộng thì nó mới tạo ra được sự so sánh công bằng giữa các công trình.
+
+\section{Algorithm 1 -- Tuning the Training Malware Ratio}
+\label{sec:algorithm-1-tuning-the-training-malware-ratio}
+
+Đây là thành phần thứ ba trong bộ công cụ mà \cite{ref1} đề xuất, sau ba ràng buộc và metric AUT. Ý tưởng xuất phát từ bất đối xứng đã nêu ở C3. Khi malware là lớp thiểu số, huấn luyện ở đúng tỉ lệ thực tế không nhất thiết cho kết quả tốt nhất. Có thể tồn tại một tỉ lệ huấn luyện khác làm hiệu năng trên lớp thiểu số cao hơn, trong khi tập kiểm thử vẫn giữ nguyên tỉ lệ thực tế và do đó phép đánh giá vẫn hợp lệ.
+
+Thuật toán tìm tỉ lệ huấn luyện làm cực đại một metric mục tiêu, với điều kiện sai số không vượt quá một ngưỡng cho trước. Metric mục tiêu là F1, Precision hoặc Recall của lớp malware. Sai số được định nghĩa khác nhau tuỳ theo metric mục tiêu, và cột thứ ba dưới đây cho công thức tương ứng:
+
+\begin{table}[H]
+\centering
+\caption{Ngưỡng sai số tối đa mà Algorithm 1 chấp nhận, theo từng metric mục tiêu.}
+\label{tab:4}
+\small
+\begin{tabular}{|l|l|l|}
+\hline
+Target & Bounded error & Formula \\ \hline
+F1 & tỉ lệ phân loại sai nói chung & \emph{1 $-$ Accuracy} \\ \hline
+Recall & tỉ lệ báo động giả & \emph{FP / (TN + FP)} \\ \hline
+Precision & tỉ lệ bỏ sót & \emph{FN / (TP + FN)} \\ \hline
+\end{tabular}
+\end{table}
+
+Mỗi lựa chọn nhằm chặn đúng loại sai số mà metric tương ứng dễ bỏ qua. Khi mục tiêu là F1, sai số dùng phần bù của Accuracy, vì F1 tìm sự cân bằng giữa hai lớp nên cần một phép đo bao trùm cả báo động giả lẫn bỏ sót.
+
+Thuật toán chạy hai pha. \textbf{Pha khởi tạo} chia tập huấn luyện thành một phần huấn luyện thật và một phần \emph{validation}, vẫn áp đủ cả ba ràng buộc; chia phần \emph{validation} thành các khoảng thời gian không chồng lấn; huấn luyện một lần để lấy giá trị nền; và đặt tỉ lệ tốt nhất ban đầu bằng tỉ lệ thực tế. \textbf{Pha tìm kiếm} quét tỉ lệ huấn luyện theo một lưới đều: tại mỗi bước, hạ mẫu (\emph{downsampling}) goodware để đạt tỉ lệ đang xét, huấn luyện lại, đo AUT và sai số trên phần \emph{validation}, rồi cập nhật kết quả tốt nhất nếu AUT cao hơn và sai số vẫn trong ngưỡng.
+
+\begin{algorithm}[H]
+\caption{Thuật toán tinh chỉnh $\varphi$ theo đặc tả của \cite{ref1}.}
+\label{alg:phi}
+\small
+\begin{algorithmic}[1]
+\Require Tập huấn luyện $\mathit{Tr}$
+\Statex \textbf{Tham số:} bước lưới $\mu$, metric mục tiêu
+        $\mathbb{P} \in \{F_1, Pr, Rec\}$, ngưỡng sai số $E_{max}$
+\Ensure $\varphi^{*}_{\mathbb{P}}$, tỉ lệ malware trong tập huấn luyện cho
+        hiệu năng $\mathbb{P}$ tốt nhất với ràng buộc $E < E_{max}$
+\State Chia $\mathit{Tr}$ thành phần huấn luyện thật $\mathit{ProperTr}$ và
+       phần kiểm định $\mathit{Val}$, vẫn áp đủ C1, C2, C3, kéo theo
+       $\delta = \hat{\sigma}$
+\State Chia $\mathit{Val}$ thành $N$ phần không chồng nhau, mỗi phần một ô
+       thời gian $\Delta$: $\mathit{Val}_{array} = [V_0, V_1, \dots, V_N]$
+\State Huấn luyện bộ phân loại $\Theta$ trên $\mathit{ProperTr}$
+\State $P^{*} \gets \mathrm{AUT}(\mathbb{P}, N)$ trên $\mathit{Val}_{array}$ với $\Theta$
+\State $\varphi^{*}_{\mathbb{P}} \gets \hat{\sigma}$
+\For{$\varphi = \mu$; $\varphi < 1{,}0$; $\varphi = \varphi + \mu$}
+    \State Hạ mẫu goodware trong $\mathit{ProperTr}$ để tỉ lệ malware bằng $\varphi$
+    \State Huấn luyện $\Theta_{\varphi}$ trên $\mathit{ProperTr}$ ở tỉ lệ $\varphi$
+    \State $P_{\varphi} \gets \mathrm{AUT}(\mathbb{P}, N)$ trên $\mathit{Val}_{array}$ với $\Theta_{\varphi}$
+    \State $E_{\varphi} \gets$ sai số trên $\mathit{Val}_{array}$ với $\Theta_{\varphi}$
+    \If{$P_{\varphi} > P^{*}$ \textbf{và} $E_{\varphi} \leq E_{max}$}
+        \State $P^{*} \gets P_{\varphi}$
+        \State $\varphi^{*}_{\mathbb{P}} \gets \varphi$
+    \EndIf
+\EndFor
+\State \Return $\varphi^{*}_{\mathbb{P}}$
+\end{algorithmic}
+\end{algorithm}
+
+Hai chi tiết trong đặc tả quyết định cách thuật toán ứng xử khi tỉ lệ bị đẩy lên cao. Thứ nhất, thuật toán hạ mẫu lớp goodware chứ không sinh thêm malware. Nghĩa là nâng tỉ lệ malware đồng nghĩa với làm nhỏ tập huấn luyện đi. Một tham số duy nhất điều khiển hai thứ cùng lúc. Thứ hai, theo đặc tả thì lưới \emph{grid search} chạy tới tận 1,0.
+
+Bài báo nói rõ thuật toán lấy cảm hứng từ công trình của Weiss và Provost \cite{ref33}, và nêu rõ khác biệt. Công trình đó lấy mẫu tăng dần để cải thiện AUROC nhưng không tính tới ràng buộc thời gian, còn \cite{ref1} áp đủ ba ràng buộc và dựa trên AUT.
+
+Thuật toán này lấp vào đúng chỗ mà hai Knowledge Area cùng chỉ tới. Với Data Quality, nó là bước khắc phục trong vòng lặp cải thiện: đo đối chiếu với chuẩn, rồi tác động vào một bước của quá trình sinh dữ liệu -- ở đây là bước chọn mẫu huấn luyện -- dưới một ngưỡng sai số chấp nhận được. Với Metadata Management, hiệu quả của nó không chỉ nằm ở giá trị \emph{$\varphi^*$ tìm được mà ở chỗ }$\varphi^*$ từ một lựa chọn ngầm trở thành một tham số có tên, có thủ tục xác định và có giá trị ghi lại được, tức trở thành operational metadata.
+
+\section{Three Strategies for Delaying Time Decay}
+\label{sec:three-strategies-for-delaying-time-decay}
+
+Mục \emph{Delaying Time Decay} của \cite{ref1} dùng chính framework để so sánh đánh đổi giữa chi phí và hiệu năng của ba nhóm biện pháp. Phần này chỉ chạy trên Android. Hai domain Windows PE và PDF bị loại khỏi phân tích vì chúng chịu \emph{concept drift} nhẹ hơn, nên mức hiệu năng mua được bằng mỗi đồng chi phí ở đó không nói lên nhiều về trường hợp khó.
+
+\textbf{Huấn luyện lại tăng dần.} Định kỳ huấn luyện lại với toàn bộ dữ liệu đã có nhãn tính tới thời điểm đó. Bài báo coi đây là cận trên lý tưởng. Nó cho hiệu năng tốt nhất, nhưng đòi hỏi gán nhãn mọi mẫu, nên chi phí gán nhãn cao nhất trong ba nhóm.
+
+\textbf{Active learning.} Chỉ chọn một phần nhỏ mẫu kiểm thử để xin nhãn, ưu tiên những mẫu mà mô hình ít chắc chắn nhất. \cite{ref1} khảo sát bốn mức chọn mẫu: 1, 5, 10 và 25 \%. Đây là nhóm đánh đổi trực tiếp giữa chi phí gán nhãn và hiệu năng.
+
+\textbf{Phân loại có từ chối.} Classifier được phép từ chối ra quyết định với những mẫu mà nó không đủ tự tin, và chuyển chúng sang xử lý thủ công. \cite{ref1} cài đặt TRANSCENDENT \cite{ref21,ref10} cho mục đích này, và cài đặt thêm một \emph{non-conformity measure} (NCM) dựa trên đầu ra tầng SoftMax để dùng được với mạng nơ-ron sâu. Chi phí ở đây không phải nhãn mà là số mẫu bị đẩy sang hàng đợi thủ công.
+
+Phép chọn mẫu để gán nhãn trong nhóm thứ hai là \emph{uncertainty sampling}: mỗi kỳ lấy ra những mẫu mà classifier kém chắc chắn nhất. Phép từ chối ở nhóm thứ ba dựa trên một \emph{non-conformity measure}, viết tắt NCM, tức một hàm đo mức một mẫu lệch khỏi những gì mô hình đã thấy; với mạng nơ-ron, \cite{ref1} lấy NCM từ đầu ra tầng SoftMax nhưng không đưa công thức.
+
+Ba nhóm không cùng đơn vị chi phí, nên bảng tổng hợp của bài báo đặt hai loại chi phí mà phần~\ref{sec:experimental-setup-and-reference-data} định nghĩa cạnh hai cột AUT tính trên 48 tháng và 24 tháng, ở cả hai cấu hình tỉ lệ huấn luyện. Nhờ cách bày ấy, hai nhóm trả giá bằng công gán nhãn và nhóm trả giá bằng công kiểm tra thủ công vẫn đọc được trên cùng một trang, dù không quy đổi được về một đơn vị chung.
+
+Cả ba nhóm đều là biện pháp vận hành chứ không phải sửa chữa một lần, và đó cũng là cách Data Quality hình dung công việc: khắc phục xong thì phải tiếp tục theo dõi để bảo đảm dữ liệu vẫn còn đáp ứng yêu cầu \cite[Ch13 §1.3.6]{ref4}. Việc bài báo đặt chi phí cạnh hiệu năng trong cùng một bảng là thứ biến lựa chọn giữa ba nhóm từ một sở thích thành một quyết định có cơ sở.
+
+\section{Data}
+\label{sec:data}
+
+Dữ liệu là chỗ ba ràng buộc ở phần~\ref{sec:the-three-experimental-design-constraints} được hiện thực hoá: C1 và C2 nói về trục thời gian của tập dữ liệu, C3 nói về tỉ lệ lớp của nó. Ba ràng buộc ấy chỉ kiểm được khi mỗi mẫu mang một mốc thời gian đáng tin và một nhãn ổn định, nên cách một tập dữ liệu được thu thập, gán nhãn và lọc quyết định luôn việc nó có dùng được cho một đánh giá theo thời gian hay không.
+
+\subsection{Datasets}
+
+Bài báo \cite{ref1} làm việc trên ba domain. Android là domain chính, chiếm toàn bộ phần thân bài. Windows PE và PDF xuất hiện dưới dạng hai case study ở mục \emph{Windows and PDF Malware} của bài báo, nhằm kiểm tra xem các kết luận có vượt ra ngoài Android hay không. Ba domain không được mô tả ở cùng mức chi tiết, và chênh lệch ấy về sau quyết định phần nào của chương~\ref{ch:experiments-and-evaluation} tái lập được.
+
+\textbf{Android.} Nguồn là AndroZoo \cite{ref9}, kho ứng dụng thu thập liên tục từ Google Play Store và nhiều chợ ứng dụng bên thứ ba; mỗi mẫu mang một mốc thời gian và phần lớn kèm kết quả quét VirusTotal. Tại thời điểm \cite{ref1} được viết, kho chứa hơn 22,6 triệu ứng dụng; tại thời điểm báo cáo này kiểm tra, con số là 27.919.175.
+
+\begin{table}[H]
+\centering
+\caption{Tập dữ liệu Android của bản hội nghị và của bản mở rộng.}
+\label{tab:5}
+\small
+\begin{tabular}{|l|l|p{6.6cm}|}
+\hline
+ & Conference \cite{ref2} & Extended \cite{ref1} \\ \hline
+số ứng dụng & 129.728 & 259.230 \\ \hline
+goodware / malware & -- & 232.843 / 26.387 \\ \hline
+khoảng thời gian & 01/2014 -- 12/2016 & 01/2014 -- 12/2018 \\ \hline
+tỉ lệ malware & khoảng 10 \% & khoảng 10,2 \% \\ \hline
+chia huấn luyện / kiểm thử & -- & 2014, tức 12 tháng / 2015--2018, tức 48 khoảng tháng \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Windows PE.} Case study thứ nhất dùng EMBER \cite{ref7}, tập dữ liệu công khai gồm các đặc trưng tĩnh trích từ tệp thực thi Windows. \cite{ref1} mô tả tập dữ liệu mình dùng là 255.499 goodware và 148.231 malware, giới hạn trong hai năm 2017 và 2018, ngưỡng nhãn từ 40 lượt phát hiện VirusTotal trở lên. Mô hình là \emph{gradient boosted decision tree}, bài dẫn Friedman \cite{ref34} cho phương pháp mà không nêu thư viện cài đặt.
+
+\textbf{PDF.} Case study thứ hai dùng tập dữ liệu của Hidost \cite{ref8,ref16}, trải 14 tuần từ 16 tháng 7 tới 21 tháng 10 năm 2012, gồm 1.465.737 goodware và 102.234 malware, ngưỡng nhãn từ 5 lượt phát hiện VirusTotal trở lên. Mô hình là Random Forest, huấn luyện trên 4 tuần đầu và kiểm thử trên 10 tuần còn lại.
+
+\subsection{Labelling Criteria, Time Axis, and Filtering Rules}
+
+Tập dữ liệu Android cuối cùng là kết quả của ba quyết định: lấy gì làm ranh giới giữa hai lớp, lấy mốc nào làm thời gian của một mẫu, và loại bỏ những mẫu nào. Ba quyết định ấy rơi vào ba chỗ khác nhau trong quản lý dữ liệu: quyết định thứ nhất là việc chọn và áp một nguồn reference data \cite[Ch10 §1.3.2]{ref4}, quyết định thứ hai là việc chọn mốc thời gian gắn cho mỗi mẫu, và quyết định thứ ba là việc định nghĩa tổng thể mà tập dữ liệu đại diện -- thứ mà Data Handling Ethics yêu cầu phải được ghi lại \cite[Ch02 §3.4.4]{ref4}.
+
+\textbf{Định nghĩa goodware và malware.} Các \emph{antivirus engine} khác nhau có tiêu chí khác nhau về thế nào là độc hại, nên cần một quy tắc dứt khoát. \cite{ref1} đếm số engine trên VirusTotal kết luận mẫu là độc hại: goodware là ứng dụng không engine nào báo dương, malware là ứng dụng có từ bốn engine trở lên. Ngưỡng bốn lấy theo khuyến nghị của Miller và cộng sự \cite{ref12}. Khoảng giữa, một tới ba engine, gọi là grayware và bị loại khỏi tập dữ liệu; khoảng này chiếm khoảng 9 \% số ứng dụng trong AndroZoo. Lý do loại bỏ được nêu rõ: giữ grayware sẽ làm thiệt cho những classifier mà đặc trưng của chúng được thiết kế theo một ngưỡng gán nhãn khác.
+
+\textbf{Trục thời gian.} Mốc thời gian của mỗi ứng dụng lấy từ thuộc tính \emph{dex\_date} của AndroZoo, theo khuyến nghị của chính nhóm duy trì tập dữ liệu \cite{ref9}. \cite{ref1} không dừng ở việc nhận khuyến nghị đó mà kiểm lại: tải lại báo cáo VirusTotal cho 25 nghìn ứng dụng -- khoảng 10 \% tập dữ liệu, số lượng bị giới hạn bởi số lần gọi API cho phép -- và xác nhận thuộc tính \emph{first\_seen} luôn khớp với \emph{dex\_date} trong khung thời gian đang xét.
+
+Từ đó bài rút ra khuyến nghị chung cho mọi tập dữ liệu có gắn mốc thời gian: làm sạch trước khi phân tích; khi một đối tượng có nhiều mốc thì chọn mốc đáng tin nhất, chẳng hạn mốc do người tạo tập dữ liệu khuyến nghị hoặc thuộc tính \emph{first\_seen} của VirusTotal; và loại bỏ những đối tượng mang mốc thời gian bất hợp lý, tức quá cũ hoặc nằm ở tương lai, vì chúng thường là hệ quả của lỗi phân tích cú pháp hay giá trị không hợp lệ.
+
+\textbf{Quy tắc lọc.} Tiêu chí lấy mẫu được ghi rõ: giai đoạn 2014--2018, mỗi tháng trên 1.000 ứng dụng trừ quý cuối năm 2016 là giai đoạn tốc độ thu thập thấp hơn, tỉ lệ malware dao động trong khoảng 8 tới 12 \% quanh mức trung bình 10 \%. Mức 10 \% là trung bình xấp xỉ của nhiều nguồn ước lượng mà bài dẫn lại, từ 6 \% theo telemetry của một hãng bảo mật lớn, qua 8 \% theo khảo sát AndRadar \cite{ref19} và 6 \% tới 10 \% theo báo cáo \emph{Android Security 2017} của Google \cite{ref20}, tới 16,3 \% theo thống kê AndroZoo năm 2023. Bài báo nói rõ con số này \emph{không phải một tỉ lệ chuẩn dùng chung cho mọi nghiên cứu}. Lý do không dùng toàn bộ AndroZoo cũng được nêu: tổng dung lượng tệp DEX vượt 127 TB, và việc trích đặc trưng Drebin cho cả kho được ước tính mất gần ba năm trên ba máy chủ với 168 luồng xử lý và 1,2 TB bộ nhớ.
+
+\chapter{Experiments and Evaluation}
+\label{ch:experiments-and-evaluation}
+
+Phần này chạy lại các thực nghiệm của \cite{ref1} theo đúng trình tự mà bài báo triển khai, và tại mỗi bước đặt con số của bản tái lập cạnh con số đã công bố. Hai thực nghiệm cuối không có con số nào để đối chiếu, vì chúng hỏi những câu mà quá trình tái lập làm nảy ra và \cite{ref1} không trả lời.
+
+\section{Experimental Setup and Reference Data}
+\label{sec:experimental-setup-and-reference-data}
+
+\subsection{Design and Metrics}
+
+Phần chính của \cite{ref1} chạy trên tập Android 259.230 ứng dụng trải 2014--2018. Dữ liệu chia theo thời gian: mười hai tháng của 2014 làm tập huấn luyện, 48 tháng 2015--2018 chia thành 48 ô kiểm thử theo tháng. Hai classifier được so sánh xuyên suốt là Drebin, một \emph{linear SVM} trên đặc trưng nhị phân, và DeepDrebin, một \emph{multi-layer perceptron} trên cùng không gian đặc trưng ấy. Bài báo còn có hai case study ở miền khác. Case study Windows PE dùng \emph{gradient boosted decision tree} trên tập EMBER và được tái lập đầy đủ. Case study PDF dùng tập dữ liệu của Hidost, nhưng tập này không còn bản tải công khai nào, nên báo cáo không đưa nó vào phân tích.
+
+Công thức của AUT và ba ràng buộc C1, C2, C3 đã trình bày ở phần~\ref{sec:the-three-experimental-design-constraints} và phần~\ref{sec:aut-the-central-metric}. Trừ chỗ nói rõ khác, mọi metric dưới đây tính trên lớp malware, vì đó là lớp thiểu số và là lớp mà hệ thống phát hiện được xây ra để tìm. Trên mỗi ô kiểm thử, ba đại lượng cơ sở là
+
+\begin{equation*}
+Pr = \frac{TP}{TP+FP}, \qquad Rec = \frac{TP}{TP+FN}, \qquad
+F_1 = \frac{2 \cdot Pr \cdot Rec}{Pr + Rec}
+\end{equation*}
+
+\textbf{Hai cách đọc một chuỗi điểm đo.} Tập kiểm thử chia thành các ô kích thước $\Delta$, ở đây là một tháng. Giá trị vẽ tại ô thứ $k$ có thể tính chỉ trên các dự đoán thuộc riêng ô ấy, gọi là \emph{point estimate}, hoặc trên toàn bộ dự đoán từ ô đầu tới ô thứ $k$, gọi là \emph{cumulative estimate}. \cite{ref1} quy định point estimate luôn được ưu tiên vì nó bám sát hiệu năng thật tại từng thời điểm; cách tích luỹ làm mượt xu hướng nhưng có thể gây hiểu nhầm nếu báo cáo một mình, và nếu AUT tính trên cách ấy thì phải ghi rõ bằng ký hiệu $\mathrm{AUT_{cml}}$. Khoảng cách giữa hai cách đọc đo được trực tiếp: trên cùng cấu hình của phép đo suy giảm chuẩn, bản tái lập cho $\mathrm{AUT}(F_1, 48m)$ bằng 0,4962 ở Drebin và 0,4922 ở DeepDrebin theo point estimate, nhưng 0,5960 và 0,5878 theo cách tích luỹ, tức cao hơn khoảng 0,10. Bài báo vẽ cặp đường tích luỹ ấy ở phụ lục mà không in giá trị, nên hai con số này không có đối chứng; chúng cho thấy mức làm mượt mà \cite{ref1} cảnh báo là có thật và đáng kể. Mọi con số còn lại trong chương~\ref{ch:experiments-and-evaluation} đều là point estimate.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig13-cumulative.pdf}
+  \caption{Cùng một chuỗi điểm đo, đọc theo point estimate và theo cách tích luỹ. Đường tích luỹ làm mượt xu hướng và nâng AUT lên khoảng 0,10.}
+  \label{fig:cml}
+\end{figure}
+
+\textbf{Cửa sổ quan sát.} AUT mặc định tính trên trọn kỳ kiểm thử, nhưng $\tau$ cho phép thu nhỏ cửa sổ để nhìn hiệu năng theo từng chặng. Bài báo dùng $\tau$ bằng 3, 6, 12, 24 và 48 tháng; ký hiệu $\mathrm{AUT}(F_1, 48m)$ nghĩa là AUT của $F_1$ trên cửa sổ 48 tháng với bước một tháng.
+
+\textbf{Hai loại chi phí.} Ba chiến lược trì hoãn suy giảm không cùng đơn vị chi phí, nên \cite{ref1} định nghĩa hai đại lượng riêng. $L_c$, \emph{labeling cost}, là số mẫu kiểm thử phải được gán nhãn; việc gán phải lặp lại định kỳ, và trong miền malware nó đặc biệt đắt vì cần chuyên gia phân tích thủ công từng mẫu -- \cite{ref1} dẫn ước lượng của Miller và cộng sự rằng một công ty trung bình chỉ gán nhãn được khoảng 80 mẫu mỗi ngày \cite{ref12}. $Q_c$, \emph{quarantine cost}, là số mẫu bị classifier từ chối và đẩy sang hàng đợi kiểm tra thủ công. Chiến lược chỉ so sánh được với nhau khi đọc hiệu năng cạnh đúng loại chi phí mà nó phát sinh.
+
+\subsection{Tools and Environment}
+
+Mã thực nghiệm của bản mở rộng không tồn tại tại hai địa chỉ mà \cite{ref1} nêu, còn thư viện \emph{tesseract-ml} mà nhóm tác giả phát hành kèm bài báo thì vẫn lấy được. Bản tái lập gọi vào thư viện ấy cho phần đo, gồm hàm tính AUT, phép chia train/test theo thời gian kèm phép kiểm C1, và phép hạ mẫu goodware để đạt tỉ lệ $\varphi$; phần còn lại viết từ mô tả trong bài. Ở những chỗ kết quả khớp, một phần lý do vì vậy là hai bên chạy chung đúng đoạn mã đo.
+
+Môi trường được cố định bằng một tệp khoá phiên bản nên dựng lại được trên máy khác: Python 3.12, numpy 2.0.2, scipy 1.15.1, pandas 2.2.3, scikit-learn 1.6.1 cho Drebin, lightgbm 4.5.0 \cite{ref17} cho EMBER và tensorflow 2.18.0 cho DeepDrebin. Mọi kết quả ở phần~\ref{sec:evaluations} chạy trên CPU 16 luồng; GPU Tesla T4 chỉ dùng ở một probe của E7. Mỗi kết quả được ghi kèm dòng lệnh đã sinh ra nó, nên mọi con số trong phần này truy ngược được.
+
+Đơn vị đối chiếu ở các mục sau là một ô, tức một đại lượng đơn mà bản tái lập sinh ra và đem so với bài báo. Ngưỡng mặc định để gọi một ô là khớp đặt ở 0,05 theo thang AUT; vài đại lượng đặt riêng chặt hơn, chẳng hạn 0,02 cho bảng cửa sổ quan sát và 0,01 cho mức tăng ở case study EMBER. Các bảng đối chiếu của phần~\ref{sec:evaluations} dùng một trong hai cách trình bày: hoặc hai cột riêng cho bản tái lập và cho \cite{ref1}, hoặc một ô ghi cả hai giá trị ngăn nhau bằng dấu gạch chéo, giá trị của bản tái lập đứng trước. Ô in đậm là ô vượt ngưỡng 0,05 ở mọi bảng; hai ngưỡng chặt hơn chỉ dùng trong phần bình luận chứ không dùng để đánh dấu ô.
+
+\subsection{Dataset and Feature Selection}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig1-distribution.pdf}
+  \caption{Phân bố tập Android theo tháng do bản tái lập dựng lại: 259.230 mẫu trong 60 tháng, tỉ lệ malware trung bình 10,02 phần trăm.}
+  \label{fig:dataset}
+\end{figure}
+
+Bài báo mô tả phân phối của tập Android theo từng tháng, và năm đại lượng đọc được từ hình ấy đều khớp với bản tái lập: tổng 259.230 mẫu, 26.387 malware, 232.843 goodware, tỉ lệ malware trung bình theo tháng 10,02 \% so với 10 \% bài nêu, và 60 tháng được phủ. Đây là điểm xuất phát chung cho mọi thực nghiệm trên miền Android, nên việc nó khớp hoàn toàn xác nhận rằng bản tái lập đang làm việc trên đúng tập dữ liệu mà bài báo dùng.
+
+Bài báo so sánh hiệu năng trước và sau khi rút không gian đặc trưng xuống 10.000 chiều, chọn theo trọng số lớn nhất của classifier. Chú thích của hình không in giá trị nào; hai bảng con đã rút gọn dùng đúng cấu hình của phép đo suy giảm chuẩn nên đối chiếu được qua giá trị công bố ở đó.
+
+\begin{table}[H]
+\centering
+\caption{Hiệu năng sau khi rút không gian đặc trưng xuống 10.000 chiều.}
+\label{tab:6}
+\small
+\begin{tabular}{|l|r|r|}
+\hline
+ & Reproduction & \cite{ref1} \\ \hline
+Drebin, 10.000 đặc trưng, AUT(F1, 48m) & 0,4962 & 0,50 \\ \hline
+DeepDrebin, 10.000 đặc trưng, AUT(F1, 48m) & 0,4922 & 0,49 \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{paper/feature_selection/fea-reduce-vs-full.pdf}
+  \caption[Hiệu năng trước và sau khi rút đặc trưng, hình của bài báo]{Hiệu năng trước và sau khi rút không gian đặc trưng xuống 10.000 chiều, theo \cite{ref1}. Chú thích gốc của hình không in giá trị nào.}
+  \label{fig:featsel}
+\end{figure}
+
+Hai bảng con còn lại, ứng với toàn bộ không gian đặc trưng, không có cấu hình nào khác trong bài để mượn số. Bản tái lập đo được 0,4721 cho Drebin và 0,4194 cho DeepDrebin, tức việc rút gọn đặc trưng \emph{nâng} AUT lên 0,0241 ở Drebin và 0,0728 ở DeepDrebin. Vì bài báo chỉ in giá trị cho hai hình con đã rút gọn, mức chênh này không có đối chứng, dù nó chính là đại lượng mà hình được vẽ ra để thể hiện.
+
+\section{Evaluations}
+\label{sec:evaluations}
+
+Tám thực nghiệm dưới đây mang nhãn E1 tới E8 theo đúng trình tự mà \cite{ref1} triển khai. Sáu nhãn đầu bám các bước của bài báo và đặt con số tái lập cạnh con số đã công bố; hai nhãn cuối là phần báo cáo tự mở rộng. Nhãn E không tương ứng một--một với các mục của bài báo, vì một vài bước của bài gộp nhiều bảng và hình vào cùng một lập luận, còn một vài bước khác lại tách ra.
+
+\subsection{E1 -- Temporal Bias}
+
+Thực nghiệm trung tâm của phần chẩn đoán là phép so bốn cách bố trí thời gian: cùng một bộ dữ liệu và cùng hai mô hình, chỉ đổi cách bố trí thời gian giữa tập huấn luyện và tập kiểm thử, rồi đọc F1 thu được. Bốn cách bố trí là 10-fold CV, hai biến thể vi phạm C1 và C2, và cách bố trí thoả cả hai. Mỗi cách lại nhân với bốn tổ hợp tỉ lệ malware, cho 16 ô mỗi mô hình.
+
+\textbf{Drebin.} Mười sáu ô dưới đây là bốn cách bố trí thời gian nhân bốn tổ hợp tỉ lệ lớp, đo trên classifier tuyến tính. Dòng đầu và dòng cuối là hai cực đáng so nhất, vì dòng đầu là cách đánh giá phổ biến trong các công bố trước còn dòng cuối là cách đánh giá mà \cite{ref1} yêu cầu.
+
+\begin{table}[H]
+\centering
+\caption{Thiên lệch thời gian ở Drebin: bốn cách bố trí thời gian nhân bốn tổ hợp tỉ lệ lớp.}
+\label{tab:7}
+\small
+\begin{tabular}{|p{3.0cm}|r|r|r|r|}
+\hline
+Setting & $\delta$=10 \%, $\varphi$=10 \% & $\delta$=10 \%, $\varphi$=90 \% & $\delta$=90 \%, $\varphi$=10 \% & $\delta$=90 \%, $\varphi$=90 \% \\ \hline
+10-fold CV & 0,864 / 0,85 & 0,584 / 0,55 & 0,908 / 0,91 & 0,985 / 0,98 \\ \hline
+Temporally inconsistent & 0,671 / 0,64 & 0,453 / 0,48 & \textbf{0,775 / 0,71} & \textbf{0,936 / 0,49} \\ \hline
+Inconsistent gw/mw windows & 0,323 / 0,30 & \textbf{0,536 / 0,42} & 0,358 / 0,31 & 0,801 / 0,77 \\ \hline
+Temporally consistent & 0,467 / 0,47 & \textbf{0,333 / 0,39} & 0,521 / 0,53 & 0,829 / 0,80 \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{DeepDrebin.} Cùng mười sáu cấu hình ấy, đo lại trên \emph{multi-layer perceptron} dựng trên đúng không gian đặc trưng mà Drebin dùng. Vì hai bảng chỉ khác nhau ở classifier, chênh lệch giữa chúng đọc được trực tiếp theo từng ô, và trong cả phần~\ref{sec:evaluations} thì đây là chỗ duy nhất tách được ảnh hưởng của mô hình khỏi ảnh hưởng của cách bố trí dữ liệu.
+
+\begin{table}[H]
+\centering
+\caption{Thiên lệch thời gian ở DeepDrebin, trên cùng mười sáu ô.}
+\label{tab:8}
+\small
+\begin{tabular}{|p{3.0cm}|r|r|r|r|}
+\hline
+Setting & $\delta$=10 \%, $\varphi$=10 \% & $\delta$=10 \%, $\varphi$=90 \% & $\delta$=90 \%, $\varphi$=10 \% & $\delta$=90 \%, $\varphi$=90 \% \\ \hline
+10-fold CV & 0,880 / 0,84 & \textbf{0,601 / 0,51} & 0,918 / 0,88 & 0,985 / 0,98 \\ \hline
+Temporally inconsistent & \textbf{0,693 / 0,62} & \textbf{0,484 / 0,38} & \textbf{0,791 / 0,66} & 0,907 / 0,92 \\ \hline
+Inconsistent gw/mw windows & 0,324 / 0,37 & \textbf{0,586 / 0,42} & \textbf{0,328 / 0,39} & 0,822 / 0,78 \\ \hline
+Temporally consistent & \textbf{0,524 / 0,36} & 0,361 / 0,39 & \textbf{0,582 / 0,39} & 0,835 / 0,84 \\ \hline
+\end{tabular}
+\end{table}
+
+Ô in đậm là ô vượt ngưỡng 0,05: Drebin khớp 12 trên 16 ô, DeepDrebin 8 trên 16. Tính chung là hai mươi trên 32 ô, nhưng điều đáng đọc ở bảng này không phải tỉ lệ ấy mà là kết luận định tính mà nó chống đỡ. Ở Drebin, cả bốn ô của 10-fold CV đều khớp và ba trong bốn ô của cách bố trí thoả cả hai ràng buộc cũng khớp, nên khoảng cách giữa hai cách bố trí ấy, từ 0,85 xuống 0,47 theo số của bài, tái lập được; ở DeepDrebin khoảng cách tương ứng là từ 0,84 xuống 0,36. Kết luận định tính của bài báo do đó đứng vững: cách bố trí thời gian một mình đã đủ làm F1 chênh gần hai lần, và chênh về phía lạc quan. Kết quả này là minh hoạ trực tiếp cho tính phụ thuộc mục đích mà Data Quality gán cho chất lượng dữ liệu: cùng một tập dữ liệu và cùng một mô hình, con số 0,85 đạt yêu cầu nếu mục đích là so hai thuật toán trong phòng thí nghiệm, và không đạt nếu mục đích là ước lượng hiệu năng khi triển khai \cite[Ch13 §1.3.1]{ref4}.
+
+Các ô lệch tập trung ở DeepDrebin và ở các cấu hình tỉ lệ cực đoan. Tại ô $\delta$ bằng 90 \% kết hợp $\varphi$ bằng 90 \% của cách bố trí \emph{temporally inconsistent}, bài báo ghi 0,49 cho Drebin và 0,92 cho DeepDrebin. Khoảng cách 0,43 giữa hai mô hình trong cùng một ô lớn gấp tám lần biên độ seed đo ở E7, và bản tái lập không dựng lại được nó. Báo cáo không phân định được giữa hai cách giải thích, rằng đó là một lỗi in, hay đó là kết quả của đúng một lần rút ngẫu nhiên rơi vào vùng cá biệt. Phép hạ mẫu trong thư viện của tác giả lấy mẫu bằng \emph{random.sample} không cố định seed, nên mỗi ô của bài là kết quả của đúng một lần rút.
+
+\subsection{E2 -- Spatial Bias}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.42\textwidth]{fig3-drebin.pdf} \hfill \includegraphics[width=0.42\textwidth]{fig3-deepdrebin.pdf} \\[2mm]
+\includegraphics[width=0.47\textwidth]{fig5-drebin.pdf} \hfill \includegraphics[width=0.47\textwidth]{fig5-deepdrebin.pdf}
+  \caption{Thiên lệch không gian do bản tái lập dựng lại. Hai hình con trên đổi tỉ lệ malware ở tập kiểm thử, hai hình con dưới đổi tỉ lệ ở tập huấn luyện; cột trái là Drebin, cột phải là DeepDrebin.}
+  \label{fig:spatial}
+\end{figure}Ba hình về thiên lệch không gian không công bố giá trị tuyệt đối mà phát biểu các quan hệ đơn điệu: khi tăng tỉ lệ malware trong tập kiểm thử thì Precision của lớp malware tăng, F1 tăng theo một cách giả tạo, Precision của lớp goodware giảm, còn Recall của lớp malware không đổi; khi tăng tỉ lệ malware trong tập huấn luyện thì Recall tăng và Precision giảm.
+
+Mười tám ô kiểm các quan hệ ấy đều tái lập đúng chiều, trên cả Drebin và DeepDrebin. Hình thứ hai là trường hợp riêng: nó minh hoạ bằng dữ liệu tổng hợp hai chiều, nên bản tái lập sinh lại dữ liệu ấy theo mô tả chứ không dùng dữ liệu của bài. Lý do nằm ở chính dạng phát biểu. Các quan hệ này nói về chiều biến thiên chứ không về giá trị, nên chúng không nhạy với những khác biệt cài đặt làm lệch các con số ở những mục khác. Nói theo Data Quality, chúng là \emph{quy tắc} chứ không phải số đo, mà quy tắc chất lượng là một dạng metadata có thể kiểm lại độc lập với lần chạy sinh ra nó \cite[Ch13 §2.7.1]{ref4}. Đây là thực nghiệm duy nhất trong phần~\ref{sec:evaluations} mà cả hai mô hình cùng khớp ở mọi ô, và dạng phát biểu là thứ phân biệt nó với những thực nghiệm còn lại.
+
+\subsection{E3 -- Performance Under Time Decay}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{paper/cv-decay/cv-vs-decay.pdf}
+  \caption[Suy giảm hiệu năng theo thời gian, hình của bài báo]{Suy giảm hiệu năng theo thời gian của Drebin và DeepDrebin khi cả ba ràng buộc được tôn trọng. Hình lấy từ \cite{ref1}; bản tái lập không vẽ lại hình này mà đối chiếu bằng các giá trị AUT trong hai bảng dưới đây.}
+  \label{fig:decay}
+\end{figure}
+
+Kết quả chính xuất hiện khi cả ba ràng buộc được tôn trọng: huấn luyện trên 2014, kiểm thử theo từng tháng của 2015--2018, tỉ lệ malware giữ ở $\hat{\sigma}$. Đây là cấu hình gốc mà các mục sau lấy làm \emph{baseline}.
+
+\begin{table}[H]
+\centering
+\caption{AUT(F1, 48m) khi cả ba ràng buộc cùng được tôn trọng.}
+\label{tab:9}
+\small
+\begin{tabular}{|l|r|r|}
+\hline
+ & Reproduction & \cite{ref1} \\ \hline
+Drebin, AUT(F1, 48m) & 0,4962 & 0,50 \\ \hline
+DeepDrebin, AUT(F1, 48m) & 0,4922 & 0,49 \\ \hline
+\end{tabular}
+\end{table}
+
+Đây cũng là phép so sánh giữa hai thuật toán mà bài báo đặt ra, và là chỗ bản mở rộng sửa lại kết luận của bản hội nghị. Mục \emph{TESSERACT: Revealing Hidden Performance} của bài báo ghi rằng ở bản 2019, mô hình \emph{deep learning} tỏ ra vượt trội về \emph{robustness} sau khi áp C1, C2 và C3; nhìn trên khung thời gian dài hơn thì nhận định ấy không còn đứng vững, và hiệu năng tổng thể của nó ngang với các mô hình truyền thống khi không thể huấn luyện lại, dù hai năm đầu nó vẫn nhỉnh hơn.
+
+Bản tái lập xác nhận vế thứ nhất và không xác nhận vế thứ hai. Trên cửa sổ 48 tháng, hai mô hình cách nhau 0,0040 trong bản tái lập và 0,01 theo số công bố, tức dưới ngưỡng 0,02 mà chính bài báo dùng để gọi một mô hình là vượt trội so với mô hình kia. Nhưng trên cửa sổ 24 tháng, nơi bài báo đặt lợi thế của mô hình \emph{deep learning}, bài báo ghi 0,609 cho Drebin và 0,636 cho DeepDrebin, còn bản tái lập đo được 0,6087 và 0,6101: khoảng cách hai năm đầu thu từ 0,027 xuống 0,0014.
+
+Bài báo trải cùng kết quả ấy ra năm độ dài cửa sổ quan sát từ 3 đến 48 tháng, tổng cộng 31 ô mỗi mô hình, và đánh dấu từng cửa sổ mà một trong hai mô hình vượt lên. Bản tái lập tính lại toàn bộ 62 ô từ chính chuỗi 48 điểm đo hàng tháng, không phải huấn luyện thêm lần nào.
+
+\textbf{Cửa sổ 3 tháng.} Mười sáu cửa sổ liên tiếp phủ kín 48 tháng kiểm thử, cột đầu ghi tháng kết thúc của mỗi cửa sổ. Cửa sổ càng ngắn thì giá trị càng nhạy với biến động của riêng một quý, nên đây là bảng có biên độ dao động lớn nhất trong hai bảng.
+
+\begin{table}[H]
+\centering
+\caption{AUT(F1) ở cửa sổ quan sát ba tháng, theo từng tháng kết thúc.}
+\label{tab:10}
+\small
+\begin{tabular}{|r|r|r|}
+\hline
+End month & Drebin & DeepDrebin \\ \hline
+3 & 0,7511 / 0,75 & 0,7474 / 0,72 \\ \hline
+6 & 0,7444 / 0,74 & 0,7011 / 0,70 \\ \hline
+9 & 0,7384 / 0,74 & 0,7276 / 0,69 \\ \hline
+12 & 0,6188 / 0,62 & 0,6318 / 0,67 \\ \hline
+15 & 0,5009 / 0,50 & \textbf{0,5129 / 0,59} \\ \hline
+18 & 0,5333 / 0,53 & 0,5307 / 0,56 \\ \hline
+21 & 0,5644 / 0,57 & 0,6222 / 0,60 \\ \hline
+24 & 0,4096 / 0,41 & 0,4185 / 0,41 \\ \hline
+27 & 0,3138 / 0,31 & 0,2382 / 0,23 \\ \hline
+30 & 0,3322 / 0,33 & 0,2819 / 0,26 \\ \hline
+33 & 0,4587 / 0,46 & 0,4808 / 0,44 \\ \hline
+36 & 0,4385 / 0,44 & 0,4678 / 0,44 \\ \hline
+39 & 0,3981 / 0,40 & 0,3901 / 0,37 \\ \hline
+42 & 0,4320 / 0,43 & 0,4425 / 0,41 \\ \hline
+45 & 0,5463 / 0,55 & 0,5539 / 0,52 \\ \hline
+48 & 0,1361 / 0,14 & 0,1125 / 0,13 \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Các cửa sổ còn lại.} Bốn độ dài cửa sổ từ 6 tới 48 tháng gộp chung một bảng; cột đầu là $\tau$, cột thứ hai là tháng kết thúc. Mỗi độ dài cho số ô ít hơn độ dài trước đó vì cửa sổ dài hơn thì phủ hết kỳ kiểm thử bằng ít lần hơn, nên dòng cuối cùng chỉ còn một ô và trùng với giá trị trọn kỳ.
+
+\begin{table}[H]
+\centering
+\caption{AUT(F1) ở bốn độ dài cửa sổ quan sát còn lại.}
+\label{tab:11}
+\small
+\begin{tabular}{|r|r|r|r|}
+\hline
+$\tau$ & End month & Drebin & DeepDrebin \\ \hline
+6 & 6 & 0,7505 / 0,75 & 0,7180 / 0,71 \\ \hline
+ & 12 & 0,6902 / 0,69 & 0,6871 / 0,69 \\ \hline
+ & 18 & 0,5073 / 0,51 & \textbf{0,5174 / 0,57} \\ \hline
+ & 24 & 0,5029 / 0,50 & 0,5336 / 0,52 \\ \hline
+ & 30 & 0,3208 / 0,32 & 0,2560 / 0,24 \\ \hline
+ & 36 & 0,4524 / 0,46 & 0,4798 / 0,44 \\ \hline
+ & 42 & 0,4044 / 0,40 & 0,4032 / 0,38 \\ \hline
+ & 48 & 0,3502 / 0,35 & 0,3426 / 0,33 \\ \hline
+12 & 12 & 0,7165 / 0,72 & 0,6981 / 0,69 \\ \hline
+ & 24 & 0,5098 / 0,51 & 0,5303 / 0,55 \\ \hline
+ & 36 & 0,3934 / 0,39 & 0,3752 / 0,35 \\ \hline
+ & 48 & 0,3920 / 0,39 & 0,3894 / 0,37 \\ \hline
+24 & 24 & 0,6087 / 0,61 & 0,6101 / 0,62 \\ \hline
+ & 48 & 0,3940 / 0,39 & 0,3859 / 0,36 \\ \hline
+48 & 48 & 0,4962 / 0,50 & 0,4922 / 0,49 \\ \hline
+\end{tabular}
+\end{table}
+
+Ở ngưỡng 0,05 dùng chung cho chương~\ref{ch:experiments-and-evaluation}, 60 trên 62 ô khớp. Siết xuống 0,02, ngưỡng mà chính bài báo dùng, thì Drebin giữ nguyên cả 31 ô còn DeepDrebin chỉ còn 14. Độ lệch lớn nhất của Drebin trên mọi cửa sổ là 0,008. Vì các dấu vượt trội ấy được suy ra từ hiệu giữa hai dòng, một dòng DeepDrebin chỉ khớp ở chưa tới một nửa số ô thì không đủ để dựng lại cách phân phối chúng. Khác biệt giữa hai mô hình nằm ở mức độ tái lập được chứ không ở hiệu năng, và hiện tượng ấy còn lặp lại ở những mục sau; nguyên nhân của nó được đo riêng ở E7.
+
+\subsection{E4 -- Tuning the Training Ratio}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig7-drebin.pdf} \\[2mm]
+\includegraphics[width=0.98\textwidth]{fig7-deepdrebin.pdf}
+  \caption{Algorithm 1 trên ba bố trí huấn luyện và kiểm thử khác nhau, trước và sau khi tinh chỉnh; hình con trên là Drebin, hình con dưới là DeepDrebin.}
+  \label{fig:alg1}
+\end{figure}
+
+Algorithm 1 được đánh giá ở bước kế tiếp: thay vì đặt $\varphi$ bằng $\hat{\sigma}$, thuật toán dò trên lưới để tìm $\varphi$ tối ưu cho từng mục tiêu, rồi báo AUT thu được. Một chi tiết của thuật toán không được tái lập: mục \emph{Tuning Training Ratio} của bài báo nói bước hạ mẫu goodware ưu tiên những điểm gần biên quyết định, nhưng không nói khoảng cách lấy từ classifier nào hay ở vòng huấn luyện nào, nên cả bản tái lập lẫn mã mà nhóm tác giả phát hành đều hạ mẫu đồng đều trên toàn lớp goodware.
+
+\begin{table}[H]
+\centering
+\caption{AUT sau khi Algorithm 1 tinh chỉnh tỉ lệ malware của tập huấn luyện.}
+\label{tab:12}
+\small
+\begin{tabular}{|l|l|r|r|}
+\hline
+Model & Target & Reproduction & \cite{ref1} \\ \hline
+Drebin & $\hat{\sigma}$ & 0,4962 & 0,50 \\ \hline
+Drebin & $\varphi^*$ cho F1 & 0,5230 & 0,51 \\ \hline
+Drebin & $\varphi^*$ cho Precision & \textbf{0,4819} & \textbf{0,39} \\ \hline
+Drebin & $\varphi^*$ cho Recall & \textbf{0,4212} & \textbf{0,37} \\ \hline
+DeepDrebin & $\hat{\sigma}$ & 0,4922 & 0,49 \\ \hline
+DeepDrebin & $\varphi^*$ cho F1 & \textbf{0,4275} & \textbf{0,53} \\ \hline
+DeepDrebin & $\varphi^*$ cho Precision & \textbf{0,4738} & \textbf{0,32} \\ \hline
+DeepDrebin & $\varphi^*$ cho Recall & \textbf{0,5547} & \textbf{0,30} \\ \hline
+\end{tabular}
+\end{table}
+
+Ba trong tám ô khớp, và hình dạng của khoảng lệch đáng chú ý hơn độ lớn. Cấu hình $\hat{\sigma}$ khớp ở cả hai mô hình, nên mô hình và dữ liệu không phải nơi hai bên tách nhau. Trong sáu cấu hình đã tinh chỉnh, chỉ $\varphi^*$ cho F1 của Drebin khớp; năm cấu hình còn lại lệch, và bốn trong năm lệch về phía bản tái lập \emph{cao hơn} bài báo.
+
+Bài báo in kèm giá trị $\varphi^*$ mà thuật toán chọn, nên điểm dừng của lưới so trực tiếp được. Ô in đậm dưới đây là ô chênh quá một bước lưới, tức quá 0,05. Khác với các bảng trước, hai cột số ở đây không phải hiệu năng mà là tham số đầu vào mà thuật toán tự chọn, nên chúng kiểm được bước dò chứ không kiểm mô hình.
+
+\begin{table}[H]
+\centering
+\caption{Điểm dừng $\varphi^*$ của lưới dò trong Algorithm 1.}
+\label{tab:13}
+\small
+\begin{tabular}{|l|l|r|r|}
+\hline
+Model & Target & $\varphi^*$ reproduction & $\varphi^*$ \cite{ref1} \\ \hline
+Drebin & F1 & \textbf{0,30} & \textbf{0,55} \\ \hline
+Drebin & Precision & 0,10 & 0,05 \\ \hline
+Drebin & Recall & \textbf{0,80} & \textbf{0,95} \\ \hline
+DeepDrebin & F1 & 0,20 & 0,20 \\ \hline
+DeepDrebin & Precision & 0,10 & 0,05 \\ \hline
+DeepDrebin & Recall & \textbf{0,55} & \textbf{0,95} \\ \hline
+\end{tabular}
+\end{table}
+
+Phép so này tách được hai nguyên nhân vốn bị trộn vào nhau. Ở DeepDrebin tại mục tiêu F1, lưới dừng đúng cùng một điểm $\varphi^*$ bằng 0,20, vậy mà AUT vẫn lệch 0,10; khoảng lệch ấy do đó thuộc về cài đặt mô hình chứ không thuộc về bước dò. Ngược lại ở Drebin tại cùng mục tiêu, lưới dừng ở hai điểm khác hẳn nhau, 0,30 so với 0,55, mà AUT lại khớp; mặt AUT quanh cực trị phẳng tới mức một khoảng $\varphi$ rộng cho gần cùng một giá trị, nên $\varphi^*$ khớp hay không khớp tự nó không nói lên nhiều. Với mục tiêu Precision, cả hai mô hình của bản tái lập dừng ngay tại giá trị khởi tạo mà Algorithm 1 đặt bằng $\hat{\sigma}$, tức không điểm nào trên lưới vượt được điểm xuất phát.
+
+Bài báo không công bố số mẫu huấn luyện. Vì Algorithm 1 hạ mẫu goodware để đạt $\varphi$, mỗi giá trị $\varphi$ ứng với một kích thước tập huấn luyện khác nhau: tại mục tiêu F1, bản tái lập giữ 18.990 mẫu cho Drebin và 28.485 mẫu cho DeepDrebin, so với 57.740 mẫu của cấu hình $\hat{\sigma}$.
+
+Hai giới hạn của chính bước \emph{grid search} giải thích phần còn lại, và cả hai đọc được từ dữ liệu lưới mà bản tái lập ghi lại trong quá trình chạy. Điểm chung của chúng là không nằm ở mô hình hay ở dữ liệu, mà ở khoảng cách giữa đặc tả của thuật toán và điều kiện thực tế của tập huấn luyện.
+
+\textbf{Lưới không xuống được dưới tỉ lệ sẵn có của tập.} Dòng 7 của Algorithm 1 hạ mẫu goodware để đạt $\varphi$. Phần tập huấn luyện còn lại sau khi cắt bốn tháng làm validation có 4.415 malware và khoảng 38.800 goodware, nên tỉ lệ thấp nhất đạt được bằng cách chỉ bỏ goodware chính là tỉ lệ sẵn có, 0,1022. Muốn xuống $\varphi$ bằng 0,05 thì buộc phải cắt cả malware: tại điểm ấy bản tái lập ghi nhận lớp malware tụt từ 4.415 xuống 2.040, và ghi một cảnh báo vì thao tác đó không phải thứ dòng 7 mô tả. Bài báo công bố $\varphi^*$ cho Precision bằng 5 \% ở cả hai mô hình, tức một điểm nằm dưới sàn ấy, mà không nói đã đạt tới nó bằng cách nào.
+
+\textbf{$\varphi^*$ đổi theo seed.} Chạy lại toàn bộ lưới với ba seed, chỉ đổi seed của phép hạ mẫu, cho $\varphi^*$ cho F1 lần lượt 0,30, 0,20 và 0,25 ở Drebin, và 0,20, 0,25, 0,20 ở DeepDrebin: biên độ một tới hai bước lưới, trong khi bước lưới là 0,05. AUT trên tập validation tại ba điểm ấy chỉ chênh 0,0126 ở Drebin, nên không phải hiệu năng dao động mạnh mà là mặt AUT phẳng tới mức seed đủ sức quyết định điểm cực trị. Vì phép hạ mẫu của thư viện không cố định seed, $\varphi^*$ mà bài báo công bố là kết quả của một lần rút duy nhất, không kèm thông tin nào về độ ổn định của nó.
+
+Bài báo kiểm cùng thuật toán trên ba bố trí huấn luyện/kiểm thử khác, với cả hai mô hình. Chú thích của hình phát biểu rằng kết quả sau tinh chỉnh tốt hơn kết quả gốc ở mọi hình con, \emph{hoặc hiệu năng cao hơn, hoặc ổn định hơn}. Bản tái lập đo mức thay đổi AUT như sau.
+
+\begin{table}[H]
+\centering
+\caption{Algorithm 1 trên ba bố trí huấn luyện và kiểm thử khác.}
+\label{tab:14}
+\small
+\begin{tabular}{|l|l|r|r|}
+\hline
+Panel & Training set & Drebin & DeepDrebin \\ \hline
+a, d & 2014, kiểm 2015--2018 & +0,0268 & $-$0,0647 \\ \hline
+b, e & 2015, kiểm 2016--2017 & +0,0011 & $-$0,0408 \\ \hline
+c, f & 2016, kiểm 2017--2018 & $-$0,0847 & $-$0,0033 \\ \hline
+\end{tabular}
+\end{table}
+
+Lấy 0,02 làm ngưỡng, đúng ngưỡng mà bài báo dùng, thì một bảng con cải thiện, hai bảng con thay đổi không đáng kể và ba bảng con giảm. Vế thứ nhất của phát biểu trong chú thích do đó không tái lập được. Vế thứ hai, về độ ổn định, không bị bác bỏ ở đây: AUT là trung bình nên nó không đo độ dao động, và bài báo không nêu đại lượng nào để kiểm vế ấy.
+
+\subsection{E5 -- Case Study: Windows PE}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig08-ember.pdf} \\[2mm]
+\includegraphics[width=0.42\textwidth]{fig09-ember.pdf}
+  \caption{Case study Windows PE trên tập EMBER của bản tái lập: hình con trên là bốn cách bố trí thực nghiệm, hình con dưới là lưới dò của Algorithm 1.}
+  \label{fig:ember}
+\end{figure}Mục \emph{Case Study: EMBER} của bài báo áp cùng phương pháp lên EMBER để kiểm xem kết luận có vượt ra khỏi Android không. Trước khi so được hiệu năng thì phải dựng lại được tập dữ liệu, và bước chuẩn bị dữ liệu ấy là nơi bản tái lập không bám được theo bài báo.
+
+\begin{table}[H]
+\centering
+\caption{Số mẫu EMBER mà bản tái lập chọn được, đặt cạnh số của bài báo.}
+\label{tab:15}
+\small
+\begin{tabular}{|l|r|r|}
+\hline
+ & Reproduction & \cite{ref1} \\ \hline
+goodware, 2017--2018 & 700.000 & 255.499 \\ \hline
+malware, 2017--2018 & 800.000 & 148.231 \\ \hline
+tổng & 1.500.000 & 403.730 \\ \hline
+tỉ lệ malware & 53,3 \% & 36,7 \% \\ \hline
+số tháng & 24 & 24 \\ \hline
+\end{tabular}
+\end{table}
+
+Bài báo không kèm quy tắc nào để đi từ dữ liệu công khai tới cặp số của nó. Bản tái lập liệt kê vét cạn các khả năng: mọi tổ hợp của các phần chia train và test do chính EMBER định nghĩa, có và không lọc theo năm, có và không khử bản trùng chéo giữa hai bản phát hành. Tổ hợp gần nhất vẫn còn lệch 107.268 mẫu. Tỉ lệ malware mà bài công bố thấp hơn tỉ lệ của mọi tháng trong dữ liệu công khai, trừ một tháng, nên lớp malware đã bị hạ mẫu theo một quy tắc không xuất hiện trong bài. Bước khử bản trùng cho thêm một kết quả phụ: 25.652 giá trị \emph{hash} xuất hiện ở cả hai bản phát hành, toàn bộ thuộc lớp goodware, với nhãn và ngày tháng trùng khớp.
+
+Khoảng lệch ấy kéo theo một hệ quả đo được. Tỉ lệ malware trên tập huấn luyện của bản tái lập là 0,4913, trong khi bài báo gọi 0,25 là tỉ lệ gốc của tập huấn luyện mà nó dùng. Điểm xuất phát của Algorithm 1 do đó đã khác gần gấp đôi trước khi thuật toán chạy dòng đầu tiên.
+
+Dù tập dữ liệu không trùng với tập dữ liệu của bài báo, bốn cấu hình dưới đây vẫn so được với nhau vì chúng dùng chung một tập dữ liệu và một mô hình, chỉ khác nhau ở ràng buộc được áp. Chúng cho thấy từng ràng buộc lấy đi bao nhiêu hiệu năng khi được bật thêm vào.
+
+\begin{table}[H]
+\centering
+\caption{AUT(F1, 21m) trên EMBER theo bốn cấu hình thực nghiệm.}
+\label{tab:16}
+\small
+\begin{tabular}{|l|r|}
+\hline
+Configuration & Value \\ \hline
+10-fold CV, không có trục thời gian & 0,9887 \\ \hline
+đánh giá tiến theo thời gian, tỉ lệ kiểm thử để tự nhiên & 0,9133 \\ \hline
+thêm C3 trên tập kiểm thử, $\varphi$ giữ nguyên & 0,8832 \\ \hline
+ép $\varphi$ bằng 0,25 theo đúng con số bài báo nêu & 0,8744 \\ \hline
+\end{tabular}
+\end{table}
+
+Dòng đầu không phải AUT mà là F1 trung bình trên mười \emph{fold}, độ lệch chuẩn giữa các \emph{fold} là 0,0004; bài báo vẽ đường này nhưng không in giá trị cho nó. Khoảng cách 0,1144 giữa dòng đầu và dòng cuối là luận điểm của \cite{ref1} thu về một con số: cùng mô hình và cùng tập dữ liệu, đã hạ mẫu về cùng tỉ lệ $\hat{\sigma}$, phép đánh giá trộn đều mọi tháng báo cao hơn 0,11 so với phép đánh giá huấn luyện trên ba tháng đầu rồi kiểm thử tiến về sau. Riêng việc áp C3 lên tập kiểm thử lấy đi 0,0301.
+
+Bốn cấu hình trên cho một bức tranh nội bộ nhất quán, nhưng chỉ hai trong số đó có con số tương ứng trong bài báo để đối chiếu. Bảng dưới đây đặt chúng cạnh nhau, kèm cả giá trị $\varphi^*$ mà lưới dừng lại và mức thay đổi mà Algorithm 1 mang lại, vì phát biểu của bài báo là về mức thay đổi chứ không về mức tuyệt đối:
+
+\begin{table}[H]
+\centering
+\caption{Case study Windows PE, bản tái lập đặt cạnh bài báo.}
+\label{tab:17}
+\small
+\begin{tabular}{|l|r|r|}
+\hline
+ & Reproduction & \cite{ref1} \\ \hline
+AUT(F1, 21m), trước tinh chỉnh & \textbf{0,8744} & \textbf{0,80} \\ \hline
+AUT(F1, 21m), sau Algorithm 1 & 0,8744 & 0,83 \\ \hline
+$\varphi^*$ cho F1 & \textbf{0,25} & \textbf{0,50} \\ \hline
+mức thay đổi nhờ Algorithm 1 & \textbf{$-$0,0088} & \textbf{+0,03} \\ \hline
+số ô kiểm thử & 21 & 21 \\ \hline
+\end{tabular}
+\end{table}
+
+Bảng trên chỉ đọc đúng khi phân biệt được hai điểm xuất phát khác nhau. Cấu hình chưa tinh chỉnh của bản tái lập là dòng thứ ba, nơi $\varphi$ giữ nguyên tỉ lệ 0,4913 của tập huấn luyện; dòng thứ tư ép $\varphi$ xuống 0,25 chỉ để bắt chước điểm xuất phát mà bài báo nêu, và đó là dòng đem so với 0,80. Algorithm 1 chạy trên dòng thứ ba lại dừng đúng tại $\varphi$ bằng 0,25, nên hai dòng trùng giá trị; mức thay đổi $-$0,0088 đo từ dòng thứ ba, không phải từ dòng thứ tư. Mức hiệu năng sau tinh chỉnh khớp, nhưng mức thay đổi thì ngược dấu, và phát biểu của mục \emph{Case Study: EMBER} trong bài là mức tăng chứ không phải mức tuyệt đối. Vì tập dữ liệu đã khác ngay từ bước chuẩn bị dữ liệu, mâu thuẫn này không quy được về một nguyên nhân duy nhất: nó có thể đến từ quy tắc lọc không công bố, từ điểm xuất phát khác nhau của \emph{grid search}, hoặc từ cả hai. Còn một yếu tố nữa tác động lên mọi con số của mục này. Bộ trích đặc trưng mà EMBER phát hành không chạy được trên \emph{scikit-learn} hiện hành và phải vá; bản tái lập chọn cách vá tái hiện đúng hành vi của phiên bản cũ, nhưng một cách vá hợp lý khác sẽ cho vector đặc trưng khác.
+
+\subsection{E6 -- Delaying Time Decay}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{fig10-drebin.pdf} \\[2mm]
+\includegraphics[width=0.98\textwidth]{fig11-drebin.pdf} \\[2mm]
+\includegraphics[width=0.62\textwidth]{fig12-drebin.pdf}
+  \caption{Ba chiến lược trì hoãn suy giảm, đo trên Drebin: huấn luyện lại tăng dần, active learning theo bốn mức ngân sách nhãn, và từ chối phân loại.}
+  \label{fig:delay}
+\end{figure}Mục \emph{Delaying Time Decay} của bài báo đo ba chiến lược giữ hiệu năng theo thời gian, cùng chi phí của mỗi chiến lược. Với 79 ô, đây là nhóm thực nghiệm lớn nhất của phần này, và cũng là nhóm mà bản tái lập bám sát bài báo nhất nếu tính theo số ô khớp.
+
+\begin{table}[H]
+\centering
+\caption{Mức khớp của từng nhóm số liệu thuộc ba chiến lược trì hoãn.}
+\label{tab:18}
+\small
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+Artifact & Match & Mismatch & Not published & Not produced \\ \hline
+Huấn luyện lại tăng dần & 2 & 0 & 0 & 0 \\ \hline
+Active learning & 10 & 0 & 0 & 0 \\ \hline
+Từ chối phân loại & 0 & 0 & 4 & 1 \\ \hline
+Bảng hiệu năng--chi phí & 43 & 17 & 0 & 2 \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Hiệu năng ở cấu hình $\varphi=\hat{\sigma}$.} Sáu dòng là sáu mức can thiệp, từ không cập nhật gì tới huấn luyện lại hàng tháng; bốn cột là hai mô hình nhân hai độ dài cửa sổ quan sát. Dòng đầu trùng với kết quả của E3, nên nó là \emph{baseline} để đối chiếu năm cấu hình còn lại.
+
+\begin{table}[H]
+\centering
+\caption{Hiệu năng ba chiến lược trì hoãn ở cấu hình $\varphi=\hat{\sigma}$.}
+\label{tab:19}
+\small
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+Delay method & Drebin 48m & DeepDrebin 48m & Drebin 24m & DeepDrebin 24m \\ \hline
+No update & 0,4962 / 0,496 & 0,4922 / 0,489 & 0,6087 / 0,609 & 0,6101 / 0,636 \\ \hline
+AL: 1 \% & 0,6217 / 0,632 & 0,6646 / 0,651 & 0,7138 / 0,723 & \textbf{0,7345 / 0,660} \\ \hline
+AL: 5 \% & 0,6903 / 0,698 & 0,7412 / 0,713 & 0,7769 / 0,778 & \textbf{0,8072 / 0,709} \\ \hline
+AL: 10 \% & 0,7043 / 0,705 & 0,7472 / 0,753 & 0,8080 / 0,808 & \textbf{0,8143 / 0,757} \\ \hline
+AL: 25 \% & 0,7662 / 0,763 & 0,8296 / 0,793 & 0,8081 / 0,809 & \textbf{0,8313 / 0,775} \\ \hline
+Inc. retrain & 0,7939 / 0,794 & 0,8323 / 0,819 & 0,8081 / 0,808 & 0,8288 / 0,812 \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Hiệu năng ở cấu hình $\varphi=\varphi^*_{F_1}$.} Cùng sáu mức can thiệp và bốn cột ấy, đo lại sau khi Algorithm 1 đã chọn tỉ lệ huấn luyện. Bảng này kiểm một câu hỏi riêng: hai biện pháp có cộng dồn hay không, tức tinh chỉnh tỉ lệ có còn mua thêm được hiệu năng khi mô hình vốn đã được cập nhật.
+
+\begin{table}[H]
+\centering
+\caption{Hiệu năng ba chiến lược trì hoãn ở cấu hình $\varphi=\varphi^*_{F_1}$.}
+\label{tab:20}
+\small
+\begin{tabular}{|p{3.0cm}|r|r|r|r|}
+\hline
+Delay method & Drebin 48m & DeepDrebin 48m & Drebin 24m & DeepDrebin 24m \\ \hline
+No update & 0,5033 / 0,505 & \textbf{0,4364 / 0,534} & 0,6184 / 0,645 & \textbf{0,5519 / 0,667} \\ \hline
+AL: 1 \% & 0,6814 / 0,655 & 0,6656 / 0,657 & 0,7646 / 0,740 & \textbf{0,7400 / 0,686} \\ \hline
+AL: 5 \% & 0,7185 / 0,722 & 0,7397 / 0,735 & 0,8074 / 0,800 & \textbf{0,8059 / 0,735} \\ \hline
+AL: 10 \% & 0,7331 / 0,738 & 0,7499 / 0,764 & 0,8169 / 0,815 & \textbf{0,8302 / 0,761} \\ \hline
+AL: 25 \% & 0,7500 / 0,789 & 0,8380 / 0,801 & 0,8289 / 0,814 & 0,8338 / 0,791 \\ \hline
+Inc. retrain & 0,8155 / 0,802 & 0,8380 / 0,838 & 0,8235 / 0,810 & 0,8392 / 0,834 \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Chi phí.} $L_c$ đếm số nhãn phải gán trong 48 tháng; $Q_c$ đếm số mẫu bị đẩy sang hàng đợi thủ công. Các giá trị dưới đây đều đo trên Drebin, và cột cuối là hiệu giữa hai cột trước.
+
+\begin{table}[H]
+\centering
+\caption{Chi phí gán nhãn $L_c$ của từng chiến lược trì hoãn.}
+\label{tab:21}
+\small
+\begin{tabular}{|l|r|r|r|}
+\hline
+Delay method & $L_c$ reproduction & $L_c$ \cite{ref1} & Difference \\ \hline
+No update & 0 & 0 & 0 \\ \hline
+AL: 1 \% & 1.984 & 1.993 & $-$9 \\ \hline
+AL: 5 \% & 10.007 & 10.052 & $-$45 \\ \hline
+AL: 10 \% & 20.037 & 20.127 & $-$90 \\ \hline
+AL: 25 \% & 50.129 & 50.355 & $-$226 \\ \hline
+Inc. retrain & 200.585 & 201.490 & $-$905 \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Phép từ chối phân loại.} Bài báo chỉ công bố một điểm cho mỗi cấu hình chứ không công bố cả đường, nên bản tái lập nội suy tuyến tính đường của mình tại đúng mức $Q_c$ ấy rồi mới so. Cột $Q_c$ vì vậy là giá trị của bài báo, không phải của bản tái lập.
+
+\begin{table}[H]
+\centering
+\caption{Phép từ chối phân loại tại cùng mức chi phí cách ly $Q_c$.}
+\label{tab:22}
+\small
+\begin{tabular}{|l|r|r|r|}
+\hline
+Configuration & $Q_c$ \cite{ref1} & AUT(F1, 48m) & AUT(F1, 24m) \\ \hline
+$\varphi=\hat{\sigma}$ & 29.391 & 0,5750 / 0,537 & \textbf{0,7571 / 0,658} \\ \hline
+$\varphi=\varphi^*_{F_1}$ & 10.891 & 0,5319 / 0,558 & \textbf{0,6537 / 0,717} \\ \hline
+\end{tabular}
+\end{table}
+
+Đọc chung bốn bảng trên, hai đường cong riêng của huấn luyện lại tăng dần và của active learning khớp toàn bộ, và trong bảng trên thì cột Drebin khớp ở gần như mọi mức gán nhãn, ở cả hai cấu hình $\varphi$. Kết luận định lượng của bài về quan hệ giữa chi phí nhãn và hiệu năng do đó đứng vững: mỗi mức chi phí thêm vào đều mua được đúng lượng hiệu năng mà bài báo hứa. Dãy số ấy cũng định lượng được điều mà phần~\ref{sec:three-strategies-for-delaying-time-decay} mới chỉ nói bằng lời, rằng ba chiến lược là biện pháp vận hành thường trực chứ không phải sửa chữa một lần: không mức chi phí nào đưa AUT về gần 1, nên việc theo dõi liên tục là thứ phải trả tiền đều đặn chứ không phải một hạng mục kết thúc được \cite[Ch13 §1.3.6]{ref4}.
+
+Mười bảy ô lệch của bảng hiệu năng--chi phí rơi vào bốn dạng, mỗi dạng một nguyên nhân khác nhau. Bảy ô là AUT(F1, 24m) của DeepDrebin ở bốn mức active learning, nơi bản tái lập cao hơn bài báo từ 0,054 đến 0,098. Cùng những cấu hình ấy đo trên cửa sổ 48 tháng thì khớp toàn bộ, nên khoảng lệch nằm ở nửa đầu chuỗi thời gian chứ không ở toàn chuỗi.
+
+Năm ô là chi phí nhãn $L_c$, nơi bản tái lập luôn thấp hơn bài báo. Năm khoảng chênh lần lượt là 9, 45, 90, 226 và 905, tức đúng 1, 5, 10, 25 và 100 \% của 905, mà 905 là số mẫu của tháng kiểm thử cuối cùng. Nguyên nhân vì vậy là một quy ước đếm chứ không phải khác biệt về hành vi: bài báo cộng cả số nhãn của tháng ấy, dù không còn kỳ huấn luyện nào dùng tới chúng. Khoảng lệch dưới nửa phần trăm này không đổi kết luận nào.
+
+Ba ô thuộc phép từ chối phân loại và là mâu thuẫn chứ không phải sai lệch. Bài báo công bố rằng chuyển từ $\hat{\sigma}$ sang $\varphi^*$ vừa giảm số mẫu phải đưa sang hàng đợi thủ công từ 29.391 xuống 10.891, vừa nâng AUT thêm 0,021. Bài không công bố giá trị ngưỡng từ chối, còn mã được phát hành dò ngưỡng bằng \emph{random search} không cố định seed, nên bản tái lập thay bằng một phân vị trên p-value của tập hiệu chuẩn. Nội suy tuyến tính đường cong từ chối thu được tại đúng hai giá trị $Q_c$ của bài cho thấy AUT(F1, 48m) giảm 0,0431. Kết luận này chỉ đứng được nhờ một bước sửa: phép hiệu chuẩn thông thường cắt bốn tháng khỏi tập huấn luyện, khiến mô hình nền yếu đi và baseline tụt từ 0,4962 xuống 0,4054, tức lệch 0,09, lớn hơn chính hiệu ứng đang đo. Bản tái lập dùng hiệu chuẩn chéo 4-\emph{fold} để baseline trở lại 0,4962 và hai cột mới so được với nhau.
+
+Hai ô còn lại là cấu hình không cập nhật của DeepDrebin tại $\varphi^*$, thấp hơn bài báo 0,098 ở cửa sổ 48 tháng và 0,115 ở cửa sổ 24 tháng. Đây là cùng khoảng lệch đã gặp ở E4 và có cùng nguyên nhân, vì hai nơi dùng chung một giá trị $\varphi^*$ do bước \emph{grid search} sinh ra.
+
+Ba ô không sinh ra được của nhóm này đều cần một NCM dựa trên SoftMax mà bài báo không đưa công thức: hai dòng Rejection của DeepDrebin trong bảng hiệu năng--chi phí, và ô DeepDrebin của đường từ chối phân loại. Với classifier tuyến tính thì khoảng cách tới siêu phẳng đóng vai trò ấy, nhưng mạng nơ-ron không có đại lượng tương đương hiển nhiên, nên chỗ này không suy ra được từ mô tả trong bài.
+
+\subsection{E7 -- Extension: Sources of Numerical Variance}
+
+Các mục trên nhiều lần gặp cùng một câu hỏi: một khoảng lệch 0,05 là phát hiện hay là nhiễu. Bài báo không công bố đại lượng nào để trả lời, nên báo cáo đo trực tiếp bằng ba thực nghiệm thăm dò, mỗi lần chỉ đổi một yếu tố.
+
+\begin{table}[H]
+\centering
+\caption{Biên độ dao động của AUT(F1, 48m) theo từng nguồn nhiễu số học.}
+\label{tab:23}
+\small
+\begin{tabular}{|l|l|l|r|}
+\hline
+Factor varied & Model & Device & AUT(F1, 48m) spread \\ \hline
+số luồng CPU, từ 1 tới 64 & Drebin & CPU & 0,0012 \\ \hline
+số luồng CPU, từ 1 tới 64 & DeepDrebin & CPU & 0,0120 \\ \hline
+seed khởi tạo, bốn giá trị & DeepDrebin & CPU, ghim 16 luồng & 0,0539 \\ \hline
+tính bất định của GPU & DeepDrebin & GPU & 0,0122 \\ \hline
+\end{tabular}
+\end{table}
+
+Hai lần chạy cùng một cấu hình trên CPU luôn cho kết quả trùng tới chữ số cuối, nên biên độ ở hai dòng đầu hoàn toàn do số luồng gây ra. Dòng cuối thì ngược lại: nó chính là khoảng chênh giữa hai lần chạy cùng cấu hình trên GPU khi chế độ xác định tắt. Bật chế độ ấy lên thì hai lần chạy trùng nhau, đổi lại thời gian chạy tăng 1,51 lần. Trên cùng mô hình DeepDrebin, seed là nguồn dao động lớn nhất, gấp khoảng bốn lần rưỡi hai nguồn còn lại.
+
+Thước đo này đổi cách đọc các mục trước. Biên độ seed 0,0539 bao trùm phần lớn các ô lệch của bảng hiệu năng--chi phí ở DeepDrebin, nên những ô ấy không đủ cơ sở gọi là mâu thuẫn. Ngược lại, khoảng lệch lên tới 0,25 ở E4 và khoảng lệch về dấu ở case study EMBER sau tinh chỉnh và ở phép từ chối nằm ngoài mọi biên độ đo được, nên chúng là khác biệt thực chất. Vì bài báo chạy DeepDrebin mà không công bố seed, sai số này không loại trừ được từ phía người đọc. Có một nguồn thứ tư mà probe không đo được: bài báo cài DeepDrebin bằng PyTorch còn bản tái lập dùng Keras, với cùng kiến trúc và hyperparameter mà phụ lục \emph{Algorithm Hyperparameters} của bài báo nêu nhưng khác cách khởi tạo trọng số. Một phần khoảng lệch của DeepDrebin ở các mục trên vì vậy thuộc về yếu tố này chứ không thuộc về seed, và không có cách tách hai phần ấy ra. Biên độ seed 0,0539 xấp xỉ đúng bằng ngưỡng 0,05 mà phần~\ref{sec:experimental-setup-and-reference-data} đặt để phân loại một ô là khớp hay lệch. Ngưỡng ấy được chọn trước khi biên độ nhiễu được đo, và hoá ra nó nằm đúng tại mức nhiễu của mô hình \emph{deep learning}. Với DeepDrebin, nhãn khớp vì vậy mang ít thông tin hơn hẳn so với Drebin, nơi biên độ nhỏ hơn bốn mươi lần.
+
+\subsection{E8 -- Extension: The Choice of Time Axis}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig14-timestamp-axis-drebin.pdf}
+  \caption{Hai trục thời gian cùng thoả C1 nhưng cho hai đường suy giảm khác nhau, cùng cấu hình đối chứng tách phần do cỡ và tỉ lệ lớp của tập huấn luyện.}
+  \label{fig:axis}
+\end{figure}
+
+Bài báo dùng \emph{dex\_date} làm trục thời gian và có kiểm chứng lựa chọn ấy trên 25.000 ứng dụng. Thực nghiệm mở rộng ở đây hỏi một câu khác: nếu dùng trục thời gian còn lại, là \emph{vt\_scan\_date}, thì AUT đổi bao nhiêu, và phần đổi ấy do trục hay do hệ quả kéo theo của trục. Cả hai trục đều thoả C1.
+
+\begin{table}[H]
+\centering
+\caption{AUT(F1, 48m) theo lựa chọn trục thời gian.}
+\label{tab:24}
+\small
+\begin{tabular}{|p{12.4cm}|r|}
+\hline
+Configuration & AUT(F1, 48m) \\ \hline
+\emph{dex\_date}, lựa chọn của bài báo & 0,4962 \\ \hline
+\emph{vt\_scan\_date} & 0,3429 \\ \hline
+\emph{dex\_date}, tập huấn luyện hạ còn bằng cỡ và tỉ lệ lớp của \emph{vt\_scan\_date} & 0,4050 \\ \hline
+\end{tabular}
+\end{table}
+
+Chuyển trục làm AUT giảm 0,1533, gần một phần ba giá trị gốc. Cấu hình đối chứng ở dòng thứ ba tách khoảng giảm ấy làm hai: 0,0912, tức 59,5 \%, đến từ việc đổi trục làm tập huấn luyện 2014 vừa nhỏ đi vừa đổi tỉ lệ lớp, còn 0,0621, tức 40,5 \%, là của riêng trục thời gian sau khi đã khử hai yếu tố ấy. Nói cách khác, một quyết định về metadata mà cả hai phương án đều hợp lệ theo C1 vẫn dịch chuyển kết quả cuối cùng gần ba lần biên độ seed đo ở E7. C1 ràng buộc thứ tự thời gian nhưng không chỉ định lấy mốc thời gian nào, nên nó không xác định duy nhất một phép chia dữ liệu. Việc chọn mốc nào là mốc có thẩm quyền không phải lựa chọn kỹ thuật mà là một chuẩn cần được ban hành và bảo trợ như một hoạt động thường trực \cite[Ch03 §2.13]{ref4}. Bản thân \cite{ref1} cũng đi tới kết luận ấy từ hướng khác, như chương Conclusion ghi lại.
+
+\section{Limitations of This Reproduction}
+\label{sec:limitations-of-this-reproduction}
+
+Sáu giới hạn dưới đây khoanh phạm vi mà các con số ở phần~\ref{sec:evaluations} có hiệu lực, và cần được đọc kèm với chúng. Ba giới hạn đầu nói về những gì bản tái lập không đo được, ba giới hạn sau nói về những gì nó đo được nhưng không quy được về một nguyên nhân duy nhất.
+
+\textbf{Phạm vi so sánh.} Bản tái lập sinh ra 195 trong 198 ô, nhưng chỉ 130 ô có con số tương ứng trong bài để đối chiếu. Sáu mươi lăm ô còn lại không có đối chứng vì bài báo không công bố giá trị, nên chúng không nói gì về mức độ đúng của \cite{ref1}; mọi phép đếm khớp trong chương~\ref{ch:experiments-and-evaluation} đều tính trên 130 ô ấy, không phải trên toàn bộ nội dung bài báo.
+
+\textbf{Độ chắc của thước đo nhiễu.} Biên độ seed ở E7 đo trên bốn giá trị, chưa đủ để lập khoảng tin cậy. Nó đủ để nói seed là nguồn dao động lớn nhất trong ba nguồn đã đo, nhưng chưa đủ để khẳng định một ô lệch cụ thể nằm trong hay ngoài phân phối.
+
+\textbf{Phần không chạy được.} Ba ô DeepDrebin không có kết quả, nên kết luận về phép từ chối phân loại của mô hình \emph{deep learning} dựa hoàn toàn vào bài báo. Case study PDF nằm ngoài phạm vi báo cáo vì không lấy được dữ liệu, nên mọi phát biểu của bài báo về miền ấy đi qua báo cáo này mà không được kiểm lại lần nào.
+
+\textbf{Nguồn sai khác không tách được.} Với EMBER, tập dữ liệu đã khác ngay từ bước chuẩn bị dữ liệu, nên mọi khoảng lệch phía sau đều mang chung một nguyên nhân không khử được. Các con số ở E5 vì vậy nói được rằng kết quả không tái lập được, nhưng không nói được vì sao ở mức chi tiết hơn.
+
+\textbf{Tính độc lập của phép đo.} Phần đo của bản tái lập gọi vào chính thư viện mà nhóm tác giả phát hành, như phần~\ref{sec:experimental-setup-and-reference-data} liệt kê. Một ô khớp vì vậy chứng minh rằng cấu hình và dữ liệu được dựng lại đúng, chứ không chứng minh rằng công thức AUT hay phép chia theo thời gian là đúng: hai bên chạy cùng một đoạn mã cho những bước ấy. Muốn kiểm cả phần đo thì phải cài lại nó từ định nghĩa trong bài, việc mà báo cáo này không làm.
+
+\textbf{Thước đo $\varphi^*$ chưa đủ dày.} Kết luận ở E4 rằng $\varphi^*$ đổi theo seed dựa trên ba seed cho mỗi mô hình. Ba điểm đủ để cho thấy $\varphi^*$ không cố định, nhưng chưa đủ để nói phân phối của nó rộng bao nhiêu, cũng như biên độ bốn seed ở E7 chưa đủ lập khoảng tin cậy.
+
+\chap{Conclusion}
+
+\sect{Discussion and Assumptions}
+
+Mục \emph{Discussion} của \cite{ref1} dành riêng cho những điều kiện mà phương pháp đặt ra và những giả định mà nó dựa vào. Phần này trình bày lại bảy điểm ấy, vì chúng xác định phạm vi mà ba ràng buộc và metric AUT có hiệu lực. Bảy điểm không cùng một dạng: vài điểm nới một ràng buộc cho trường hợp mà phát biểu gốc chưa phủ, vài điểm nêu một giả định mà nếu nó sai thì kết luận đi kèm cũng sai, và vài điểm để ngỏ một câu hỏi.
+
+\textbf{Mở rộng C1 cho dữ liệu cũ.} C1 như phát biểu ở phần~\ref{sec:the-three-experimental-design-constraints} chỉ cho phép kiểm thử trên dữ liệu mới hơn tập huấn luyện. Có tình huống hợp lệ đi ngược lại: một hãng diệt virus có thể cố ý huấn luyện trên mối đe doạ mới để kiểm xem mô hình còn nhận ra được những mối đe doạ cũ nhưng vẫn còn liên quan hay không. \cite{ref1} nêu dạng sửa của ràng buộc cho trường hợp hai khung thời gian kiểm thử nằm hai phía tập huấn luyện:
+
+\begin{equation*}
+\mathit{time}(s_j) < \mathit{time}(s_i) < \mathit{time}(s_k),
+\quad \forall\, s_i \in \mathit{Tr},\; \forall\, s_j, s_k \in \mathit{Ts}
+\end{equation*}
+
+Dạng sửa ấy đặt mẫu huấn luyện $s_i$ nằm giữa, còn hai khung kiểm thử chứa $s_j$ và $s_k$ nằm về hai phía của nó trên trục thời gian, nên tri thức tương lai vẫn không rò sang giai đoạn huấn luyện. Bài báo không giải quyết trường hợp này mà ghi nhận nó là câu hỏi còn mở.
+
+\textbf{Tổng quát sang miền an toàn thông tin khác.} Bài báo \cite{ref1} trình bày phương pháp trên ba miền nhưng cho rằng nó áp được cho mọi lĩnh vực an toàn thông tin dùng học máy, với điều kiện chỉnh vài tham số riêng của miền như độ mịn thời gian và độ dài kỳ kiểm thử. Bài báo coi việc phải chỉnh những tham số ấy là đặc tính vốn có của phương pháp chứ không phải hạn chế. Điều kiện thực sự nằm ở dữ liệu: muốn dùng được thì phải có tập dữ liệu lớn kèm mốc thời gian, phải biết tỉ lệ lớp ngoài thực tế, và phải có mã hoặc mô tả đủ chi tiết để dựng lại các baseline. Lập luận này nhất quán với cách Data Quality hiểu chất lượng: một bộ quy tắc không mang theo ngưỡng cố định mà phải được thể hiện lại trong từng bối cảnh, nên việc phải chỉnh tham số theo miền là hệ quả của định nghĩa chứ không phải khiếm khuyết của phương pháp \cite[Ch13 §1.3.1]{ref4}. Ba điều kiện kia thì thuộc về phía dữ liệu chứ không phải phía thuật toán, và chúng là thứ phải có sẵn trước khi bất kỳ phép đánh giá nào bắt đầu \cite[Ch13 §2.1]{ref4}.
+
+\textbf{Ước lượng $\hat{\sigma}$ theo từng miền.} Xác định đúng tỉ lệ malware trong một miền là việc khó, và \cite{ref1} không coi con số 10 \% của mình là lời giải chung. Bài báo kêu gọi thêm các nghiên cứu đo đạc và việc chia sẻ dữ liệu để có được tham số thực tế cho từng miền an toàn thông tin khác nhau. Về bản chất $\hat{\sigma}$ là tham số của phép đánh giá chứ không phải thuộc tính đọc được từ tập dữ liệu: nó ước lượng một tính chất của tổng thể nơi hệ thống sẽ chạy. Vì vậy tiêu chí dùng để định nghĩa tổng thể ấy phải được ghi lại \cite[Ch02 §3.4.4]{ref4}, và giá trị đã dùng phải đi kèm kết quả dưới dạng operational metadata \cite[Ch12 §1.3.2.3]{ref4}.
+
+\textbf{Giả định nhãn đúng.} Bài báo \cite{ref1} giả định nhãn trong các tập dữ liệu nó dùng là chính xác. Giả định này không hiển nhiên: Miller và cộng sự cho thấy các \emph{antivirus engine} đôi khi đổi kết luận theo thời gian, nên một mẫu từng được coi là lành tính có thể bị gán lại thành độc hại \cite{ref12}. Lý do \cite{ref1} vẫn chấp nhận giả định là cùng nghiên cứu ấy cho thấy kết quả VirusTotal ổn định lại sau khoảng một năm, mà dữ liệu của bài dừng ở tháng 12 năm 2018. Bài báo để ngỏ hướng tích hợp các phương pháp xử lý \emph{noisy oracle}, tức nguồn gán nhãn có sai sót. Cách lập luận ở đây đúng là cách Data Quality định nghĩa chất lượng: không phải nhãn đúng tuyệt đối, mà nhãn đủ tin cậy cho mục đích đang xét trong khoảng thời gian đang xét \cite[Ch13 §1.3.1]{ref4}.
+
+\textbf{Mốc thời gian trong tập dữ liệu.} Đây là điểm mà \cite{ref1} viết kỹ nhất, và nó trực tiếp liên quan tới E8. Bài báo lấy \emph{dex\_date} theo khuyến nghị của nhóm Allix và cộng sự \cite{ref25}, rồi tự kiểm chứng bằng cách tải lại báo cáo VirusTotal cho 25.000 ứng dụng, khoảng 10 \% tập dữ liệu, và xác nhận thuộc tính \emph{first\_seen} luôn trùng \emph{dex\_date} trong khoảng thời gian đang xét. Giới hạn của phép kiểm ấy là giới hạn số lần gọi API chứ không phải thiết kế. Từ đó \cite{ref1} đưa ra khuyến nghị chung: trước khi phân tích, hãy làm sạch mốc thời gian, chọn mốc đáng tin nhất trong số các mốc sẵn có, và loại những mẫu có mốc bất khả thi, chẳng hạn quá cũ hoặc nằm ở tương lai, vì chúng thường là hậu quả của lỗi phân tích cú pháp. Bài báo cũng đề nghị cộng đồng báo ngay cho người duy trì tập dữ liệu khi phát hiện mốc thời gian mâu thuẫn. Những gì \cite{ref1} khuyến nghị ở đoạn này không còn là phương pháp đánh giá nữa mà là một chuẩn dữ liệu kèm quy trình, thứ mà DAMA-DMBOK coi là hoạt động thường trực cần được bảo trợ chứ không phải việc làm một lần \cite[Ch03 §2.13]{ref4}. Hướng làm sạch dữ liệu này về sau được \cite{ref3} theo đuổi thành một công trình riêng.
+
+\textbf{\emph{Robustness} của classifier.} Bài báo \cite{ref1} chỉ phân tích hai mô hình, một truyền thống và một học sâu, nên không loại trừ khả năng có mô hình khác giữ được hiệu năng cao ngay cả khi đã khử thiên lệch không gian và thời gian. Bài báo nói rõ đó chính là điều mà nghiên cứu về phân loại mã độc nên nhắm tới, và vai trò của TESSERACT là cung cấp cơ chế đánh giá không thiên lệch để công việc ấy diễn ra được.
+
+\textbf{Quan hệ với adversarial ML.} Hai hướng cùng nói về \emph{robustness}, và \cite{ref1} mô tả adversarial ML như một kịch bản \emph{concept drift} trường hợp xấu nhất được tạo ra có chủ đích. Thứ tự giữa hai vấn đề là điều bài báo muốn nhấn: thiên lệch thực nghiệm phải được xử lý trước, vì nếu không thì mọi đánh giá về biện pháp chống adversarial đều đặt trên một phép đo đã sai từ đầu.
+
+\sect{What the Paper Concludes}
+
+Kết luận của \cite{ref1} gồm bốn phát biểu. Thứ nhất, bài báo xác định hai dạng thiên lệch thực nghiệm, một theo thời gian và một theo không gian, rồi đề xuất ba ràng buộc, một metric và một thuật toán tinh chỉnh để xử lý chúng. Thứ hai, nhóm tác giả cài đặt phương pháp thành một công cụ nguồn mở. Thứ ba, bài báo chứng minh rằng hai dạng thiên lệch ấy tồn tại phổ biến trong các bài toán phát hiện, và cho thấy phương pháp bộc lộ được hiệu năng thật vốn bị che đi bởi cách bố trí thực nghiệm sai trong bối cảnh dữ liệu không dừng. Thứ tư, bài báo khẳng định phương pháp là điều kiện cần để so sánh các giải pháp với nhau, đặc biệt khi so các chiến lược làm chậm \emph{time decay}.
+
+Bài báo \cite{ref1} rút ra ba điều cụ thể cho người đọc. Metric AUT cho phép đo \emph{robustness} nội tại của một classifier trước \emph{time decay}, điều đặc biệt có ích trong những tình huống triển khai mà huấn luyện lại thường xuyên là bất khả thi vì chi phí tài chính hoặc tính toán. Thực nghiệm của bài cho thấy ngay cả khi có huấn luyện lại, classifier vẫn có thể không giữ được hiệu năng ổn định, nên việc huấn luyện lại và tinh chỉnh định kỳ là cần thiết chứ không phải tuỳ chọn. Và việc cho phép chọn độ mịn thời gian cùng độ dài cửa sổ quan sát $\tau$ giúp so sánh \emph{robustness} của các thuật toán trên những khung thời gian cụ thể, chẳng hạn ba tháng sắp tới, mà vẫn giữ được tính không thiên lệch.
+
+Bài báo khép lại bằng một lời kêu gọi chứ không phải một tuyên bố kết quả: mong rằng các công trình sau về phân loại mã độc sẽ dùng phương pháp này để tạo ra kết quả thực tế, so sánh được và không thiên lệch, và mong cộng đồng áp dụng nó để đánh giá tác động của thiên lệch thời gian và thiên lệch không gian trong mọi miền an toàn thông tin có \emph{concept drift}.
+
+Hình thức của câu kết ấy đáng chú ý hơn nội dung của nó. Một chuẩn chỉ có hiệu lực khi có một \emph{authority} đứng sau việc thực thi nó, vì chỉ khi đó các quá trình dùng chuẩn mới cho ra kết quả nhất quán \cite[Ch03 §2.13]{ref4}. Cộng đồng nghiên cứu không có authority nào như vậy, nên \cite{ref1} không thể kết thúc bằng một quy định mà chỉ có thể kết thúc bằng một lời mời. Điều này giải thích vì sao bài báo kể framework mã nguồn mở ngang hàng với ràng buộc và metric trong danh sách đóng góp: một công cụ chạy được là cơ chế thúc đẩy tuân thủ duy nhất khả dụng trong hoàn cảnh ấy, vì nó khiến việc theo chuẩn rẻ hơn việc không theo. Mức độ mà cơ chế ấy thực sự hoạt động là thứ chương~\ref{ch:experiments-and-evaluation} đã đo, khi dựng lại các kết quả bằng chính công cụ đó.
+
+Đọc toàn bộ phần kết luận ấy từ phía quản trị dữ liệu thì thấy \cite{ref1} làm đúng một việc: biến những điều kiện vốn nằm trong phần mô tả phương pháp thành quy tắc kiểm được, và quy tắc chất lượng kiểm được chính là dạng metadata mà Data Quality đòi hỏi phải quản lý như một tài sản \cite[Ch13 §2.7.1]{ref4}. Những điều kiện ấy vì vậy không còn là chú thích đi kèm phần mô tả phương pháp mà trở thành một phần của đặc tả dữ liệu, thứ mà bất kỳ đánh giá nào muốn tự nhận là theo TESSERACT đều phải thoả.
+
+Phần còn thiếu nằm ở phía ngược lại. Ba ràng buộc và metric AUT được ghi thành quy tắc, nhưng các tham số mà chính chúng phụ thuộc vào thì không: danh sách 10.000 chỉ số đặc trưng còn lại sau bước rút gọn, thời điểm quét VirusTotal của mỗi nhãn, seed của phép hạ mẫu goodware, và quy tắc lọc đã đưa tập EMBER của bài về tỉ lệ malware 36,7 \%. Cả bốn đều là operational metadata theo đúng định nghĩa, tức chi tiết của việc xử lý và truy cập dữ liệu \cite[Ch12 §1.3.2.3]{ref4}, và cả bốn đều là chỗ chương~\ref{ch:experiments-and-evaluation} dừng lại được: thiếu danh sách đặc trưng thì cùng một mẫu cho hai vector đầu vào khác nhau, thiếu thời điểm quét thì nhãn không dựng lại được, thiếu seed thì $\varphi^*$ dao động một tới hai bước lưới, và thiếu quy tắc lọc thì tập dữ liệu EMBER không dựng lại được. Khoảng cách giữa hai nhóm ấy, quy tắc thì công bố còn tham số sinh ra chúng thì không, giải thích phần lớn các ô lệch của chương~\ref{ch:experiments-and-evaluation}.
+
+
+\newpage
+\bibliographystyle{ieeetr}
+\bibliography{citation}
+
+\end{document}

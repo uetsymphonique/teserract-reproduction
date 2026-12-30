@@ -183,16 +183,18 @@ def _periods(res: experiment.Results, arm: str, phi) -> list[dict]:
 
 
 def main() -> None:
-    ap = cli.standard_parser(__doc__, seed=True, force=True)
+    ap = cli.standard_parser(__doc__, seed=True, force=True, replot=True)
     ap.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
     args = ap.parse_args()
     tesseract_repro.setup_logging()
 
     from tesseract import metrics as tm
 
-    ds = ember.load_selection(SELECTION)
-    log.info("EMBER %s: %d samples, %d months, %.2f%% malware",
-             SELECTION, len(ds.y), len(np.unique(ds.t)), 100 * ds.y.mean())
+    ds = None if args.replot else ember.load_selection(SELECTION)
+    if ds is not None:
+        log.info("EMBER %s: %d samples, %d months, %.2f%% malware",
+                 SELECTION, len(ds.y), len(np.unique(ds.t)),
+                 100 * ds.y.mean())
 
     # Tuning is the expensive half (one fit per grid point), so it is done
     # lazily, immediately before the arm that needs it. Running it up front

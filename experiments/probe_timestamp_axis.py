@@ -291,7 +291,8 @@ def checks(arms: dict, model: str) -> None:
 
 # --------------------------------------------------------------------------
 def main() -> None:
-    ap = cli.standard_parser(__doc__, model=True, seed=True, force=True)
+    ap = cli.standard_parser(__doc__, model=True, seed=True, force=True,
+                             replot=True)
     ap.add_argument("--part", nargs="+", default=["probe", "runs"],
                     choices=["probe", "runs"])
     ap.add_argument("--force-timestamps", action="store_true")
@@ -299,17 +300,19 @@ def main() -> None:
 
     tesseract_repro.setup_logging()
 
-    ds = android.load()
-    print(ds.summary())
+    ds = None if args.replot else android.load()
     t_dex, t_vts, half_a = load_timestamps(args.force_timestamps)
 
-    if len(t_dex) != len(ds):
-        raise SystemExit(f"record count mismatch: meta {len(t_dex)} vs cache {len(ds)}")
-    if not all(a == b for a, b in zip(t_dex[:1000], ds.t[:1000])):
-        raise SystemExit("t_dex does not match ds.t — the record order has drifted")
-    log.info("✔ t_dex matches ds.t over the first 1000 records (positional join is safe)")
+    if ds is not None:
+        print(ds.summary())
+        if len(t_dex) != len(ds):
+            raise SystemExit(f"record count mismatch: meta {len(t_dex)} vs cache {len(ds)}")
+        if not all(a == b for a, b in zip(t_dex[:1000], ds.t[:1000])):
+            raise SystemExit("t_dex does not match ds.t — the record order has drifted")
+        log.info("✔ t_dex matches ds.t over the first 1000 records (positional join is safe)")
 
-    if "probe" in args.part:
+    # The probe reads ds.y, so a redraw skips it and keeps the stored CSV.
+    if "probe" in args.part and not args.replot:
         df = probe(t_dex, t_vts, half_a, ds.y)
         io.write_csv(df, io.result_path("exp10-timestamp-shift.csv"),
                      keys=["axis", "year"])

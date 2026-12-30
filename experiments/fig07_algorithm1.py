@@ -248,7 +248,8 @@ def fig7(ds, model: str, scenarios: list[str], tuned_by_year: dict,
 
 # -------------------------------------------------------------------- main
 def main() -> None:
-    ap = cli.standard_parser(__doc__, model=True, top_k=True, force=True)
+    ap = cli.standard_parser(__doc__, model=True, top_k=True, force=True,
+                             replot=True)
     ap.add_argument("--part", nargs="+", default=["all"],
                     choices=["all", "tune", "table3", "fig7"])
     ap.add_argument("--scenarios", nargs="+", default=["a"],
@@ -263,9 +264,14 @@ def main() -> None:
     parts = set(args.part)
     if "all" in parts:
         parts = {"tune", "table3", "fig7"}
+    if args.replot:
+        # The grid search is the expensive half and its answer is already
+        # in alg1-phistar-*.json; Figure 7 itself only reads stored runs.
+        parts = {"fig7"}
 
-    ds = android.load()
-    print(ds.summary())
+    ds = None if args.replot else android.load()
+    if ds is not None:
+        print(ds.summary())
 
     # --- grid search ------------------------------------------------------
     star_path = io.result_path(f"alg1-phistar-{args.model}.json")

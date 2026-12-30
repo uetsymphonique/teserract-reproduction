@@ -141,14 +141,15 @@ def _plot_fig10(model: str, res, base):
 
 # -------------------------------------------------------------------- main
 def main() -> None:
-    ap = cli.standard_parser(__doc__, model=True, force=True)
+    ap = cli.standard_parser(__doc__, model=True, force=True, replot=True)
     ap.add_argument("--part", nargs="+", default=["fig10", "fig11"],
                     choices=["fig10", "fig11"])
     args = ap.parse_args()
     tesseract_repro.setup_logging()
 
-    ds = android.load()
-    print(ds.summary())
+    ds = None if args.replot else android.load()
+    if ds is not None:
+        print(ds.summary())
 
     f10 = fig10(ds, args.model, args.force) if "fig10" in args.part else None
     if f10:

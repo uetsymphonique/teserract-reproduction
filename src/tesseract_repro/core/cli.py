@@ -17,7 +17,7 @@ MODELS = ["drebin", "deepdrebin"]
 
 def standard_parser(doc: str | None = None, *, model: bool | list[str] = False,
                     seed: bool = False, top_k: bool = False,
-                    force: bool = False,
+                    force: bool = False, replot: bool = False,
                     seed_default: int | None | Unset = UNSET,
                     top_k_default: int | None | Unset = UNSET,
                     settings: Settings | None = None
@@ -55,4 +55,9 @@ def standard_parser(doc: str | None = None, *, model: bool | list[str] = False,
     if force:
         ap.add_argument("--force", action="store_true",
                         help="re-run even if a result already exists on disk")
+    if replot:
+        ap.add_argument("--replot", action="store_true",
+                        help="redraw from the stored results: load no "
+                             "dataset and fit nothing. Use it after a "
+                             "change to a label, a colour or a figure size")
     return ap

@@ -87,7 +87,7 @@ PAGE_FRACTION = {
     "fig1-distribution": 0.85,
     "fig3-drebin": 0.42, "fig3-deepdrebin": 0.42,
     "fig4-motivating": 0.95,
-    "fig5-drebin": 0.95, "fig5-deepdrebin": 0.95,
+    "fig5-drebin": 0.47, "fig5-deepdrebin": 0.47,
     "fig7-drebin": 0.98, "fig7-deepdrebin": 0.98,
     "fig08-ember": 0.98, "fig09-ember": 0.42,
     "fig10-drebin": 0.55, "fig10-deepdrebin": 0.55,
