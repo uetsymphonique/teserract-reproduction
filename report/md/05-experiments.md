@@ -68,9 +68,12 @@ lý do vì vậy là hai bên chạy chung đúng đoạn mã đo.
 Môi trường được cố định bằng một tệp khoá phiên bản nên dựng lại được trên máy
 khác: Python 3.12, numpy 2.0.2, scipy 1.15.1, pandas 2.2.3, scikit-learn 1.6.1
 cho Drebin, lightgbm 4.5.0 [17] cho EMBER và tensorflow 2.18.0 cho DeepDrebin.
-Mọi kết quả ở phần 4.2 chạy trên CPU 16 luồng; GPU Tesla T4 chỉ dùng ở một
-probe của E7. Mỗi kết quả được ghi kèm dòng lệnh đã sinh ra nó, nên mọi con số
-trong phần này truy ngược được.
+Phần lớn kết quả ở phần 4.2 chạy trên CPU 16 luồng. Trường ghi thiết bị chỉ
+được thêm vào tệp kết quả ở giai đoạn sau nên 43 trong 54 tệp không khai nó,
+trong đó có tệp chứa con số DeepDrebin 0,4922 dùng xuyên suốt chương này: con
+số ấy đến từ GPU Tesla T4, còn cùng seed trên CPU 16 luồng cho 0,4708. Drebin
+không chịu ảnh hưởng vì mô hình này gần như tất định. Mỗi kết quả được ghi kèm
+dòng lệnh đã sinh ra nó, nên mọi con số trong phần này truy ngược được.
 
 Đơn vị đối chiếu ở các mục sau là một ô, tức một đại lượng đơn mà bản tái lập
 sinh ra và đem so với bài báo. Ngưỡng mặc định để gọi một ô là khớp đặt ở 0,05
@@ -102,10 +105,12 @@ suy giảm chuẩn nên đối chiếu được qua giá trị công bố ở đ
 
 Hai bảng con còn lại, ứng với toàn bộ không gian đặc trưng, không có cấu hình
 nào khác trong bài để mượn số. Bản tái lập đo được 0,4721 cho Drebin và 0,4194
-cho DeepDrebin, tức việc rút gọn đặc trưng *nâng* AUT lên 0,0241 ở Drebin và
-0,0728 ở DeepDrebin. Vì bài báo chỉ in giá trị cho hai hình con đã rút gọn,
-mức chênh này không có đối chứng, dù nó chính là đại lượng mà hình được vẽ ra
-để thể hiện.
+cho DeepDrebin, tức việc rút gọn đặc trưng *nâng* AUT lên 0,0241 ở Drebin. Ở
+DeepDrebin hiệu thô là 0,0728 nhưng hai số không cùng thiết bị; đo lại trên
+cùng CPU thì còn 0,0515, nhỏ hơn biên độ 0,0539 mà riêng việc đổi seed gây ra,
+nên mức nâng ở mô hình này không kết luận được. Vì bài báo chỉ in giá trị cho
+hai hình con đã rút gọn, mức chênh này không có đối chứng, dù nó chính là đại
+lượng mà hình được vẽ ra để thể hiện.
 
 ## 4.2 Evaluations
 
@@ -215,13 +220,19 @@ dài hơn thì nhận định ấy không còn đứng vững, và hiệu năng 
 ngang với các mô hình truyền thống khi không thể huấn luyện lại, dù hai năm
 đầu nó vẫn nhỉnh hơn.
 
-Bản tái lập xác nhận vế thứ nhất và không xác nhận vế thứ hai. Trên cửa sổ 48
-tháng, hai mô hình cách nhau 0,0040 trong bản tái lập và 0,01 theo số công bố,
-tức dưới ngưỡng 0,02 mà chính bài báo dùng để gọi một mô hình là vượt trội so
-với mô hình kia. Nhưng trên cửa sổ 24 tháng, nơi bài báo đặt lợi thế của mô
-hình *deep learning*, bài báo ghi 0,609 cho Drebin và 0,636 cho DeepDrebin,
-còn bản tái lập đo được 0,6087 và 0,6101: khoảng cách hai năm đầu thu từ 0,027
-xuống 0,0014.
+Bản tái lập xác nhận vế thứ nhất. Trên cửa sổ 48 tháng, hai mô hình cách nhau
+0,0040 trong bản tái lập và 0,01 theo số công bố, tức dưới ngưỡng 0,02 mà
+chính bài báo dùng để gọi một mô hình là vượt trội so với mô hình kia. Vế thứ
+hai thì không kết luận được, vì nó đổi theo seed. Trên cửa sổ 24 tháng, nơi
+bài báo đặt lợi thế của mô hình *deep learning*, bài báo ghi 0,609 cho Drebin
+và 0,636 cho DeepDrebin, cách nhau 0,027; ở seed mặc định bản tái lập đo được
+0,6087 và 0,6101, khoảng cách còn 0,0014. Nhưng chạy lại riêng DeepDrebin với
+ba seed khác, chỉ đổi seed của phép hạ mẫu và giữ nguyên giá trị Drebin vì mô
+hình này gần như tất định, cho 0,6359, 0,6345 và 0,6155, tức khoảng cách
+0,0272, 0,0258 và 0,0068. Hai trong bốn seed dựng lại gần đúng con số 0,027
+của bài báo, nên lợi thế hai năm đầu nằm trong khoảng dao động do seed gây ra
+chứ không bị bác bỏ: một lần chạy đơn lẻ không đủ để khẳng định hay phủ định
+nó.
 
 Bài báo trải cùng kết quả ấy ra năm độ dài cửa sổ quan sát từ 3 đến 48 tháng,
 tổng cộng 31 ô mỗi mô hình, và đánh dấu từng cửa sổ mà một trong hai mô hình
@@ -332,7 +343,13 @@ dò. Ngược lại ở Drebin tại cùng mục tiêu, lưới dừng ở hai �
 khoảng φ rộng cho gần cùng một giá trị, nên φ* khớp hay không khớp tự nó không
 nói lên nhiều. Với mục tiêu Precision, cả hai mô hình của bản tái lập dừng
 ngay tại giá trị khởi tạo mà Algorithm 1 đặt bằng σ̂, tức không điểm nào trên
-lưới vượt được điểm xuất phát.
+lưới vượt được điểm xuất phát. Điểm xuất phát ấy không trùng với cấu hình σ̂
+của bảng trên, và đó là lý do AUT của nó bằng 0,4819 chứ không bằng 0,4962.
+Thuật toán khởi tạo φ bằng tỉ lệ malware của khối ProperTr, tức phần tập huấn
+luyện còn lại sau khi cắt bốn tháng làm validation, bằng 0,1022; còn cấu hình
+σ̂ lấy tỉ lệ của trọn tập huấn luyện mười hai tháng, bằng 0,0987. Áp 0,1022
+lên tập mười hai tháng vì vậy vẫn là một phép hạ mẫu: tập huấn luyện tụt từ
+57.740 xuống 55.728 mẫu, mất 2.012 goodware.
 
 Bài báo không công bố số mẫu huấn luyện. Vì Algorithm 1 hạ mẫu goodware để đạt
 φ, mỗi giá trị φ ứng với một kích thước tập huấn luyện khác nhau: tại mục tiêu
@@ -497,7 +514,12 @@ nó là *baseline* để đối chiếu năm cấu hình còn lại.
 **Hiệu năng ở cấu hình $\varphi=\varphi^*_{F_1}$.** Cùng sáu mức can thiệp và
 bốn cột ấy, đo lại sau khi Algorithm 1 đã chọn tỉ lệ huấn luyện. Bảng này kiểm
 một câu hỏi riêng: hai biện pháp có cộng dồn hay không, tức tinh chỉnh tỉ lệ
-có còn mua thêm được hiệu năng khi mô hình vốn đã được cập nhật.
+có còn mua thêm được hiệu năng khi mô hình vốn đã được cập nhật. Giá trị φ
+dùng ở đây là φ* mà [1] công bố, 0,55 cho Drebin, chứ không phải 0,30 mà bản
+tái lập tự dò ở E4; chọn như vậy để bảng đặt cạnh được bảng tương ứng của bài
+báo. Hệ quả là dòng No update của Drebin ở đây bằng 0,5033 chứ không bằng
+0,5230 mà E4 báo cho cùng tên cấu hình, vì hai bảng hạ mẫu tới hai tỉ lệ khác
+nhau. Ở DeepDrebin cả hai bên cùng dùng 0,20 nên không có khác biệt này.
 
 | Delay method | Drebin 48m | DeepDrebin 48m | Drebin 24m | DeepDrebin 24m |
 |---|--:|--:|--:|--:|
